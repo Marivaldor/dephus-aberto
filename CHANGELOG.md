@@ -1,0 +1,53 @@
+# Histórico
+
+## 0.5.0 (23/12/2026)
+
+- Plano do ChatGPT como modelo principal ou reserva do chat, pelo login oficial da OpenAI. Desligado por padrão: veja as condições em `docs/PROVIDERS.md`.
+- O modelo reserva também assume quando a chamada passaria do teto de gasto.
+- Aviso no painel quando um provedor fica sem saldo ou o plano atinge o limite.
+
+## 0.4.0 (23/12/2026)
+
+Entrega 1.4.
+
+- Monitoramento a cada 5 minutos: disco, memória, gasto de IA, tarefas atrasadas ou paradas e conversas além da retenção.
+- Um aviso por situação. Só volta a avisar se ela piorar ou ganhar itens novos.
+- Avisos no painel com horário de silêncio, entrega agrupada, limite diário e retorno ("Útil" e "Menos disso").
+- Ações preparadas pelo Dephus esperam aprovação, valem uma vez e expiram em 48 horas. Autorização permanente opcional por contexto.
+- Botão "Parar tudo", com retomada pelo segundo fator.
+- Tela inicial, Tarefas, Aprovações e Monitoramento.
+- Prazo de retenção de conversas por contexto, sempre com aprovação antes de excluir.
+
+## 0.3.0 (23/12/2026)
+
+Entrega 1.3.
+
+- Memórias por contexto, com tipo, importância, validade e origem.
+- Sugestões a partir do chat, usadas só depois da confirmação do dono. Podem ser desligadas por contexto.
+- Contradição vai para revisão. A memória substituída fica guardada, com data.
+- Cada resposta mostra as memórias consultadas e de onde vieram.
+- Exportação em Markdown e importação com comparação e escolha item a item.
+- Memória excluída não volta como sugestão.
+
+## 0.2.0 (23/12/2026)
+
+Entrega 1.2.
+
+- Chat por contexto, com resposta em tempo real, interrupção, retomada após queda e exclusão de conversas.
+- Gateway de IA para DeepSeek, OpenCode Zen, OpenAI API e Claude API, com modelo principal e reserva trocados pelo painel.
+- Teto mensal de US$ 20 (ajustável), tetos por agente e tarefa, reserva de custo antes da chamada e relatório de gasto.
+- Chaves de provedores cifradas, gravadas pelo painel com confirmação do segundo fator.
+- Camada de leitura do ERP da empresa, independente de fornecedor, com dados fictícios.
+- Serviço `worker` (Celery) em rede separada.
+
+## 0.1.0 (23/12/2026)
+
+Fase 0 e entrega 1.1.
+
+- Login por e-mail e senha, segundo fator (TOTP) obrigatório, códigos de recuperação e controle de sessões.
+- Contextos Pessoal, Profissional, Empresa, Desenvolvimento e Infraestrutura, com isolamento por linha no PostgreSQL.
+- Nível de autonomia e bloqueio de IA externa por contexto. As mudanças pedem o segundo fator de novo.
+- Trilha de auditoria que aceita só inserção.
+- Telas de login, contextos, sessões e auditoria.
+- Docker Compose com serviços sem privilégios, backup diário cifrado e roteiro de restauração.
+- Integração contínua com testes, instalação completa, navegador e restauração.

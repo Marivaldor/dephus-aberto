@@ -1,0 +1,92 @@
+# Arquitetura
+
+```mermaid
+flowchart LR
+  U[Navegador] --> N[nginx<br/>127.0.0.1:8080]
+  N -->|/api e /_allauth| B[backend<br/>Django + Gunicorn]
+  N -->|demais caminhos| W[web<br/>Next.js]
+  B --> P[(PostgreSQL 18)]
+  B --> R[(Redis)]
+  R --> Q[worker<br/>Celery]
+  Q --> P
+  Q --> I[Provedores de IA]
+  M[migrate<br/>roda e termina] --> P
+  K[backup<br/>diário] --> P
+```
+
+- `nginx` é a única porta publicada, e somente em `127.0.0.1`. API e telas ficam na mesma origem, sem CORS.
+- PostgreSQL, Redis, `migrate` e `backup` estão na rede `data`, que não tem saída para a internet.
+- O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
+- Só o `worker` chama provedores de IA. Ele não recebe conexões e não alcança as telas.
+
+## Módulos do backend
+
+| Módulo | Responsabilidade |
+| --- | --- |
+| `core` | isolamento por linha, permissões da API, cifragem, saúde, logs em JSON |
+| `audit` | trilha de auditoria |
+| `contexts` | contextos e suas regras |
+| `ai` | catálogo de modelos, chaves, tetos e o gateway |
+| `notifications` | avisos, silêncio, agrupamento e limite |
+| `policy` | portão de ações, aprovações e parada geral |
+| `memory` | memórias, sugestões, exportação e importação |
+| `todo` | tarefas |
+| `chat` | conversas, geração e eventos em tempo real |
+| `erp` | contrato de leitura do ERP da empresa e conector fictício |
+| `heartbeat` | coletores, sinais e decisões |
+| `accounts` | dono, login, segundo fator, eventos de autenticação |
+
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `memory` e `todo`. O `import-linter` impede o contrário.
+
+## Caminho de uma requisição
+
+1. O Django valida a sessão (cookie `HttpOnly`) e o token CSRF.
+2. `SecondFactorRequired` recusa a sessão que não confirmou o segundo fator.
+3. `ScopedAPIView` informa ao PostgreSQL quem é o usuário, dentro da transação.
+4. As políticas do banco filtram as linhas. Uma consulta sem filtro no código continua limitada.
+5. Se a ação for sensível, `RecentSecondFactor` exige confirmação nos últimos cinco minutos e o evento entra na auditoria na mesma transação.
+
+## Caminho de uma mensagem do chat
+
+1. A API grava a pergunta e uma resposta vazia, e agenda a geração após confirmar a transação.
+2. O `worker` abre a conversa enxergando só o contexto dela.
+3. O gateway confere, nesta ordem: IA externa liberada no contexto, chave gravada, custo máximo dentro dos tetos. Só então chama o provedor.
+4. Cada trecho vai para um Redis Stream. O navegador o recebe por Server-Sent Events.
+5. Se a conexão cair, o navegador informa o último evento recebido e continua dali. A geração não depende do navegador aberto.
+6. Se o modelo principal falhar, o texto parcial é descartado, o reserva recomeça e a troca entra na auditoria. A regra do contexto é conferida de novo.
+7. O custo reservado é trocado pelo informado. Em resposta interrompida, o custo é estimado por excesso.
+
+## Caminho de uma memória
+
+1. Ao terminar uma resposta, o `worker` pede ao gateway até três sugestões sobre a mensagem do dono. É uma chamada separada, com custo próprio (`memoria / sugestao`), e pode ser desligada por contexto.
+2. A resposta do modelo é validada item a item. Repetidas, já excluídas ou com sinal de senha e chave são descartadas.
+3. A sugestão espera a revisão do dono. Se contradiz uma memória ativa, ele escolhe substituir ou manter as duas. A substituída fica guardada, com data.
+4. A cada pergunta, `recall` escolhe até 30 memórias ativas e válidas do contexto: preferências primeiro, depois as mais próximas do assunto pela busca textual do PostgreSQL. A busca por significado fica para a Fase 2.
+5. Elas entram no pedido como dados e ficam registradas na resposta, com a origem à vista na tela.
+
+O banco é a fonte única. O Markdown exportado contém dados pessoais e não deve ir para o Git.
+
+## Monitoramento e ações
+
+```mermaid
+flowchart LR
+    C["Coletor lê"] --> S{"Piorou ou há item novo?"}
+    S -->|não| U["Atualiza o sinal, sem avisar"]
+    S -->|sim| D["Pontuação e regras"]
+    D --> N["Aviso: agora ou no resumo"]
+    D --> P["Portão: prepara a ação"]
+    P --> A{"Aprovação ou autorização"}
+    A -->|sim| X["Executa uma vez"]
+```
+
+1. O agendador roda dentro do `worker` e, a cada 5 minutos, enfileira uma rodada. Uma trava no banco impede duas ao mesmo tempo.
+2. Cada coletor só lê. Coletores de contexto enxergam apenas o próprio contexto. Se um falhar, os outros seguem e os sinais dele ficam como estavam.
+3. A pontuação combina urgência, impacto, relevância, confiança e o seu retorno sobre avisos anteriores. As regras são fixas e não usam IA. O modelo econômico previsto na arquitetura para casos sem regra não foi necessário nesta entrega.
+4. Avisos comuns respeitam silêncio e limite diário. Os retidos chegam juntos no fim do silêncio. Críticos chegam sempre.
+5. O portão confere parada geral e nível de autonomia, fixa os argumentos e pede aprovação. Só age sozinho com nível Executor, autorização permanente e ferramenta não destrutiva.
+6. A ação e o registro de conclusão são gravados na mesma transação. Se o `worker` cair no meio, o banco desfaz tudo e a varredura reenvia em até dois minutos.
+7. A parada geral vale no instante em que é gravada. Uma ação em curso confere de novo antes de concluir e se desfaz.
+
+## Ainda fora
+
+Hermes Agent, se usado, será um executor isolado e opcional na Fase 2.

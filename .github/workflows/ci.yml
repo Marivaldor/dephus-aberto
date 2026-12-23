@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: scripts/banco-de-teste.sh
+      - working-directory: backend
+        run: |
+          source ../.env.teste
+          uv sync --frozen
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run lint-imports
+          uv run python manage.py makemigrations --check --dry-run
+          uv run pytest
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: web/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+
+  instalacao:
+    name: instalação completa, navegador e restauração
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DEPHUS_BACKUP_PASSIN: pass:somente-ci
+      E2E_INTERRUPT: docker compose --project-directory .. restart backend
+      E2E_EMAIL: teste@example.com
+      E2E_PASSWORD: Cavalo-Azul-Estrela-42
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: web/pnpm-lock.yaml }
+      - name: Preparar segredos descartáveis
+        run: |
+          openssl req -x509 -newkey rsa:2048 -subj "/CN=CI" -passout "$DEPHUS_BACKUP_PASSIN" \
+            -keyout "$RUNNER_TEMP/backup.key" -out "$RUNNER_TEMP/backup.crt"
+          scripts/preparar.sh "$RUNNER_TEMP/backup.crt"
+          sed -i 's/^DEPHUS_SIMULATED_AI=.*/DEPHUS_SIMULATED_AI=true/; s/^DEPHUS_CHATGPT_PLAN=.*/DEPHUS_CHATGPT_PLAN=true/' .env
+      - run: docker compose up --detach --build --wait --wait-timeout 300
+      - name: Criar o dono
+        run: |
+          printf '%s\n%s\n' "$E2E_PASSWORD" "$E2E_PASSWORD" |
+            docker compose exec -T backend python manage.py create_owner "$E2E_EMAIL"
+      - name: Fluxo no navegador
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install chrome
+          pnpm e2e
+      - name: Backup e restauração em volume novo
+        run: |
+          docker compose exec -T backup bash /usr/local/bin/backup.sh
+          file=$(ls backups/*.cms | tail -1)
+          docker compose down --volumes
+          docker compose up --detach --wait
+          scripts/restaurar.sh "$file" "$RUNNER_TEMP/backup.key" --substituir | tee saida.txt
+          grep -q "accounts_user: 1 registros" saida.txt
+      - if: failure()
+        run: docker compose logs --tail 200

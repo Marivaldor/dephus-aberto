@@ -1,0 +1,59 @@
+# Banco de dados
+
+PostgreSQL 18 com a extensão `vector`, já instalada para a busca semântica da Fase 2.
+
+## Papéis
+
+| Papel | Uso | Privilégios |
+| --- | --- | --- |
+| `dephus_owner` | migrações | dono das tabelas |
+| `dephus_app` | aplicação | leitura e escrita, sempre sujeito ao isolamento |
+| `dephus_backup` | `pg_dump` | somente leitura, enxerga todas as linhas |
+
+Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As permissões das tabelas são reaplicadas após cada migração por `apps.core.db.apply_grants`.
+
+## Tabelas próprias
+
+**`accounts_user`**: conta do dono, com UUID e login por e-mail.
+
+**`contexts_context`**: `slug`, `name`, `autonomy_level` (0 a 4), `external_ai_allowed`, `requires_authorization`, `authorization_reference`, `suggest_memories`, `retention_days`. Uma restrição do banco impede liberar IA externa sem autorização quando ela é exigida. Passado `retention_days` sem uso, a exclusão da conversa é proposta ao dono.
+
+**`audit_auditevent`**: `created_at`, `user_id`, `context_id`, `action`, `target`, `ip`, `details`. Sem chave estrangeira, para que o registro sobreviva à exclusão do usuário.
+
+**`ai_providercredential`**, **`ai_aisettings`**, **`ai_budget`**: chave cifrada por provedor, modelos e teto mensal, tetos por agente e tarefa. Isoladas por dono.
+
+**`ai_usagerecord`**: contexto, agente, tarefa, modelo, tokens e custo de cada chamada. `status` é `reservado`, `informado` ou `estimado`. Excluir uma conversa não apaga o gasto.
+
+**`chat_conversation`** e **`chat_message`**: isoladas por contexto. Uma restrição do banco permite só uma resposta em andamento por conversa.
+
+**`memory_memoryitem`**: tipo, texto, situação (`sugerida`, `ativa`, `substituida`), fato ou dedução, confiança, importância, validade, origem, memória que contradiz e memória que a substituiu. Guarda só o identificador da conversa de origem, para sobreviver à exclusão dela.
+
+**`memory_forgottenmemory`**: impressão digital (HMAC) de cada memória excluída ou recusada, sem o texto. Impede que a mesma frase volte como sugestão. Trocar a `django_secret_key` invalida essas impressões.
+
+**`chat_memoryuse`**: memórias entregues ao modelo em cada resposta. Some junto com a memória ou com a resposta.
+
+**`ai_chatgptconnection`**: conexão com o plano do ChatGPT, por dono. Tokens cifrados, registro e identificador deste servidor.
+
+**`todo_task`**: tarefas por contexto, com prazo e conclusão.
+
+**`heartbeat_signal`** e **`heartbeat_decision`**: situação em aberto e cada decisão tomada sobre ela, com pontuação e motivo. Só há um sinal aberto por contexto, coletor e assunto. **`heartbeat_collectorrule`** e **`heartbeat_heartbeatrun`** guardam limites e as rodadas dos últimos 7 dias, por dono.
+
+**`notifications_notification`**: avisos, com motivo de retenção, entrega, grupo, leitura e retorno do dono. **`notifications_notificationsettings`**: silêncio e limite diário.
+
+**`policy_actionrequest`**: ação com argumentos fixos, impressão digital, situação e validade. O banco permite um só pedido aberto por impressão digital. Em ações destrutivas, o texto mostrado ao dono é apagado ao final. **`policy_toolauthorization`**: autorizações permanentes por contexto. **`policy_policystate`**: parada geral.
+
+As tabelas `mfa_authenticator`, `usersessions_usersession`, `account_*` e `django_session` pertencem ao Django e ao allauth. Elas não têm isolamento por linha. A semente do TOTP é gravada cifrada.
+
+## Isolamento por linha
+
+Duas variáveis valem só dentro da transação: `dephus.user_id` e `dephus.context_id`.
+
+- Sem usuário definido, nenhuma linha aparece.
+- Com usuário, aparecem as linhas dele.
+- Com contexto definido, aparecem só as linhas daquele contexto. É assim que chat e agentes vão operar.
+
+`FORCE ROW LEVEL SECURITY` aplica a regra também ao dono das tabelas. `/readyz` e `manage.py check_isolation` falham se uma tabela obrigatória ficar sem política ou se a aplicação usar um papel que ignora as regras.
+
+## Auditoria
+
+O papel da aplicação não tem permissão de `UPDATE`, `DELETE` nem `TRUNCATE`, e um gatilho recusa essas operações para todos. Limite: o superusuário `postgres` pode remover o gatilho. A trilha protege contra a aplicação e contra erros, não contra quem controla o servidor.

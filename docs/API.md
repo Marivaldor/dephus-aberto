@@ -1,0 +1,69 @@
+# API
+
+Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alteram dados exigem o cabeçalho `X-CSRFToken` com o valor do cookie `csrftoken`.
+
+## Endpoints do Dephus
+
+| Método e caminho | Função | Exige |
+| --- | --- | --- |
+| `GET /healthz` | o processo responde | nada |
+| `GET /readyz` | banco, Redis e isolamento (só na rede interna) | nada |
+| `GET /api/v1/me` | dados do dono | segundo fator |
+| `GET /api/v1/contexts` | lista de contextos | segundo fator |
+| `GET /api/v1/contexts/{slug}` | um contexto | segundo fator |
+| `PATCH /api/v1/contexts/{slug}` | altera nome, autonomia, IA externa, autorização, sugestão de memórias e retenção | confirmação nos últimos 5 minutos |
+| `GET /api/v1/audit` | eventos, do mais novo ao mais antigo, com `next` para a próxima página | segundo fator |
+| `GET, POST /api/v1/contexts/{slug}/conversations` | lista ou inicia conversa com `{"content": "..."}` | segundo fator |
+| `GET, PATCH, DELETE /api/v1/conversations/{id}` | lê com as mensagens, renomeia ou exclui | segundo fator |
+| `POST /api/v1/conversations/{id}/messages` | envia mensagem | segundo fator |
+| `GET /api/v1/messages/{id}/events` | resposta em tempo real (SSE): `delta`, `reset`, `done`. Aceita `Last-Event-ID` | segundo fator |
+| `POST /api/v1/messages/{id}/stop` | interrompe a resposta | segundo fator |
+| `GET, POST /api/v1/contexts/{slug}/memories` | lista (com `?status=`) ou cria memória. `replaces` indica a que será substituída | segundo fator |
+| `PATCH, DELETE /api/v1/memories/{id}` | edita, exclui ou recusa | segundo fator |
+| `POST /api/v1/memories/{id}/confirm` | confirma uma sugestão. `{"replace": true}` substitui a que ela contradiz | segundo fator |
+| `GET /api/v1/contexts/{slug}/memories/export` | arquivo Markdown com as memórias ativas | segundo fator |
+| `POST /api/v1/contexts/{slug}/memories/import` | com `content`, só compara. Com `selected` (lista de `key`), grava os itens escolhidos | segundo fator |
+| `GET, POST /api/v1/contexts/{slug}/tasks` | lista ou cria tarefa | segundo fator |
+| `PATCH, DELETE /api/v1/tasks/{id}` | edita, conclui (`{"done": true}`) ou exclui | segundo fator |
+| `GET /api/v1/status` | avisos não lidos, aprovações pendentes e parada geral | segundo fator |
+| `GET /api/v1/notifications` | últimos 100 avisos entregues | segundo fator |
+| `POST /api/v1/notifications/read` | marca todos como lidos | segundo fator |
+| `PATCH /api/v1/notifications/{id}` | retorno: `{"feedback": 1}`, `-1` ou `null` | segundo fator |
+| `GET, PATCH /api/v1/notifications/settings` | silêncio e limite diário | segundo fator |
+| `GET, POST /api/v1/heartbeat` | situações e regras; `POST` pede uma rodada agora | segundo fator |
+| `PATCH /api/v1/heartbeat/collectors/{chave}` | liga, desliga ou muda o limite | segundo fator |
+| `GET /api/v1/actions` | pedidos pendentes e histórico | segundo fator |
+| `POST /api/v1/actions/{id}/approve` | aprova com `{"fingerprint": "..."}` do que estava na tela | segundo fator; confirmação recente se a ação for destrutiva |
+| `POST /api/v1/actions/{id}/reject` | recusa | segundo fator |
+| `GET, PUT /api/v1/authorizations` | autorizações permanentes por contexto | confirmação nos últimos 5 minutos para alterar |
+| `GET, POST, DELETE /api/v1/stop` | consulta, ativa ou encerra a parada geral | segundo fator; confirmação recente para encerrar |
+| `GET /api/v1/ai/chatgpt` | situação da conexão, sem os tokens; 404 se a opção estiver desligada | segundo fator |
+| `POST, PATCH, DELETE /api/v1/ai/chatgpt` | importa o login, troca o modelo (sem `model`, atualiza a lista) ou desconecta | confirmação nos últimos 5 minutos |
+| `GET /api/v1/ai` | modelos, provedores, tetos e gasto do mês | segundo fator |
+| `PATCH /api/v1/ai` | modelo principal, reserva e teto mensal | confirmação nos últimos 5 minutos |
+| `PUT, DELETE /api/v1/ai/providers/{slug}` | grava ou remove a chave | confirmação nos últimos 5 minutos |
+| `PUT, DELETE /api/v1/ai/budgets` | teto por agente e tarefa | confirmação nos últimos 5 minutos |
+| `GET /api/v1/empresa/{recurso}` | `estoque`, `pedidos`, `clientes`, `compras`, `fornecedores`, `documentos-fiscais` | segundo fator |
+
+Exemplo:
+
+```http
+PATCH /api/v1/contexts/empresa
+{"external_ai_allowed": true}
+```
+
+## Erros
+
+O corpo traz `detail` e `code`. Erros de validação trazem o nome do campo.
+
+| Status | `code` | O que fazer |
+| --- | --- | --- |
+| 401 | `not_authenticated` | entrar |
+| 403 | `second_factor_required` | cadastrar ou confirmar o segundo fator |
+| 403 | `reauthentication_required` | confirmar o código em `/_allauth/browser/v1/auth/2fa/reauthenticate` e repetir |
+| 409 | `reply_in_progress` | aguardar ou interromper a resposta atual |
+| 503 | `erp_unavailable` | tentar mais tarde |
+
+## Autenticação
+
+Fornecida pelo django-allauth em `/_allauth/browser/v1/`. Referência: [documentação do modo headless](https://docs.allauth.org/en/latest/headless/openapi-specification/). O cadastro público está fechado.

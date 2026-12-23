@@ -1,0 +1,67 @@
+# Provedores de IA
+
+Conferido nas páginas oficiais em 23/12/2026. Preços e regras mudam: confira de novo antes de alterar `apps/ai/catalog.py`.
+
+## Assinaturas de chat
+
+| Assinatura | Serve para o Dephus? | Motivo |
+| --- | --- | --- |
+| Claude Pro | Não | A Anthropic destina o login da assinatura ao Claude Code e aos aplicativos dela. Quem desenvolve um produto deve usar chave de API. [Fonte](https://code.claude.com/docs/en/legal-and-compliance) |
+| ChatGPT / Codex | Sim, como modelo do chat, com condições | O login oficial da OpenAI atende aplicativos de código aberto, inclusive em servidor próprio. Veja "Plano do ChatGPT". [Fonte](https://developers.openai.com/siwc/token-sharing-open-source) |
+| OpenCode Go | Não por enquanto | O plano foi feito para agentes de código. O Hermes está na lista de clientes validados, um chat pessoal próprio não. Pode seguir no Hermes. [Fonte](https://opencode.ai/docs/go/) |
+
+Exceção no OpenCode Go: a página diz que qualquer cliente, inclusive um provedor de memória, pode usar a chave do Go nos modelos de embeddings (busca por significado) e de decisão. Saem a preço de tabela, sem o desconto do plano: Qwen3 Embedding 8B a US$ 0,01 e text-embedding-3-small a US$ 0,02 por milhão de tokens. A tabela de privacidade não informa a retenção desses modelos. É uma opção para a Fase 2, ainda não usada.
+
+## Plano do ChatGPT
+
+Desligado por padrão. `DEPHUS_CHATGPT_PLAN=true` liga a opção, que só deve ser usada quando as condições abaixo forem atendidas.
+
+| Regra oficial | Como o Dephus cumpre |
+| --- | --- |
+| O uso do plano está aberto a "all open-source partners and selected private clients" ([início rápido](https://developers.openai.com/siwc/quickstart)) | ligar só com o código publicado como aberto ou com liberação da OpenAI |
+| Chamadas só do computador do dono ou de "a remote runtime only that user controls" ([termos](https://openai.com/policies/sign-in-with-chatgpt-terms/), 3.1) | servidor próprio, com um único dono |
+| Tokens guardados em local "under the user's control" (termos, 1), com roteiro oficial para [servidor próprio](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms) | cifrados no banco do próprio servidor |
+| Consentimento expresso para uso em segundo plano (termos, 3.1) | o plano só atende ao chat iniciado pelo dono |
+| Só planos Plus e Pro ([ajuda](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)) | a OpenAI recusa os demais e a tela explica |
+
+Ponto sem resposta clara: os termos pedem armazenamento "local", e o roteiro oficial manda copiar a credencial para a máquina virtual do dono. O Dephus segue o roteiro.
+
+Para conectar: em **IA e custos**, baixe o programa, rode no seu computador o comando exibido e importe o arquivo gerado. A OpenAI só devolve o login para `127.0.0.1`, por isso ele não pode ser feito direto no servidor. Depois da importação, só o servidor renova o acesso. Apague o arquivo.
+
+Limites:
+
+- O plano tem franquia própria, com limite semanal por aplicativo nas configurações do ChatGPT. Não custa dólares no teto do Dephus, então continua disponível quando o teto mensal acaba.
+- Os créditos extras do ChatGPT vêm desligados. Se você os ligar lá, o gasto não aparece no Dephus.
+- Os tokens trocados não incluem as conversas do ChatGPT.
+- Contexto com IA externa bloqueada também não usa o plano.
+
+## O que o Dephus aceita
+
+Além do plano do ChatGPT, todos cobram por uso, com saldo separado das assinaturas. Dólares por milhão de tokens.
+
+| Provedor | Modelo | Entrada | Saída |
+| --- | --- | --- | --- |
+| [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) | DeepSeek Flash | 0,30 | 1,20 |
+| DeepSeek | DeepSeek V4 Pro | 1,32 | 3,96 |
+| [OpenCode Zen](https://opencode.ai/docs/zen) | DeepSeek Flash | 0,30 | 1,20 |
+| OpenCode Zen | GLM 5.3 Flash | 0,15 | 0,50 |
+| [OpenAI API](https://openrouter.ai/openai/gpt-6-luna) | GPT-6 Luna | 0,10 | 0,50 |
+| Claude API | Claude Haiku 5.5 | 0,10 | 0,50 |
+| Claude API | Claude Opus 5.6 | 4,00 | 20,00 |
+
+- DeepSeek: preço de pico. Fora do pico custa a metade.
+- OpenCode Zen: preço de tabela. Havia desconto na data da consulta. Cada recarga tem taxa de 4,6% mais US$ 0,31.
+- GPT-6 Luna: preço conferido no OpenRouter, que lista a OpenAI como fornecedora, e não na página da OpenAI.
+- Claude: preços da referência da Anthropic de 10/12/2026.
+
+## Quando o saldo acaba
+
+A DeepSeek responde com o erro 402 quando falta saldo ([fonte](https://api-docs.deepseek.com/quick_start/error_codes/)). O Dephus passa para o modelo reserva na mesma resposta, registra a troca na auditoria e avisa no painel em até 5 minutos. A cada nova mensagem ele tenta de novo o principal, então volta sozinho após a recarga. O mesmo vale quando a chamada passaria do teto.
+
+## Exemplo de custo
+
+Uma troca com 3.000 tokens de entrada e 800 de saída no DeepSeek Flash custa cerca de US$ 0,0019 no pico. O teto de US$ 20 cobriria perto de 10 mil trocas desse tamanho.
+
+## Ainda não verificado
+
+Nenhuma chamada real foi feita, nem login real no ChatGPT. O fluxo do ChatGPT foi testado com um servidor local que segue a documentação. O protocolo do DeepSeek e do OpenCode Zen foi testado com um servidor local. OpenAI API e Claude API usam os clientes oficiais, sem teste de ponta a ponta.

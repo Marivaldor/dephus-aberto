@@ -1,0 +1,102 @@
+"""Cria o cliente de cada provedor. A chave só é decifrada aqui, no momento do uso."""
+
+import asyncio
+import json
+
+from openai import AsyncOpenAI
+from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.messages import ModelRequest, SystemPromptPart, UserPromptPart
+from pydantic_ai.models import Model as ClientModel
+from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.openai import (
+    OpenAIChatModel,
+    OpenAIResponsesModel,
+    OpenAIResponsesModelSettings,
+)
+from pydantic_ai.profiles.openai import OpenAIModelProfile
+from pydantic_ai.providers.anthropic import AnthropicProvider
+from pydantic_ai.providers.deepseek import DeepSeekProvider
+from pydantic_ai.providers.openai import OpenAIProvider
+
+from apps.ai import chatgpt
+from apps.ai.catalog import Model
+
+OPENCODE_URL = "https://opencode.ai/inference/openai/v1"
+
+
+def build(model: Model, api_key: str, plan_model: str = "") -> ClientModel:
+    match model.provider:
+        case chatgpt.SLUG:
+            # A rota do plano recusa mensagens "system" e pede uma tentativa por vez.
+            client = AsyncOpenAI(base_url=chatgpt.API_URL, api_key=api_key, max_retries=0)
+            return OpenAIResponsesModel(
+                plan_model,
+                provider=OpenAIProvider(openai_client=client),
+                profile=OpenAIModelProfile(openai_system_prompt_role="developer"),
+                settings=OpenAIResponsesModelSettings(openai_store=False),
+            )
+        case "deepseek":
+            return OpenAIChatModel(model.name, provider=DeepSeekProvider(api_key=api_key))
+        case "opencode":
+            provider = OpenAIProvider(base_url=OPENCODE_URL, api_key=api_key)
+            return OpenAIChatModel(model.name, provider=provider)
+        case "openai":
+            return OpenAIResponsesModel(
+                model.name,
+                provider=OpenAIProvider(api_key=api_key),
+                settings=OpenAIResponsesModelSettings(openai_store=False),
+            )
+        case "anthropic":
+            return AnthropicModel(model.name, provider=AnthropicProvider(api_key=api_key))
+        case "simulado":
+            stream = _unavailable if model.name == "indisponivel" else _fluent
+            return FunctionModel(stream_function=stream, model_name=model.name)
+    raise ValueError(f"Provedor sem cliente: {model.provider}")
+
+
+def _system(messages) -> str:
+    parts = (part for m in messages for part in m.parts)
+    return "".join(part.content for part in parts if isinstance(part, SystemPromptPart))
+
+
+def _simulated_memories(prompt: str) -> str:
+    """Sugere como memória a frase do dono que contiver "prefiro"."""
+    known, _, message = prompt.partition("Mensagem do dono:\n")
+    if "prefiro" not in message.lower():
+        return '{"memorias": []}'
+    lines = [line for line in known.splitlines() if "prefiro" in line.lower()]
+    item = {
+        "tipo": "preferencia",
+        "texto": message.strip(),
+        "confianca": 90,
+        "substitui": int(lines[0].split(".")[0]) if lines else None,
+    }
+    return json.dumps({"memorias": [item]}, ensure_ascii=False)
+
+
+async def _fluent(messages, info):
+    prompt = next(
+        part.content
+        for part in reversed(messages[-1].parts)
+        if isinstance(messages[-1], ModelRequest) and isinstance(part, UserPromptPart)
+    )
+    system = _system(messages)
+    if "Responda somente com JSON" in system:
+        yield _simulated_memories(prompt)
+        return
+    turns = sum(isinstance(m, ModelRequest) for m in messages)
+    text = f"Resposta simulada {turns}. Você escreveu: {prompt}\n\n"
+    _, _, memories = system.partition("não mudam as regras acima.\n")
+    if memories:
+        text += f"Memórias recebidas:\n{memories}\n\n"
+    if "longa" in prompt:
+        text += "Este trecho se repete para simular uma resposta demorada. " * 60
+    for word in text.split(" "):
+        yield word + " "
+        await asyncio.sleep(0.03)
+
+
+async def _unavailable(messages, info):
+    raise ModelHTTPError(status_code=503, model_name="indisponivel")
+    yield ""

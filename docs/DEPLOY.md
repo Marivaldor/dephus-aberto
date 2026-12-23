@@ -1,0 +1,57 @@
+# Implantação na VPS
+
+Este plano vale para um servidor Linux com Docker, inclusive um que já tenha outros serviços. Os limites do Dephus somam cerca de 3,2 GB de memória. O uso medido após o teste completo foi de cerca de 780 MB.
+
+Antes de instalar:
+
+1. Conferir memória e disco livres, portas ocupadas, firewall e se há snapshot.
+2. Escolher uma porta livre em `DEPHUS_PORT`.
+3. Usar um usuário Linux e uma pasta próprios. Quem está no grupo `docker` equivale a root.
+4. Não rodar `docker prune` em servidor com outros sistemas.
+
+O projeto Compose se chama `dephus-assistente`. O nome não deve mudar após a instalação, porque o volume do banco depende dele.
+
+## Escolher o acesso
+
+| Opção | Como | Quando usar |
+| --- | --- | --- |
+| VPN | WireGuard ou Tailscale, sem porta pública | uso só pelo dono |
+| Público com TLS | Caddy, Nginx ou Traefik no host, apontando para `127.0.0.1:8080` | se um serviço externo precisar chamar o Dephus |
+
+No segundo caso, defina `DEPHUS_PUBLIC_URL=https://...` e `TRUSTED_PROXY_COUNT=2`. O proxy precisa sobrescrever `X-Forwarded-Proto` e acrescentar o cliente em `X-Forwarded-For`. A VPN também precisa de HTTPS para que o PWA funcione em outros aparelhos.
+
+## Instalar
+
+1. Snapshot da VPS.
+2. Clonar o repositório em uma pasta própria, com o usuário próprio do Dephus, que precisa poder usar o Docker.
+3. Enviar só o `backup.crt` e seguir "Rodar na sua máquina" do README.
+4. Ajustar `.env` e repetir `docker compose up --detach --build --wait`.
+5. Conferir: `docker compose ps`, login, tela de auditoria e um teste de restauração ([BACKUP](BACKUP.md)).
+
+## Atualizar
+
+```bash
+docker compose exec backup bash /usr/local/bin/backup.sh
+docker image tag dephus-backend dephus-backend:anterior
+docker image tag dephus-web dephus-web:anterior
+git pull --ff-only
+docker compose up --detach --build --wait
+```
+
+## Rollback
+
+| Situação | Ação |
+| --- | --- |
+| Falha sem migração nova | `git checkout <versão anterior>` e `docker compose up --detach --build --wait` |
+| Falha com migração | o mesmo, seguido de `scripts/restaurar.sh ... --substituir` com o backup feito antes |
+| Desistir da instalação | `docker compose down`. Os dados ficam no volume `dephus-assistente_postgres` |
+| Problema no servidor | voltar o snapshot |
+
+## Riscos
+
+| Risco | Tratamento |
+| --- | --- |
+| Conflito com aplicações existentes | porta local configurável, rede e volume próprios, diagnóstico antes |
+| Falta de memória | limites por serviço que somam cerca de 3,2 GB. Uso medido fora da VPS: cerca de 780 MB |
+| Construção das imagens pesar na VPS | construir fora do horário de uso ou passar a publicar imagens pela integração contínua |
+| Perda da chave de backup | duas cópias fora da VPS e teste mensal |

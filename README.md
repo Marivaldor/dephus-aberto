@@ -1,0 +1,70 @@
+# Dephus
+
+Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
+
+**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória) e 1.4 (monitoramento e aprovações) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. O modelo de IA ainda não tem ferramentas: as ações autônomas de hoje partem de regras fixas.
+
+| Funciona hoje | Como foi verificado |
+| --- | --- |
+| Login com segundo fator obrigatório e códigos de recuperação | testes do backend e do navegador |
+| Lista de sessões e encerramento à distância | testes do backend e do navegador |
+| Cinco contextos isolados no próprio banco | testes com o papel real da aplicação |
+| Bloqueio de IA externa por contexto (o contexto Profissional exige autorização formal) | testes do backend e do navegador |
+| Chat em tempo real, com interrupção e retomada após queda | testes do backend e do navegador, com reinício da API no meio da resposta |
+| Troca automática para o modelo reserva | testes do backend e do navegador |
+| Teto de gasto mensal, por agente e por tarefa | testes do backend |
+| Memória por contexto: sugestão, confirmação, substituição, uso com origem visível | testes do backend e do navegador |
+| Exportar e importar memórias em Markdown, com comparação | testes do backend e do navegador |
+| Reserva quando o saldo ou o teto acaba, inclusive pelo plano do ChatGPT | testes do backend com servidor local; sem conta real |
+| Tarefas por contexto, com aviso de atraso e de falta de atualização | testes do backend e do navegador |
+| Monitoramento de disco, memória, gasto de IA, tarefas e retenção de conversas | testes do backend e medição real na instalação completa |
+| Avisos com silêncio, agrupamento, limite diário e seu retorno | testes do backend e do navegador |
+| Ações só com aprovação, executadas uma vez | testes do backend e do navegador, e queda forçada do `worker` |
+| Parada geral | testes do backend e do navegador |
+| Consulta ao ERP da empresa com dados fictícios | teste de contrato e navegador |
+| Auditoria que aceita só inserção | testes do banco |
+| Backup diário cifrado e restauração | restauração em volume novo |
+
+## Rodar na sua máquina
+
+Requisitos: Docker com Compose, Bash e OpenSSL 3.
+
+```bash
+scripts/gerar-chave-backup.sh ~/chaves-dephus      # pede uma senha para a chave privada
+scripts/preparar.sh ~/chaves-dephus/backup.crt     # cria .env e secrets/
+docker compose up --detach --build --wait
+docker compose exec backend python manage.py create_owner voce@exemplo.com
+```
+
+Depois, abra <http://localhost:8080> e configure o segundo fator. Para experimentar o chat sem chave nem custo, use `DEPHUS_SIMULATED_AI=true` no `.env`. Para usar um provedor real, grave a chave em **IA e custos** e libere a IA externa no contexto desejado.
+
+## Desenvolver e testar
+
+```bash
+scripts/banco-de-teste.sh && source .env.teste
+cd backend && uv sync && uv run pytest
+uv run ruff check . && uv run lint-imports
+
+cd ../web && pnpm install && pnpm typecheck && pnpm lint
+```
+
+O teste de navegador (`pnpm e2e`) percorre uma instalação de pé e recém-criada. Veja as variáveis em `.github/workflows/ci.yml`.
+
+## Licença
+
+[AGPL-3.0](LICENSE). Quem oferecer uma versão modificada pela rede precisa disponibilizar o código dela aos usuários.
+
+## Documentação
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | módulos, serviços e caminho de uma requisição |
+| [DATABASE](docs/DATABASE.md) | tabelas, papéis e isolamento por linha |
+| [API](docs/API.md) | endpoints e erros |
+| [PROVIDERS](docs/PROVIDERS.md) | provedores de IA validados, preços e o que as assinaturas permitem |
+| [SECURITY](docs/SECURITY.md) | controles, limites conhecidos e recuperação de acesso |
+| [DEPLOY](docs/DEPLOY.md) | plano para a VPS, riscos e rollback |
+| [BACKUP](docs/BACKUP.md) | backup, restauração e guarda das chaves |
+| [DECISIONS](docs/DECISIONS.md) | decisões e motivos |
+| [ROADMAP](docs/ROADMAP.md) e [TASKS](docs/TASKS.md) | fases e próximos passos |
+| [CHANGELOG](CHANGELOG.md) e [CLAUDE](CLAUDE.md) | histórico e regras para agentes de código |

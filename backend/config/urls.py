@@ -1,0 +1,20 @@
+from django.urls import include, path
+
+from apps.core.health import healthz, readyz
+
+urlpatterns = [
+    path("healthz", healthz),
+    path("readyz", readyz),
+    path("_allauth/", include("allauth.headless.urls")),
+    path("api/v1/", include("apps.accounts.urls")),
+    path("api/v1/", include("apps.contexts.urls")),
+    path("api/v1/", include("apps.audit.urls")),
+    path("api/v1/", include("apps.ai.urls")),
+    path("api/v1/", include("apps.notifications.urls")),
+    path("api/v1/", include("apps.policy.urls")),
+    path("api/v1/", include("apps.memory.urls")),
+    path("api/v1/", include("apps.todo.urls")),
+    path("api/v1/", include("apps.chat.urls")),
+    path("api/v1/", include("apps.erp.urls")),
+    path("api/v1/", include("apps.heartbeat.urls")),
+]

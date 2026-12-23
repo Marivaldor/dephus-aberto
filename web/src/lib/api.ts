@@ -1,0 +1,301 @@
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public body: unknown,
+  ) {
+    super(message);
+  }
+}
+
+function csrfToken() {
+  return document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ?? "";
+}
+
+type ErrorBody = {
+  detail?: string;
+  code?: string;
+  errors?: { message: string; code: string }[];
+} & Record<string, unknown>;
+
+function describe(body: ErrorBody | null): string {
+  if (body?.detail) return body.detail;
+  if (body?.errors?.length) return body.errors[0].message;
+  const first = body && Object.values(body).find((value) => Array.isArray(value));
+  if (first && typeof first[0] === "string") return first[0];
+  return "Não foi possível concluir. Tente novamente.";
+}
+
+export async function api<T = unknown>(path: string, method = "GET", data?: object): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json",
+        ...(data ? { "Content-Type": "application/json" } : {}),
+        ...(method === "GET" ? {} : { "X-CSRFToken": csrfToken() }),
+      },
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  } catch {
+    throw new ApiError(0, "network", "Sem conexão com o servidor. Verifique a rede.", null);
+  }
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 429) {
+      throw new ApiError(429, "rate_limited", "Muitas tentativas. Aguarde alguns minutos.", body);
+    }
+    throw new ApiError(
+      response.status,
+      body?.code ?? body?.errors?.[0]?.code ?? "",
+      describe(body),
+      body,
+    );
+  }
+  return body as T;
+}
+
+const AUTH = "/_allauth/browser/v1";
+
+type Flow = { id: string; is_pending?: boolean };
+
+/** Situação da sessão: decide qual tela o usuário deve ver. */
+export async function sessionState(): Promise<"anonymous" | "code" | "enroll" | "ready"> {
+  try {
+    await api(`${AUTH}/auth/session`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      const flows = (error.body as { data?: { flows?: Flow[] } })?.data?.flows ?? [];
+      return flows.some((f) => f.id === "mfa_authenticate" && f.is_pending) ? "code" : "anonymous";
+    }
+    throw error;
+  }
+  try {
+    await api("/api/v1/me");
+    return "ready";
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== "second_factor_required") throw error;
+  }
+  return "enroll";
+}
+
+export const auth = {
+  /** Devolve true quando ainda falta o código do segundo fator. */
+  async login(email: string, password: string): Promise<boolean> {
+    try {
+      await api(`${AUTH}/auth/login`, "POST", { email, password });
+      return false;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return true;
+      throw error;
+    }
+  },
+  submitCode: (code: string) => api(`${AUTH}/auth/2fa/authenticate`, "POST", { code }),
+  confirmPassword: (password: string) => api(`${AUTH}/auth/reauthenticate`, "POST", { password }),
+  confirmCode: (code: string) => api(`${AUTH}/auth/2fa/reauthenticate`, "POST", { code }),
+  async newTotp(): Promise<{ secret: string; totp_url: string } | null> {
+    try {
+      await api(`${AUTH}/account/authenticators/totp`);
+      return null;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return (error.body as { meta: { secret: string; totp_url: string } }).meta;
+      }
+      throw error;
+    }
+  },
+  activateTotp: (code: string) => api(`${AUTH}/account/authenticators/totp`, "POST", { code }),
+  recoveryCodes: () =>
+    api<{ data: { unused_codes: string[] } }>(`${AUTH}/account/authenticators/recovery-codes`),
+  async logout() {
+    try {
+      await api(`${AUTH}/auth/session`, "DELETE");
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    }
+  },
+  sessions: () => api<{ data: Session[] }>(`${AUTH}/auth/sessions`),
+  endSessions: (ids: number[]) => api(`${AUTH}/auth/sessions`, "DELETE", { sessions: ids }),
+};
+
+export type Session = {
+  id: number;
+  ip: string;
+  user_agent: string;
+  created_at: number;
+  last_seen_at: number;
+  is_current: boolean;
+};
+
+export type Context = {
+  slug: string;
+  name: string;
+  autonomy_level: number;
+  autonomy_label: string;
+  external_ai_allowed: boolean;
+  requires_authorization: boolean;
+  authorization_reference: string;
+  suggest_memories: boolean;
+  retention_days: number | null;
+  updated_at: string;
+};
+
+export type AuditEvent = {
+  id: string;
+  created_at: string;
+  action: string;
+  target: string;
+  ip: string | null;
+  details: Record<string, unknown>;
+};
+
+export type Conversation = { id: string; title: string; context: string; updated_at: string };
+
+export type Message = {
+  id: string;
+  role: "user" | "assistant";
+  status: "queued" | "running" | "done" | "stopped" | "failed";
+  content: string;
+  model: string;
+  error: string;
+  created_at: string;
+  memories: Pick<Memory, "id" | "kind" | "text" | "origin" | "origin_conversation" | "created_at">[];
+};
+
+export type MemoryKind =
+  | "preferencia"
+  | "fato"
+  | "decisao"
+  | "objetivo"
+  | "pessoa"
+  | "procedimento";
+
+export type Memory = {
+  id: string;
+  kind: MemoryKind;
+  text: string;
+  status: "sugerida" | "ativa" | "substituida";
+  inferred: boolean;
+  confidence: number;
+  importance: number;
+  valid_until: string | null;
+  origin: "manual" | "chat" | "importacao";
+  origin_conversation: string | null;
+  conflicts_with: string | null;
+  replaced_by: string | null;
+  replaced_at: string | null;
+  created_at: string;
+};
+
+export type Budget = { agent: string; task: string; monthly_limit_usd: string };
+
+type Spending = { cost_usd: string; calls: number };
+
+export type AIOverview = {
+  settings: { primary_model: string; fallback_model: string; monthly_limit_usd: string };
+  providers: {
+    slug: string;
+    name: string;
+    key_url: string;
+    external: boolean;
+    configured: boolean;
+  }[];
+  models: {
+    key: string;
+    label: string;
+    provider: string;
+    input_price: string;
+    output_price: string;
+  }[];
+  budgets: Budget[];
+  spent_usd: string;
+  by_task: (Spending & { agent: string; task: string })[];
+  by_model: (Spending & { model: string })[];
+  by_context: (Spending & { context: string })[];
+};
+
+export type ChatGPTPlan = {
+  connected: boolean;
+  email: string;
+  host_id: string;
+  client_id: string;
+  model: string;
+  models: { slug: string; label: string }[];
+  notice?: string;
+  revoked?: boolean;
+};
+
+export type Task = {
+  id: string;
+  title: string;
+  notes: string;
+  due_date: string | null;
+  done_at: string | null;
+};
+
+export type Notification = {
+  id: string;
+  context: string;
+  kind: "alerta" | "sugestao" | "aprovacao" | "informe";
+  title: string;
+  body: string;
+  link: string;
+  critical: boolean;
+  hold: "" | "resumo" | "silencio" | "limite";
+  batch: string | null;
+  delivered_at: string;
+  read_at: string | null;
+  feedback: 1 | -1 | null;
+};
+
+export type NoticeSettings = { quiet_start: string; quiet_end: string; daily_limit: number };
+
+export type ActionRequest = {
+  id: string;
+  context: string;
+  tool: string;
+  tool_label: string;
+  destructive: boolean;
+  summary: string;
+  preview: string[];
+  fingerprint: string;
+  status: string;
+  status_label: string;
+  automatic: boolean;
+  expires_at: string;
+  finished_at: string | null;
+  result: string;
+  created_at: string;
+};
+
+export type Signal = {
+  id: string;
+  context: string;
+  title: string;
+  detail: string;
+  score: number;
+  outcome_label: string;
+  reason: string;
+  first_seen: string;
+  resolved_at: string | null;
+};
+
+export type Collector = {
+  key: string;
+  label: string;
+  description: string;
+  unit: string;
+  maximum: number;
+  enabled: boolean;
+  threshold: number | null;
+};
+
+export type Heartbeat = {
+  last_run: { created_at: string; failures: string[] } | null;
+  open: Signal[];
+  resolved: Signal[];
+  collectors: Collector[];
+};

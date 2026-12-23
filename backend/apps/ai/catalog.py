@@ -1,0 +1,87 @@
+"""Provedores e modelos aceitos. Um modelo fora desta lista não pode ser usado.
+
+Preços em dólares por milhão de tokens, conferidos nas páginas oficiais em 23/12/2026.
+Quando há preço de pico (DeepSeek), vale o mais alto, para que o teto nunca seja subestimado.
+"""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from django.conf import settings
+
+MILLION = Decimal(1_000_000)
+
+
+@dataclass(frozen=True)
+class Provider:
+    slug: str
+    name: str
+    key_url: str = ""
+    external: bool = True
+
+
+@dataclass(frozen=True)
+class Model:
+    provider: str
+    name: str
+    label: str
+    input_price: Decimal
+    cached_price: Decimal
+    output_price: Decimal
+
+    @property
+    def key(self) -> str:
+        return f"{self.provider}:{self.name}"
+
+    def cost(self, input_tokens: int, cached_tokens: int, output_tokens: int) -> Decimal:
+        fresh = max(input_tokens - cached_tokens, 0)
+        total = (
+            fresh * self.input_price
+            + cached_tokens * self.cached_price
+            + output_tokens * self.output_price
+        )
+        return (total / MILLION).quantize(Decimal("0.000001"))
+
+
+def _model(provider, name, label, input_price, cached_price, output_price) -> Model:
+    prices = (Decimal(p) for p in (input_price, cached_price, output_price))
+    return Model(provider, name, label, *prices)
+
+
+_PROVIDERS = [
+    # https://api-docs.deepseek.com/quick_start/pricing
+    Provider("deepseek", "DeepSeek", "https://platform.deepseek.com/api_keys"),
+    # https://opencode.ai/docs/zen (pagamento por uso; não é a assinatura Go)
+    Provider("opencode", "OpenCode Zen", "https://opencode.ai/docs/zen"),
+    Provider("openai", "OpenAI API", "https://platform.openai.com/api-keys"),
+    Provider("anthropic", "Claude API", "https://platform.claude.com/"),
+]
+_MODELS = [
+    _model("deepseek", "deepseek-flash", "DeepSeek Flash", "0.30", "0.006", "1.20"),
+    _model("deepseek", "deepseek-v4-pro", "DeepSeek V4 Pro", "1.32", "0.044", "3.96"),
+    _model("opencode", "deepseek-v4.1-flash", "DeepSeek Flash (Zen)", "0.30", "0.006", "1.20"),
+    _model("opencode", "glm-5.3-flash", "GLM 5.3 Flash (Zen)", "0.15", "0.03", "0.50"),
+    _model("openai", "gpt-6-luna", "GPT-6 Luna", "0.10", "0.01", "0.50"),
+    _model("anthropic", "claude-haiku-5-5", "Claude Haiku 5.5", "0.10", "0.01", "0.50"),
+    _model("anthropic", "claude-opus-5-6", "Claude Opus 5.6", "4.00", "0.20", "20.00"),
+]
+# Usa a franquia do plano, sem custo em dólares. O modelo real é o escolhido na conexão.
+_PLAN_PROVIDER = Provider("chatgpt", "Plano do ChatGPT")
+_PLAN_MODEL = _model("chatgpt", "plano", "Plano do ChatGPT", "0", "0", "0")
+_SIMULATED_PROVIDER = Provider("simulado", "Simulado", external=False)
+_SIMULATED_MODELS = [
+    _model("simulado", "fluente", "Simulado", "1", "0.1", "2"),
+    _model("simulado", "indisponivel", "Simulado fora do ar", "1", "0.1", "2"),
+]
+
+
+def providers() -> dict[str, Provider]:
+    plan = [_PLAN_PROVIDER] if settings.CHATGPT_PLAN else []
+    items = [*_PROVIDERS, *plan, *([_SIMULATED_PROVIDER] if settings.AI_SIMULATED else [])]
+    return {p.slug: p for p in items}
+
+
+def models() -> dict[str, Model]:
+    plan = [_PLAN_MODEL] if settings.CHATGPT_PLAN else []
+    items = [*_MODELS, *plan, *(_SIMULATED_MODELS if settings.AI_SIMULATED else [])]
+    return {m.key: m for m in items}

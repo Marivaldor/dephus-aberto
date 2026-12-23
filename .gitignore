@@ -1,0 +1,17 @@
+.env
+.env.teste
+secrets/
+backups/
+*.pem
+*.key
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+staticfiles/
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store

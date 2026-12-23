@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f6f7f5, #111514);
+  --panel: light-dark(#ffffff, #191f1d);
+  --ink: light-dark(#17211e, #e8edea);
+  --muted: light-dark(#5a6863, #9aa8a2);
+  --line: light-dark(#dde2de, #2b3431);
+  --accent: light-dark(#0b6b57, #5cc9ad);
+  --on-accent: light-dark(#ffffff, #0c1c17);
+  --accent-soft: light-dark(#e2f0eb, #1c332c);
+  --danger: light-dark(#a8321f, #f0907c);
+  --warn-soft: light-dark(#fbf0d9, #362c17);
+  --warn: light-dark(#7a5200, #e6bd6a);
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@layer components {
+  .prose-chat > * + * {
+    margin-top: 0.75rem;
+  }
+  .prose-chat :is(h1, h2, h3, h4) {
+    font-weight: 600;
+    margin-top: 1.25rem;
+  }
+  .prose-chat ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .prose-chat ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+  .prose-chat a {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .prose-chat code {
+    font-family: var(--font-geist-mono);
+    font-size: 0.875em;
+  }
+  .prose-chat pre {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--panel);
+    padding: 0.75rem 1rem;
+  }
+  .prose-chat table {
+    display: block;
+    overflow-x: auto;
+    font-size: 0.875rem;
+  }
+  .prose-chat :is(th, td) {
+    border-bottom: 1px solid var(--line);
+    padding: 0.375rem 1rem 0.375rem 0;
+    text-align: left;
+  }
+}

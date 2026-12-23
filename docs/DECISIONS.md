@@ -1,0 +1,24 @@
+# Decisões
+
+| Data | Decisão | Motivo |
+| --- | --- | --- |
+| 23/12/2026 | Núcleo próprio; Hermes Agent só como executor isolado e opcional | manter memória, permissões e auditoria sob controle próprio |
+| 23/12/2026 | Monólito modular em Django | uma pessoa mantém; menos peças para operar |
+| 23/12/2026 | Isolamento de contextos no PostgreSQL, não só no código | um filtro esquecido não vaza dado entre contextos |
+| 23/12/2026 | Conta única, criada no terminal | não há motivo para cadastro público |
+| 23/12/2026 | Sem Django admin | contornaria o segundo fator e o isolamento |
+| 23/12/2026 | Sessão por cookie, mesma origem | dispensa guardar token no navegador e configurar CORS |
+| 23/12/2026 | Celery entra na 1.2; Channels não | a resposta só vai do servidor para a tela, e Server-Sent Events já retomam sozinhos após queda. Channels volta à pauta se a voz exigir tráfego nos dois sentidos |
+| 23/12/2026 | Teto inicial de US$ 20 por mês, com limites por agente e tarefa | controle de custo |
+| 23/12/2026 | Acesso inicial por VPN, com HTTPS; publicação depois | nenhum serviço interno exposto |
+| 23/12/2026 | Backup com OpenSSL (CMS) e chave pública | já vem na imagem do PostgreSQL; a VPS não lê os próprios backups |
+| 23/12/2026 | Pydantic AI em um gateway próprio, sem LiteLLM (entrega 1.2) | menos um serviço e controle direto de custo e bloqueio |
+| 23/12/2026 | Memória sugerida só vale após confirmação do dono; busca textual no PostgreSQL antes de vetores (entrega 1.3) | evita fato errado virando verdade; nenhum serviço ou custo a mais |
+| 23/12/2026 | Decisões do monitoramento por regras fixas, sem IA (entrega 1.4) | previsível, sem custo e fácil de explicar |
+| 23/12/2026 | Agendador dentro do `worker`, em vez de serviço separado | poupa cerca de 200 MB; a contrapartida é manter uma só instância do `worker` |
+| 23/12/2026 | Ações desta fase só alteram o banco | a mesma transação garante execução única |
+| 23/12/2026 | A parada geral suspende também o monitoramento | regra simples de entender: nada autônomo acontece |
+| 23/12/2026 | ChatGPT por login oficial como reserva, só com o código aberto | é a condição da OpenAI para uso sem pedido de acesso |
+| 23/12/2026 | Teto atingido também aciona o reserva | um reserva sem custo em dólares, como o plano, mantém o chat funcionando |
+| 23/12/2026 | Código aberto com licença AGPL-3.0 | mantém abertas também as versões modificadas |
+| 23/12/2026 | PWA primeiro, Flutter na Fase 4; Telegram antes de WhatsApp | utilidade mais cedo, com menos custo |

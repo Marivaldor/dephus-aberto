@@ -1,5 +1,9 @@
 # Histórico
 
+## Em preparação
+
+- Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
+
 ## 0.5.0 (23/12/2026)
 
 - Plano do ChatGPT como modelo principal ou reserva do chat, pelo login oficial da OpenAI. Desligado por padrão: veja as condições em `docs/PROVIDERS.md`.

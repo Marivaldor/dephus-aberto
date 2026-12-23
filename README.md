@@ -64,6 +64,7 @@ O teste de navegador (`pnpm e2e`) percorre uma instalação de pé e recém-cria
 | [PROVIDERS](docs/PROVIDERS.md) | provedores de IA validados, preços e o que as assinaturas permitem |
 | [SECURITY](docs/SECURITY.md) | controles, limites conhecidos e recuperação de acesso |
 | [DEPLOY](docs/DEPLOY.md) | plano para a VPS, riscos e rollback |
+| [WINDOWS](docs/WINDOWS.md) | passo a passo para rodar no Windows com Docker |
 | [BACKUP](docs/BACKUP.md) | backup, restauração e guarda das chaves |
 | [DECISIONS](docs/DECISIONS.md) | decisões e motivos |
 | [ROADMAP](docs/ROADMAP.md) e [TASKS](docs/TASKS.md) | fases e próximos passos |

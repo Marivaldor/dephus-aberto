@@ -12,6 +12,7 @@ flowchart LR
   Q --> I[Provedores de IA]
   Q --> H[GitHub]
   Q --> G[Google Agenda]
+  Q --> O[Notion]
   Q --> T[Tavily<br/>busca na internet]
   B --> L[reader<br/>arquivos e modelo de busca]
   Q --> L
@@ -28,7 +29,7 @@ flowchart LR
 - O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
 - `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
 - `runner` roda scripts de Skills em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, só as Skills com script falham.
-- Só o `worker` chama provedores de IA, o serviço de busca, o GitHub e o Google Agenda. Ele não recebe conexões e não alcança as telas.
+- Só o `worker` chama provedores de IA, o serviço de busca, o GitHub, o Google Agenda e o Notion. Ele não recebe conexões e não alcança as telas.
 - `telegram` busca as mensagens no Telegram e envia as respostas. Não recebe conexões. Se parar, o painel segue normal. Usou cerca de 115 MB nos testes; o limite é 256 MB.
 
 ## Módulos do backend
@@ -42,11 +43,12 @@ flowchart LR
 | `notifications` | avisos, silêncio, agrupamento e limite |
 | `policy` | portão de ações, aprovações e parada geral |
 | `memory` | memórias, sugestões, exportação e importação |
-| `knowledge` | arquivos, trechos e busca |
+| `knowledge` | arquivos, cópias de textos externos, trechos e busca |
 | `todo` | tarefas |
 | `agenda` | compromissos escritos pelo dono e copiados de calendários externos |
 | `github` | conta, repositórios por contexto, cópia local e envios aprovados |
 | `gcalendar` | Google Agenda: conta de serviço, leitura dos calendários e envios aprovados |
+| `notion` | Notion: conexão interna, leitura das páginas e envios aprovados |
 | `planning` | planos, versões, previsão de atraso e blocos de trabalho |
 | `skills` | Skills: formato, versões, testes, ativação e execução |
 | `research` | pesquisas: buscas aprovadas, leitura, relatório e exportação |
@@ -59,7 +61,7 @@ flowchart LR
 | `operations` | central de operação: lê os outros módulos e repassa comandos |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
-Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `skills` e `research`, nem `memory`, `knowledge`, `todo`, `agenda` e `github`. O `import-linter` impede o contrário.
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `gcalendar` e `notion`, nem `skills` e `research`, nem `memory`, `knowledge`, `todo`, `agenda` e `github`. O `import-linter` impede o contrário.
 
 ## Caminho de uma requisição
 
@@ -226,6 +228,20 @@ Segue o desenho do GitHub: uma rodada por minuto no `worker`, com trava, sem cha
 2. **Leitura.** Uma janela de ontem até dois meses à frente, inteira uma vez por hora e só as mudanças nos intervalos. O Google expande as séries em compromissos separados. A descrição e os convidados nem são pedidos.
 3. **Onde fica.** Os compromissos entram na tabela da `agenda`, ligados ao calendário de origem. Resumo, avisos, automações, planejamento, Skills e chat já liam a agenda e passam a vê-los sem saber de onde vieram. Outro provedor pode usar o mesmo caminho.
 4. **Envios.** O código do compromisso no Google é escolhido pelo Dephus antes do envio. Sem confirmação, ele é procurado por esse código, e uma repetição usa o mesmo.
+
+## Agendador
+
+Roda dentro do `worker`, com a agenda na memória (`config/beat.py`). A cada minuto ele marca que está vivo. Sem essa marca por três minutos, em duas conferências seguidas, o `worker` termina o que está fazendo e encerra, e o Docker sobe os dois de novo.
+
+## Notion
+
+Segue o mesmo desenho: uma rodada por minuto no `worker`, com trava, sem chamada dentro de transação e com fila para o que foi aprovado. O que muda:
+
+1. **Entradas.** O dono escolhe páginas ou bases de entrada, cada uma com um contexto. O que está dentro delas entra junto. A busca do Notion não é usada para listar, porque a documentação avisa que ela não garante trazer tudo.
+2. **Leitura.** Uma página por vez, a cada 30 minutos. O texto só é pedido de novo quando a data da última mudança anda. As linhas de uma base são conferidas em lote. A situação de cada página fica no banco, então uma árvore grande atravessa várias rodadas sem recomeçar.
+3. **Subpáginas.** Elas vêm como marcas no texto. Antes de aceitar uma, o Dephus confere no Notion quem é a página de cima. Um texto que imite a marca não traz conteúdo de outro lugar para o contexto.
+4. **Onde fica.** Cada página vira uma cópia em `knowledge`, sem as etiquetas e os endereços de anexos. Leitura isolada, trechos, vetores, limite de espaço, busca e uso no chat são os mesmos dos arquivos.
+5. **Envios.** A página criada termina com uma referência. Sem confirmação, ela é procurada duas vezes no destino antes de qualquer repetição.
 
 ## Ainda fora
 

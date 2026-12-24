@@ -1,7 +1,7 @@
 import os
 
 from celery import Celery
-from celery.signals import worker_init
+from celery.signals import worker_init, worker_ready
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
@@ -14,3 +14,11 @@ app.autodiscover_tasks()
 def _load_clients(**kwargs):
     """Carregar antes de criar os processos filhos faz com que eles compartilhem a memória."""
     import apps.ai.clients  # noqa: F401
+
+
+@worker_ready.connect
+def _watch_scheduler(sender=None, **kwargs):
+    from config import beat
+
+    if getattr(sender.controller, "beat", None):
+        beat.watch()

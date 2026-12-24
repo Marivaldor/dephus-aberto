@@ -229,10 +229,18 @@ export type StoredFile = {
   chunks: number;
   waiting: number;
   use_in_chat: boolean;
+  origin: "" | "notion";
+  url: string;
   created_at: string;
 };
 
-export type FileList = { allowed: boolean; used: number; limit: number; items: StoredFile[] };
+export type FileList = {
+  allowed: boolean;
+  used: number;
+  limit: number;
+  copies: number;
+  items: StoredFile[];
+};
 
 export type FileText = StoredFile & {
   text: { position: number; page: number | null; heading: string; text: string }[];
@@ -741,6 +749,45 @@ export type Telegram = {
 };
 
 export type TelegramCode = Telegram & { code: string; link: string; expires_at: string };
+
+export type NotionSource = {
+  id: string;
+  name: string;
+  url: string;
+  context_name: string;
+  blocked: boolean;
+  can_write: boolean;
+  writable: boolean;
+  use_in_chat: boolean;
+  synced_at: string | null;
+  stale: boolean;
+  error: string;
+  gaps: string[];
+  pages: number;
+};
+
+export type Notion = {
+  state: "" | "conferindo" | "conectado" | "suspenso" | "revogado";
+  state_label: string;
+  degraded: boolean;
+  simulated: boolean;
+  error: string;
+  workspace: string;
+  connected_at: string | null;
+  contexts: { slug: string; name: string; blocked: boolean }[];
+  sources: NotionSource[];
+  submissions: {
+    id: string;
+    context: string;
+    source_name: string;
+    title: string;
+    status: string;
+    status_label: string;
+    error: string;
+    url: string;
+    created_at: string;
+  }[];
+};
 
 export type GithubCheck = {
   workflow: string;

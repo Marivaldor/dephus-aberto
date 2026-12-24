@@ -29,6 +29,8 @@ from apps.core.db import data_scope
 from apps.gcalendar import services as gcalendar
 from apps.github import services as github
 from apps.knowledge import services as knowledge
+from apps.notion import content as notion_text
+from apps.notion import services as notion
 from apps.policy import gate
 from apps.policy.models import ActionRequest
 from apps.skills import data, manifest
@@ -103,6 +105,12 @@ class NewIssue(_Arguments):
     repositorio: str = Field(max_length=200, description="No formato dono/nome")
     titulo: Title
     texto: str = Field(default="", max_length=github.MAX_BODY, description="Em Markdown")
+
+
+class NewPage(_Arguments):
+    titulo: Title
+    texto: str = Field(default="", max_length=notion.MAX_BODY, description="Em Markdown")
+    destino: str = Field(default="", max_length=200, description="Vazio se houver só um")
 
 
 class NewComment(_Arguments):
@@ -250,6 +258,23 @@ def _google_event(reply: Message, args: NewGoogleEvent) -> Outcome:
     )
 
 
+def _notion_page(reply: Message, args: NewPage) -> Outcome:
+    options = notion.writable(reply.context)
+    wanted = args.destino.casefold()
+    found = [s for s in options if wanted in ("", s.name.casefold())]
+    if len(found) != 1:
+        names = ", ".join(map(str, options)) or "nenhum"
+        raise Refused(f"Informe o destino. Com escrita permitida neste contexto: {names}.")
+    text = notion_text.harmless(args.texto)  # o pedido mostra exatamente o que será enviado
+    return _propose(
+        reply,
+        notion.CREATE,
+        {"destino": str(found[0].pk), "titulo": args.titulo, "texto": text},
+        f"Criar a página {args.titulo} em {found[0]}",
+        [f"Notion: dentro de {found[0]}", args.titulo, *([text] if text else [])],
+    )
+
+
 def _describe(item) -> str:
     marks = [
         item.get_kind_display(),
@@ -335,6 +360,10 @@ def _has_calendar(context: Context) -> bool:
     return gcalendar.writable(context).exists()
 
 
+def _has_notion(context: Context) -> bool:
+    return bool(notion.writable(context))
+
+
 def _can_write(context: Context) -> bool:
     return github.repositories().filter(context=context, can_write=True).exists()
 
@@ -364,8 +393,8 @@ TOOLS = {
     ),
     "buscar_arquivos": ChatTool(
         "Buscar nos arquivos",
-        "Busca trechos nos arquivos deste contexto, por palavras e por significado. Use quando os "
-        "trechos já recebidos não bastarem.",
+        "Busca trechos nos arquivos e nas páginas do Notion deste contexto, por palavras e por "
+        "significado. Use quando os trechos já recebidos não bastarem.",
         FileQuery,
         _files,
     ),
@@ -391,6 +420,15 @@ TOOLS = {
         _google_event,
         proposes=True,
         available=_has_calendar,
+    ),
+    "propor_pagina_notion": ChatTool(
+        "Propor página no Notion",
+        "Prepara uma página no Notion para o dono aprovar. Só quando o dono pedir para criar no "
+        "Notion.",
+        NewPage,
+        _notion_page,
+        proposes=True,
+        available=_has_notion,
     ),
     "consultar_github": ChatTool(
         "Consultar GitHub",

@@ -25,16 +25,23 @@ export default function FilePage() {
   return (
     <>
       <PageHeader title={data.name}>
-        Texto lido do arquivo enviado em {formatDate(data.created_at)}, dividido em trechos. O
-        final de um trecho pode se repetir no seguinte.
+        {data.origin
+          ? "Cópia do texto que está no Notion"
+          : `Texto lido do arquivo enviado em ${formatDate(data.created_at)}`}
+        , dividido em trechos. O final de um trecho pode se repetir no seguinte.
       </PageHeader>
       <p className="mb-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <Link href={`/arquivos?contexto=${data.context}`} className="underline">
           Voltar aos arquivos
         </Link>
         <a href={`/api/v1/documents/${id}/file`} className="underline">
-          Baixar o original
+          {data.origin ? "Baixar a cópia" : "Baixar o original"}
         </a>
+        {data.url && (
+          <a href={data.url} target="_blank" rel="noreferrer" className="underline">
+            Abrir no Notion
+          </a>
+        )}
       </p>
       <ol className="max-w-3xl divide-y divide-line border-y border-line">
         {data.text.map((chunk) => (

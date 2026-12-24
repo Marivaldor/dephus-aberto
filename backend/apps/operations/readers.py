@@ -17,6 +17,8 @@ from apps.github.models import Status as SubmissionStatus
 from apps.github.models import Submission
 from apps.knowledge.models import Document
 from apps.knowledge.models import Status as FileStatus
+from apps.notion.models import Status as PageStatus
+from apps.notion.models import Submission as PageSubmission
 from apps.policy.models import ActionRequest
 from apps.policy.models import Status as ActionStatus
 from apps.research.models import ACTIVE as RESEARCH_ACTIVE
@@ -297,6 +299,32 @@ def _calendar_submission(row: CalendarSubmission) -> Work:
     )
 
 
+PAGE_STATES = {
+    PageStatus.SENT: DONE,
+    PageStatus.UNCERTAIN: FAILED,
+    PageStatus.FAILED: FAILED,
+    PageStatus.CANCELLED: CANCELLED,
+}
+
+
+def _page_submission(row: PageSubmission) -> Work:
+    return Work(
+        "notion",
+        row.pk,
+        f"Página em {row.source_name}: {row.title}",
+        row.context,
+        "notion",
+        PAGE_STATES.get(row.status, ACTIVE),
+        row.get_status_display(),
+        row.created_at,
+        row.finished_at,
+        step=f"Tentativa {row.attempts}" if row.attempts > 1 else "",
+        result=row.error,
+        can=["cancelar"] if row.status == PageStatus.QUEUED else [],
+        href="/notion",
+    )
+
+
 def _submission(row: Submission) -> Work:
     return Work(
         "github",
@@ -359,7 +387,7 @@ READERS = {
     "arquivo": Reader(
         "Leitura de arquivos",
         "arquivos",
-        lambda: Document.objects.select_related("context"),
+        lambda: Document.objects.select_related("context").filter(origin=""),
         _file,
         "created_at",
     ),
@@ -375,6 +403,13 @@ READERS = {
         "google-agenda",
         lambda: CalendarSubmission.objects.select_related("context"),
         _calendar_submission,
+        "created_at",
+    ),
+    "notion": Reader(
+        "Envios ao Notion",
+        "notion",
+        lambda: PageSubmission.objects.select_related("context"),
+        _page_submission,
         "created_at",
     ),
     "github": Reader(

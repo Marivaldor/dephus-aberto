@@ -19,6 +19,9 @@ from apps.gcalendar.models import State as GoogleState
 from apps.github import services as github
 from apps.github.models import Connection, Kind, Repository
 from apps.github.models import State as GithubState
+from apps.notion import services as notion
+from apps.notion.models import Connection as NotionConnection
+from apps.notion.models import State as NotionState
 from apps.todo.models import Task
 from apps.todo.services import RESCHEDULE, next_workday, overdue
 
@@ -242,6 +245,26 @@ def calendar_connection(context, threshold, previous):
     )
 
 
+def notion_connection(context, threshold, previous):
+    connection = NotionConnection.objects.filter(owner_id=context.owner_id).first()
+    if connection is None or not connection.token:
+        return
+    blocked = connection.state == NotionState.BLOCKED
+    if not blocked and not notion.is_degraded(connection):
+        return
+    bad = len(notion.late(context.owner_id))
+    late = f"Sem leitura recente: {_count(bad, 'página de entrada', 'páginas de entrada')}."
+    yield Observation(
+        subject="conexao",
+        title="Notion suspenso" if blocked else "Notion com falha na leitura",
+        detail=f"{connection.error} {late if bad else ''}".strip(),
+        level=2 if blocked else 1,
+        urgency=4 if blocked else 3,
+        impact=4 if blocked else 3,
+        link="/notion",
+    )
+
+
 def schedule_conflicts(context, threshold, previous):
     """Só dentro do contexto. O que envolve dois deles aparece no resumo do dia, sem os nomes."""
     now = timezone.now()
@@ -426,6 +449,13 @@ COLLECTORS = {
             "Conexão com o Google Agenda",
             "Avisa quando a chave deixa de valer ou a leitura dos calendários falha.",
             calendar_connection,
+            system=True,
+        ),
+        Collector(
+            "notion-conexao",
+            "Conexão com o Notion",
+            "Avisa quando o token deixa de valer ou a leitura das páginas falha.",
+            notion_connection,
             system=True,
         ),
         Collector(

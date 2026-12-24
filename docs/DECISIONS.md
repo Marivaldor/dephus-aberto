@@ -66,6 +66,12 @@
 | 24/12/2026 | Compromissos externos na mesma tabela da agenda | tudo o que já lia a agenda passa a vê-los. Editar continua só na origem |
 | 24/12/2026 | Só criar no Google, sem mudar nem cancelar | é o que tem repetição segura e menor dano. O resto pode vir depois do uso real |
 | 24/12/2026 | Conflito entre contextos só no resumo do dia | o monitoramento lê um contexto de cada vez, também no banco |
+| 24/12/2026 | Conexão interna do Notion, e não token pessoal ou login | alcança só as páginas liberadas. O token pessoal age como o dono e alcança tudo |
+| 24/12/2026 | Páginas do Notion guardadas como arquivos | busca, citações, limite de espaço e uso no chat já existiam. Outra fonte de textos pode usar o mesmo caminho |
+| 24/12/2026 | Texto do Notion pela leitura em Markdown | uma chamada traz a página inteira. Montar bloco a bloco pediria muitas, e o limite é de 180 por minuto nos planos menores |
+| 24/12/2026 | Versão 2026-03-11 da API do Notion | é a indicada como atual na referência. O formato do Markdown já é o da seguinte, então a mudança será pequena |
+| 24/12/2026 | Só criar páginas, sem mudar nem apagar | é o que causa menor dano. O resto pode vir depois do uso real |
+| 24/12/2026 | Agenda do `worker` na memória, com vigia | em um teste de queda, o arquivo da agenda falhou (`locking protocol`) e tudo o que é periódico parou com o serviço ainda saudável. O arquivo já se perdia a cada troca do serviço |
 
 ## Diferenças em relação ao plano original
 

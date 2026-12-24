@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.todo",
     "apps.github",
     "apps.gcalendar",
+    "apps.notion",
     "apps.agenda",
     "apps.knowledge",
     "apps.planning",
@@ -110,6 +111,7 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
 # O agendador só enfileira. Um pedido que não foi atendido a tempo é descartado, não acumulado.
 HEARTBEAT_SECONDS = int(env("DEPHUS_HEARTBEAT_SECONDS", "300"))
+CELERY_BEAT_SCHEDULER = "config.beat:Scheduler"
 CELERY_BEAT_SCHEDULE = {
     "resumo-diario": {
         "task": "apps.briefing.tasks.daily",
@@ -138,6 +140,11 @@ CELERY_BEAT_SCHEDULE = {
     },
     "google-agenda": {
         "task": "apps.gcalendar.tasks.tick",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
+    "notion": {
+        "task": "apps.notion.tasks.tick",
         "schedule": 60,
         "options": {"expires": 50},
     },
@@ -180,6 +187,7 @@ AI_SIMULATED = env_bool("DEPHUS_SIMULATED_AI")
 # Com DEPHUS_SIMULATED_AI, estes endereços nunca são chamados: serviços fictícios ocupam o lugar.
 TELEGRAM_URL = "https://api.telegram.org"
 GITHUB_URL = "https://api.github.com"
+NOTION_URL = "https://api.notion.com"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105
 GOOGLE_CALENDAR_URL = "https://www.googleapis.com/calendar/v3"
 

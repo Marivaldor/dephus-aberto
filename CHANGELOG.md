@@ -4,6 +4,18 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.14.0 (24/12/2026)
+
+Entrega 3.4: Notion.
+
+- Tela Notion: conectar com uma conexão interna, escolher páginas ou bases de entrada e o contexto de cada uma e acompanhar os envios.
+- O texto das páginas e os campos das bases entram na busca de Arquivos e nas respostas do chat, com a fonte. Mudanças, remoções e perda de acesso chegam em até meia hora.
+- Cada entrada pode ficar fora do chat e continuar na busca.
+- O chat propõe páginas no Notion. Todo envio pede aprovação no painel, e confirmação perdida não gera página em dobro.
+- Aviso novo: problema na conexão.
+- Notion fictício para testes.
+- Corrigido: o agendador podia parar sozinho e deixar o `worker` de pé, sem nenhuma tarefa periódica e sem aviso. A agenda saiu do arquivo que causou a falha, e o `worker` agora reinicia se o agendador morrer.
+
 ## 0.13.0 (24/12/2026)
 
 Entrega 3.3: Google Agenda.

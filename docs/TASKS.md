@@ -14,7 +14,8 @@
 - [x] Entrega 3.1: Telegram, com servidor simulado
 - [x] Entrega 3.2: GitHub, com servidor simulado
 - [x] Entrega 3.3: Google Agenda, com servidor simulado
-- [ ] Demais entregas da Fase 3: Notion, MCP, F05 e F06. Outlook, Microsoft Calendar e Teams esperam autorização formal
+- [x] Entrega 3.4: Notion, com servidor simulado
+- [ ] Demais entregas da Fase 3: MCP, F05 e F06. Outlook, Microsoft Calendar e Teams esperam autorização formal
 
 ## Funcionalidades
 
@@ -76,6 +77,16 @@ Aceite da 3.3, coberto por `test_gcalendar.py` e pelo teste de navegador:
 - [x] Desconectar apaga chave, cópias, avisos e itens do resumo
 - [ ] Repetir com uma conta de serviço e um calendário de teste reais, inclusive a remarcação de uma série inteira
 
+Aceite da 3.4, coberto por `test_notion.py` e pelo teste de navegador:
+
+- [x] Cada página de entrada, com o que está dentro, aparece só no contexto escolhido
+- [x] Texto que imita a marca de subpágina não traz conteúdo de fora
+- [x] Página mudada, movida, apagada ou sem acesso é corrigida na busca, nos trechos e nas citações
+- [x] Nada é criado sem aprovação, nem com autorização permanente
+- [x] Queda ou confirmação perdida não gera página em dobro
+- [x] Desconectar apaga token, cópias, trechos e fila, e mantém os arquivos enviados pelo dono
+- [ ] Repetir com uma conexão interna e uma página de teste reais, inclusive os formatos de texto mais usados
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação
@@ -87,6 +98,7 @@ Aceite da 3.3, coberto por `test_gcalendar.py` e pelo teste de navegador:
 - [ ] Automações com dados do ERP e dos chamados, quando os conectores existirem (Fase 3)
 - [ ] Avaliar os rascunhos de automação com um modelo real
 - [ ] Enviar o relatório completo de uma automação pelo Telegram ou e-mail. Hoje vai só o aviso
+- [ ] Notion: atualizar uma página existente, sempre com aprovação, e avisar mudanças em páginas escolhidas
 - [ ] Google Agenda: mudar e cancelar compromissos, sempre com aprovação, e criar direto pela tela da agenda
 - [ ] GitHub: reconhecer revisão pedida a um time e ler resultados de serviços fora do Actions
 - [ ] Adiar um aviso ou item do resumo

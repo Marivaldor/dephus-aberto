@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.db import connection, transaction
 from django.db.models import Sum
+from django.utils import timezone
 
 from apps.audit.services import record
 from apps.contexts.models import Context
@@ -55,13 +56,7 @@ def add(context: Context, name: str, data: bytes) -> Document:
     same = Document.objects.filter(context=context, sha256=digest).first()
     if same:
         raise Refused(f"Este arquivo já está aqui, com o nome {same.name}.")
-    with connection.cursor() as cursor:
-        # Dois envios ao mesmo tempo não passam juntos pelo limite de espaço.
-        cursor.execute(
-            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [f"files:{context.owner_id}"]
-        )
-    if used(context.owner_id) + len(data) > settings.FILES_LIMIT:
-        raise Refused(f"O espaço de {settings.FILES_LIMIT // 1024**2} MB para arquivos acabou.")
+    _reserve(context.owner_id, len(data))
     common = {"owner_id": context.owner_id, "context": context}
     if len(name) > 200:
         name = f"{stem[:190]}.{kind}"
@@ -69,6 +64,46 @@ def add(context: Context, name: str, data: bytes) -> Document:
         name=name, kind=kind, size=len(data), sha256=digest, **common
     )
     DocumentFile.objects.create(document=document, content=data, **common)
+    schedule(document)
+    return document
+
+
+def _reserve(owner_id, size: int) -> None:
+    with connection.cursor() as cursor:
+        # Dois envios ao mesmo tempo não passam juntos pelo limite de espaço.
+        cursor.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [f"files:{owner_id}"]
+        )
+    if used(owner_id) + size > settings.FILES_LIMIT:
+        raise Refused(f"O espaço de {settings.FILES_LIMIT // 1024**2} MB para arquivos acabou.")
+
+
+def store_copy(context: Context, document: Document | None, key: str, text: str, **fields):
+    """Cópia de um texto mantido fora daqui. Se ele mudou, os trechos antigos somem na hora.
+
+    `key` identifica a origem: dois textos iguais de lugares diferentes são documentos separados.
+    `fields` traz `origin`, `name`, `url` e `use_in_chat`."""
+    if not allowed(context):
+        raise Refused("Este contexto exige autorização formal antes de guardar arquivos.")
+    data = text.encode()
+    digest = hashlib.sha256(f"{key}\n".encode() + data).hexdigest()
+    if len(data) > MAX_FILE:
+        raise Refused(f"O texto passa de {MAX_FILE // 1024**2} MB.")
+    if document and document.sha256 == digest:
+        Document.objects.filter(pk=document.pk).update(**fields)
+        return document
+    _reserve(context.owner_id, len(data) - (document.size if document else 0))
+    common = {"owner_id": context.owner_id, "context": context}
+    fresh = fields | {"kind": "md", "size": len(data), "sha256": digest}
+    if document is None:
+        document = Document.objects.create(**fresh, **common)
+        DocumentFile.objects.create(document=document, content=data, **common)
+    else:
+        document.chunks.all().delete()
+        Document.objects.filter(pk=document.pk).update(
+            **fresh, status=Status.QUEUED, attempts=0, error="", changed_at=timezone.now()
+        )
+        DocumentFile.objects.filter(document=document).update(content=data)
     schedule(document)
     return document
 
@@ -87,6 +122,8 @@ def schedule(document: Document) -> None:
 
 def remove(document: Document, http=None) -> None:
     """Some o original, os trechos, os vetores e as citações nas conversas."""
+    if document.origin:
+        raise Refused("Este texto é uma cópia. Remova-o na tela da integração.")
     record(
         "arquivo.excluido",
         request=http,

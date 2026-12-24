@@ -787,6 +787,68 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(page.getByLabel("Arquivo da chave")).toBeVisible();
   await expect(main).toHaveCount(0);
 
+  // Notion: token, página de um contexto, busca, proposta aprovada e desconexão.
+  const notion = (command: string) => execSync(`${MANAGE} notion_simulado ${command}`).toString();
+  notion("limpar");
+  await page.getByRole("link", { name: "Notion", exact: true }).click();
+  await page.getByLabel("Token do Notion").fill("token-errado");
+  await page.getByRole("button", { name: "Conectar", exact: true }).click();
+  await confirmCode(page);
+  await expect(page.getByText(/token de uma conexão interna do Notion/)).toBeVisible();
+  await narrow(page, "56-notion-conectar-celular");
+  await page.getByLabel("Token do Notion").fill(notion("token").trim());
+  await page.getByRole("button", { name: "Conectar", exact: true }).click();
+  await expect(page.getByText(/^Conectado/)).toBeVisible({ timeout: 20_000 });
+  const [houseLink, garden] = notion("links").trim().split("\n");
+  for (const [link, context] of [
+    [houseLink, "Pessoal"],
+    [garden, "Desenvolvimento"],
+  ]) {
+    await page.getByLabel("Link da página").fill(link);
+    await page.getByLabel("Contexto", { exact: true }).selectOption({ label: context });
+    await page.getByRole("button", { name: "Acompanhar" }).click();
+    await expect(page.getByLabel("Link da página")).toHaveValue("");
+  }
+  const house = page.getByRole("listitem", { name: "Casa", exact: true });
+  await expect(house).toContainText("Pessoal, 4 páginas, conferido", { timeout: 30_000 });
+  await expect(page.getByRole("listitem", { name: "Projeto Horta" })).toContainText(
+    "Desenvolvimento, 1 página",
+    { timeout: 30_000 },
+  );
+  await house.getByRole("checkbox", { name: /Permitir propostas/ }).click();
+  await expect(house.getByRole("checkbox", { name: /Permitir propostas/ })).toBeChecked();
+
+  await page.getByRole("link", { name: "Chat" }).click();
+  await page
+    .getByLabel("Mensagem")
+    .fill('use propor_pagina_notion {"titulo":"Lista da obra","texto":"- Tinta azul"}');
+  await page.getByLabel("Mensagem").press("Enter");
+  const draft = page.getByRole("region", { name: /Criar a página Lista da obra em Casa/ });
+  await expect(draft).toContainText("Tinta azul", { timeout: 30_000 });
+  await expect(draft).toContainText("Sai do Dephus");
+  await draft.getByRole("button", { name: "Aprovar" }).click();
+  await expect(draft).toContainText("Na fila de envio", { timeout: 10_000 });
+  await page.getByRole("link", { name: "Notion", exact: true }).click();
+  await expect(page.getByText(/^Criada no Notion, /)).toBeVisible({ timeout: 80_000 });
+  expect(notion("ver").split('"title": "Lista da obra"').length).toBe(2);
+  await expect(house).toContainText("5 páginas", { timeout: 80_000 });
+  await shot(page, "57-notion");
+  await narrow(page, "58-notion-celular");
+  await page.getByRole("link", { name: "Arquivos", exact: true }).first().click();
+  await page.getByLabel("O que você procura").fill("orçamento do marceneiro");
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  const hit = page.getByRole("link", { name: /^Reforma da cozinha/ });
+  await expect(hit.first()).toBeVisible({ timeout: 30_000 });
+  await shot(page, "59-arquivos-notion");
+  await hit.first().click();
+  await expect(page.getByRole("link", { name: "Abrir no Notion" })).toBeVisible();
+  await expect(page.getByText(/4.200 reais/).first()).toBeVisible();
+  await page.getByRole("link", { name: "Notion", exact: true }).click();
+  await page.getByRole("button", { name: "Desconectar" }).click();
+  await page.getByRole("button", { name: /Confirmar: apagar/ }).click();
+  await expect(page.getByLabel("Token do Notion")).toBeVisible();
+  await expect(house).toHaveCount(0);
+
   // Telegram: token, conta vinculada pelo celular, permissões, conversa e parada geral.
   const send = (command: string) => execSync(`${MANAGE} telegram_simulado ${command}`).toString();
   await page.getByRole("link", { name: "Telegram" }).click();

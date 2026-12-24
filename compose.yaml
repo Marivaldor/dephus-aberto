@@ -103,13 +103,14 @@ services:
   worker:
     <<: *app
     # --beat: o agendador roda aqui dentro e poupa cerca de 200 MB. Por isso, só uma instância.
-    command: [celery, --app=config, worker, --beat, --schedule=/tmp/agenda, --concurrency=2, --loglevel=INFO, --max-tasks-per-child=200]
+    # Se o agendador morrer, o worker encerra e o Docker sobe os dois (config/beat.py).
+    command: [celery, --app=config, worker, --beat, --concurrency=2, --loglevel=INFO, --max-tasks-per-child=200]
     environment:
       <<: *env
       DB_USER: dephus_app
       DB_PASSWORD_FILE: /run/secrets/db_app_password
     secrets: [django_secret_key, encryption_keys, db_app_password]
-    # Único serviço que chama provedores de IA, a busca, o GitHub e o Google Agenda.
+    # Único serviço que chama provedores de IA, a busca, o GitHub, o Google Agenda e o Notion.
     networks: [data, egress, reading, running]
     mem_limit: 768m
     stop_grace_period: 60s

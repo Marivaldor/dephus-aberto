@@ -46,6 +46,9 @@ class Document(ContextScopedModel):
     pages = models.PositiveIntegerField(null=True)
     empty_pages = models.PositiveIntegerField(default=0)
     use_in_chat = models.BooleanField(default=True)
+    # Vazio é um arquivo enviado pelo dono. Os outros são cópias mantidas por uma integração.
+    origin = models.CharField(max_length=20, blank=True)
+    url = models.CharField(max_length=2000, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     changed_at = models.DateTimeField(default=timezone.now)  # última mudança de situação
 

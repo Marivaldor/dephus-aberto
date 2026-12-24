@@ -32,7 +32,7 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`chat_memoryuse`**: memórias entregues ao modelo em cada resposta. Some junto com a memória ou com a resposta.
 
-**`knowledge_document`**, **`knowledge_documentfile`** e **`knowledge_chunk`**: arquivo e sua situação, conteúdo original e trechos com índice textual e vetor de 384 posições. `embedding_model` guarda a receita usada: se ela mudar, os vetores são refeitos. A comparação de vetores é exata, sem índice aproximado: com 20 mil trechos, a consulta levou menos de 0,1 segundo.
+**`knowledge_document`**, **`knowledge_documentfile`** e **`knowledge_chunk`**: arquivo e sua situação, conteúdo original e trechos com índice textual e vetor de 384 posições. `origin` diz de qual integração veio uma cópia; vazio é um arquivo enviado pelo dono. `embedding_model` guarda a receita usada: se ela mudar, os vetores são refeitos. A comparação de vetores é exata, sem índice aproximado: com 20 mil trechos, a consulta levou menos de 0,1 segundo.
 
 **`chat_fileuse`**: trechos entregues ao modelo em cada resposta. Some junto com o arquivo ou com a resposta.
 
@@ -61,6 +61,8 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 **`github_connection`**: uma por dono, com token cifrado, conta e lista de repositórios. **`github_repository`**: repositório escolhido e seu contexto, permissão de escrita e situação da leitura; o banco impede o mesmo em dois contextos. **`github_item`** e **`github_check`**: cópia das issues, pull requests e testes, só com títulos. **`github_submission`**: cada envio aprovado e sua situação. O texto é apagado quando o envio termina, e o registro fica por 30 dias.
 
 **`gcalendar_connection`**: uma por dono, com a chave da conta de serviço cifrada. **`gcalendar_submission`**: cada compromisso aprovado para o Google e sua situação. Fica por 30 dias.
+
+**`notion_connection`**: uma por dono, com o token cifrado. **`notion_source`**: página de entrada, seu contexto, uso no chat e permissão de escrita. **`notion_page`**: cada página ou base da árvore, a próxima leitura e a cópia em `knowledge_document`; o banco impede a mesma em dois contextos. **`notion_submission`**: cada página aprovada e sua situação. O texto é apagado ao terminar, e o registro fica por 30 dias.
 
 **`telegram_connection`**: uma por dono, com token cifrado, conta vinculada, código em hash, posição de leitura e falhas. **`telegram_permission`**: o que cada contexto envia. **`telegram_delivery`**: cada envio e sua situação, sem o texto. Fica por 30 dias. O banco impede dois envios do mesmo aviso ou da mesma resposta.
 

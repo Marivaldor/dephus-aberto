@@ -16,6 +16,8 @@ from apps.gcalendar.models import Submission as CalendarSubmission
 from apps.gcalendar.services import cancel as cancel_event
 from apps.github.models import Submission
 from apps.github.services import cancel as cancel_submission
+from apps.notion.models import Submission as PageSubmission
+from apps.notion.services import cancel as cancel_page
 from apps.operations.readers import ACTIVE, LIMIT, PAUSED, READERS, STOPPING, WAITING, Work
 from apps.policy import gate
 from apps.policy.models import ActionRequest
@@ -185,6 +187,11 @@ def _calendar_submission(row: CalendarSubmission, http) -> None:
         raise Refused("Este envio já saiu ou já terminou.")
 
 
+def _page_submission(row: PageSubmission, http) -> None:
+    if not cancel_page(row):
+        raise Refused("Este envio já saiu ou já terminou.")
+
+
 def _submission(row: Submission, http) -> None:
     if not cancel_submission(row):
         raise Refused("Este envio já saiu ou já terminou.")
@@ -202,4 +209,5 @@ COMMANDS = {
     ("telegram", "cancelar"): _delivery,
     ("github", "cancelar"): _submission,
     ("google-agenda", "cancelar"): _calendar_submission,
+    ("notion", "cancelar"): _page_submission,
 }

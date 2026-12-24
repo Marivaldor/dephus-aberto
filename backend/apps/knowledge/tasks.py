@@ -22,10 +22,10 @@ TURN_SECONDS = 180  # se o worker cair, a vez é liberada depois disto
 ROUND = 80  # lotes por execução: um arquivo grande não prende o worker
 
 
-def _change(document_id, **fields) -> int:
-    return Document.objects.filter(pk=document_id, status=Status.READING).update(
-        changed_at=timezone.now(), **fields
-    )
+def _change(document: Document, **fields) -> int:
+    """Só grava se o conteúdo ainda é o que foi lido: uma cópia pode mudar durante a leitura."""
+    same = Document.objects.filter(pk=document.pk, sha256=document.sha256, status=Status.READING)
+    return same.update(changed_at=timezone.now(), **fields)
 
 
 @shared_task
@@ -44,14 +44,14 @@ def read_document(owner_id: str, document_id: str) -> None:
         result = reader.extract(document.kind, data)
     except reader.Unreadable as exc:
         with data_scope(*scope):
-            _change(document_id, status=Status.FAILED, error=str(exc)[:300])
+            _change(document, status=Status.FAILED, error=str(exc)[:300])
         return
     except reader.Unavailable as exc:
         logger.warning("Leitor indisponível: %s", exc)
         failed = document.attempts >= MAX_ATTEMPTS
         with data_scope(*scope):
             _change(
-                document_id,
+                document,
                 status=Status.FAILED if failed else Status.QUEUED,
                 error="O leitor de arquivos não respondeu. Tente de novo." if failed else "",
             )
@@ -59,14 +59,14 @@ def read_document(owner_id: str, document_id: str) -> None:
     pieces = chunks.split(result["blocks"], markdown=document.kind == "md")
     with data_scope(*scope):
         done = _change(
-            document_id,
+            document,
             status=Status.READY,
             pages=result["pages"],
             empty_pages=result["empty_pages"],
             error="",
         )
         if not done:
-            return  # excluído durante a leitura
+            return  # excluído ou trocado durante a leitura
         Chunk.objects.bulk_create(
             Chunk(
                 owner_id=owner_id,

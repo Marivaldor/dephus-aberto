@@ -25,7 +25,7 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/contexts/{slug}/memories/import` | com `content`, só compara. Com `selected` (lista de `key`), grava os itens escolhidos | segundo fator |
 | `GET, POST /api/v1/contexts/{slug}/documents` | lista, com espaço usado, ou recebe um arquivo (`multipart/form-data`, campo `file`) | segundo fator |
 | `GET /api/v1/contexts/{slug}/documents/search?q=` | busca. `meaning: false` indica que só as palavras foram usadas | segundo fator |
-| `GET, PATCH, POST, DELETE /api/v1/documents/{id}` | lê o texto, muda `use_in_chat`, tenta ler de novo ou exclui | segundo fator |
+| `GET, PATCH, POST, DELETE /api/v1/documents/{id}` | lê o texto, muda `use_in_chat`, tenta ler de novo ou exclui. Cópia de integração não é excluída aqui | segundo fator |
 | `GET /api/v1/documents/{id}/file` | baixa o original | segundo fator |
 | `GET, POST /api/v1/contexts/{slug}/tasks` | lista ou cria tarefa | segundo fator |
 | `PATCH, DELETE /api/v1/tasks/{id}` | edita, conclui (`{"done": true}`) ou exclui | segundo fator |
@@ -101,6 +101,14 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/google-calendar/calendars` | acompanha um calendário: `external_id` e `context` | confirmação nos últimos 5 minutos |
 | `PATCH /api/v1/google-calendar/calendars/{id}` | liga ou desliga a escrita, com `can_write` | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/google-calendar/calendars/{id}` | remove o calendário e a cópia | segundo fator |
+| `GET /api/v1/notion` | situação, páginas de entrada e últimos envios. Nunca traz o token | segundo fator |
+| `PUT /api/v1/notion` | grava o token: `token` | confirmação nos últimos 5 minutos |
+| `DELETE /api/v1/notion` | desconecta e apaga token, cópias e fila | segundo fator |
+| `POST /api/v1/notion/refresh` | antecipa a leitura | segundo fator |
+| `POST /api/v1/notion/retry` | tenta de novo uma conexão suspensa | confirmação nos últimos 5 minutos |
+| `POST /api/v1/notion/sources` | acompanha uma página ou base: `link` e `context` | confirmação nos últimos 5 minutos |
+| `PATCH /api/v1/notion/sources/{id}` | muda `can_write` ou `use_in_chat` | confirmação nos últimos 5 minutos |
+| `DELETE /api/v1/notion/sources/{id}` | remove a página de entrada e as cópias | segundo fator |
 | `GET /api/v1/telegram` | situação, permissões por contexto e últimos envios. Nunca traz o token | segundo fator |
 | `PUT, PATCH /api/v1/telegram` | grava o token ou, com `can_approve`, liga a aprovação pelo celular | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/telegram` | desconecta e apaga token, vínculo e permissões | segundo fator |

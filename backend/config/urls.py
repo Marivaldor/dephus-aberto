@@ -18,6 +18,7 @@ urlpatterns = [
     path("api/v1/", include("apps.knowledge.urls")),
     path("api/v1/", include("apps.github.urls")),
     path("api/v1/", include("apps.gcalendar.urls")),
+    path("api/v1/", include("apps.notion.urls")),
     path("api/v1/", include("apps.planning.urls")),
     path("api/v1/", include("apps.research.urls")),
     path("api/v1/", include("apps.skills.urls")),

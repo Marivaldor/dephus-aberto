@@ -65,11 +65,21 @@ export function Files() {
       {data && (
         <div key={slug} className="mt-8 space-y-9">
           {data.allowed && <Sender path={path} reload={reload} used={data.used} limit={data.limit} />}
-          {data.allowed && data.items.length > 0 && <Search path={path} />}
+          {data.allowed && data.items.length + data.copies > 0 && <Search path={path} />}
           <Section
             title="Guardados"
             note="Com “Usar no chat” marcado, os trechos ligados à pergunta vão para o modelo de IA que estiver escolhido."
           >
+            {data.copies > 0 && (
+              <p className="mb-3 text-sm text-muted">
+                A busca também cobre{" "}
+                {data.copies === 1 ? "1 página" : `${data.copies} páginas`} do{" "}
+                <Link href="/notion" className="underline">
+                  Notion
+                </Link>
+                .
+              </p>
+            )}
             <ul className="divide-y divide-line border-y border-line">
               {data.items.length === 0 && (
                 <li className="py-4 text-muted">Nenhum arquivo neste contexto.</li>

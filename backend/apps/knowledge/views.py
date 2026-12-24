@@ -38,6 +38,8 @@ class DocumentSerializer(serializers.ModelSerializer):
             "chunks",
             "waiting",
             "use_in_chat",
+            "origin",
+            "url",
             "created_at",
         ]
         read_only_fields = [f for f in fields if f != "use_in_chat"]
@@ -84,7 +86,8 @@ class DocumentListView(ContextView):
                 "allowed": services.allowed(self.context),
                 "used": used,
                 "limit": settings.FILES_LIMIT,
-                "items": DocumentSerializer(_documents(), many=True).data,
+                "copies": Document.objects.exclude(origin="").count(),
+                "items": DocumentSerializer(_documents().filter(origin=""), many=True).data,
             }
         )
 
@@ -136,7 +139,10 @@ class DocumentView(ScopedAPIView):
         return Response(status=202)
 
     def delete(self, request, pk):
-        services.remove(get_object_or_404(Document, pk=pk), http=request._request)
+        try:
+            services.remove(get_object_or_404(Document, pk=pk), http=request._request)
+        except services.Refused as exc:
+            raise exceptions.ValidationError({"detail": str(exc)}) from exc
         return Response(status=204)
 
 
@@ -145,7 +151,7 @@ class DocumentFileView(ScopedAPIView):
         stored = get_object_or_404(DocumentFile.objects.select_related("document"), document_id=pk)
         # Sempre como anexo e sem tipo: o navegador nunca interpreta o conteúdo nesta origem.
         response = HttpResponse(bytes(stored.content), content_type="application/octet-stream")
-        name = quote(stored.document.name)
+        name = quote(stored.document.name + (".md" if stored.document.origin else ""))
         response["Content-Disposition"] = f"attachment; filename*=UTF-8''{name}"
         response["Cache-Control"] = "no-store"
         return response

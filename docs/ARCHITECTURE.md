@@ -31,12 +31,14 @@ flowchart LR
 | `policy` | portão de ações, aprovações e parada geral |
 | `memory` | memórias, sugestões, exportação e importação |
 | `todo` | tarefas |
+| `agenda` | compromissos escritos pelo dono |
 | `chat` | conversas, geração e eventos em tempo real |
 | `erp` | contrato de leitura do ERP da empresa e conector fictício |
 | `heartbeat` | coletores, sinais e decisões |
+| `briefing` | resumo do dia, só leitura |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
-Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `memory` e `todo`. O `import-linter` impede o contrário.
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `memory`, `todo` e `agenda`. O `import-linter` impede o contrário.
 
 ## Caminho de uma requisição
 
@@ -86,6 +88,15 @@ flowchart LR
 5. O portão confere parada geral e nível de autonomia, fixa os argumentos e pede aprovação. Só age sozinho com nível Executor, autorização permanente e ferramenta não destrutiva.
 6. A ação e o registro de conclusão são gravados na mesma transação. Se o `worker` cair no meio, o banco desfaz tudo e a varredura reenvia em até dois minutos.
 7. A parada geral vale no instante em que é gravada. Uma ação em curso confere de novo antes de concluir e se desfaz.
+
+## Resumo do dia
+
+1. O agendador confere a cada minuto se o horário do dono já passou no fuso de São Paulo. Se o servidor estava desligado, o resumo sai quando ele voltar, no mesmo dia.
+2. Cada fonte é lida em separado. A que falhar aparece como indisponível e as outras seguem. Sem a agenda, o resumo não afirma que há horário livre.
+3. As regras são fixas, sem IA. Relação entre compromisso, tarefa e decisão usa palavras em comum dentro do mesmo contexto, e a tela diz isso.
+4. Um conflito entre dois contextos gera um item em cada um, sem o nome do compromisso do outro.
+5. Itens, marca de envio e aviso são gravados na mesma transação, com trava por dia. Repetir a execução atualiza o mesmo resumo e não avisa de novo.
+6. A geração automática respeita parada geral, silêncio e limite de avisos. A pedido do dono, funciona sempre, porque só lê.
 
 ## Ainda fora
 

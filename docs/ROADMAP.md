@@ -7,11 +7,12 @@
 | 1.2 Chat | Conversas com streaming, provedores, custos e limites | troca automática de provedor testada | pronta em desenvolvimento; falta validar com um provedor real |
 | 1.3 Memória | Registro, revisão, edição, exclusão, exportação | nenhum vazamento entre contextos | pronta em desenvolvimento; falta avaliar as sugestões com um modelo real |
 | 1.4 Heartbeat | Coletores de VPS e tarefas, notificações, aprovações, parada geral | 14 critérios do MVP cumpridos na VPS | pronta em desenvolvimento; falta conferir os critérios em um servidor real |
-| 2. Inteligência | Busca vetorial, RAG, Skills, executor isolado, automações, Telegram, resumo diário | tentativas de injeção bloqueadas | próxima |
-| 3. Integrações | GitHub, Notion e MCP; Outlook e Teams após autorização; ERP da empresa | cada conector com teste e desconexão | |
-| 4. Aplicativo | Flutter com chat, voz, push e aprovações | aprovação remota em aparelho real | |
-| 5. Multiagentes | Developer, Infra e Secretary | ganho comprovado sobre o agente único | |
-| 6. Evolução | Padrões de uso, Auto Skills, Modo Reunião, Mapa de Conhecimento | definida pelo uso | |
+| 1.6 Resumo do dia | Agenda própria e F01 básico | critério de aceite do F01 | pronta em desenvolvimento |
+| 2. Inteligência | Busca vetorial, RAG, Skills, executor isolado, automações, F02, F03 e F09 | tentativas de injeção bloqueadas | próxima |
+| 3. Integrações | GitHub, Notion, Telegram, calendários e MCP; F01 com fontes reais, F05 e F06; Outlook e Teams após autorização; ERP da empresa | cada conector com teste e desconexão | |
+| 4. Aplicativo | Flutter com chat, voz (F07), push e aprovações | aprovação remota em aparelho real | |
+| 5. Multiagentes | Developer, Infra e Secretary; F03 ampliado e F08 | ganho comprovado sobre o agente único | |
+| 6. Evolução | Auto Skills (F04), demais provedores e conectores | definida pelo uso | |
 
 
 ## Critérios do MVP

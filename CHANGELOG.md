@@ -4,6 +4,17 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.6.0 (23/12/2026)
+
+Entrega 1.6: resumo do dia (F01 básico).
+
+- Agenda própria, com compromissos por contexto, confirmados ou a confirmar.
+- Resumo do dia na tela inicial: o que exige ação, compromissos, conflitos, intervalos livres, pendências sem prazo ou responsável, decisões recentes e sugestões de foco.
+- Mostra quando cada fonte foi lida e avisa se alguma estiver indisponível ou desatualizada.
+- Geração automática opcional, uma vez por dia, com aviso no painel. Nasce desligada, com horário sugerido de 7h30.
+- Tarefas ganham responsável.
+- Contextos novos nascem no nível de autonomia Assistente. Os existentes não mudam.
+
 ## 0.5.0 (23/12/2026)
 
 - Plano do ChatGPT como modelo principal ou reserva do chat, pelo login oficial da OpenAI. Desligado por padrão: veja as condições em `docs/PROVIDERS.md`.

@@ -7,6 +7,26 @@ const dateTime = new Intl.DateTimeFormat("pt-BR", {
 export const formatDate = (value: string | number) =>
   dateTime.format(new Date(typeof value === "number" ? value * 1000 : value));
 
+const zone = "America/Sao_Paulo";
+const clock = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: zone,
+});
+
+export const formatTime = (value: string) => clock.format(new Date(value));
+
+/** Dia no fuso de São Paulo, no formato "2026-12-31". */
+export const localDay = (value: string) =>
+  new Date(value).toLocaleDateString("sv-SE", { timeZone: zone });
+
+/** Dia e hora de Brasília como instante. O Brasil não usa horário de verão desde 2019. */
+export function toInstant(day: string, time: string, plusDays = 0) {
+  const moment = new Date(`${day}T${time}:00-03:00`);
+  moment.setUTCDate(moment.getUTCDate() + plusDays);
+  return moment.toISOString();
+}
+
 /** Data sem hora, como "2026-12-31", sem deslocar o dia pelo fuso. */
 export const formatDay = (value: string) => value.split("-").reverse().join("/");
 

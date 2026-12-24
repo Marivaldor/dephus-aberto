@@ -4,6 +4,7 @@ import { ThumbsDown, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
+import { DailyBriefing } from "@/components/briefing";
 import { Button, Loading, Notice, PageHeader } from "@/components/ui";
 import { Section } from "@/components/ui/section";
 import { type ActionRequest, type AIOverview, api, type Notification } from "@/lib/api";
@@ -35,7 +36,7 @@ export default function HomePage() {
   return (
     <>
       <PageHeader title="Início">
-        Avisos do Dephus, do mais novo ao mais antigo, e o que depende de você.
+        O resumo de hoje, o que depende de você e os avisos do Dephus.
       </PageHeader>
       {(inbox.error || actions.error) && <Notice>{inbox.error || actions.error}</Notice>}
       {!inbox.data && !inbox.error && <Loading />}
@@ -55,6 +56,7 @@ export default function HomePage() {
               </ul>
             </Section>
           )}
+          <DailyBriefing />
           <Section title="Avisos">
             {inbox.data.unread > 0 && (
               <Button

@@ -93,6 +93,11 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.reload();
   await expect(work.getByRole("checkbox", { name: "IA externa" })).toBeChecked();
   await shot(page, "5-contextos");
+  // Contextos nascem no nível Assistente. As aprovações deste roteiro exigem o Copiloto.
+  const personal = page.getByRole("form", { name: "Pessoal" });
+  await personal.getByLabel("Autonomia").selectOption("2");
+  await personal.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(personal.getByRole("button", { name: "Salvar alterações" })).toBeHidden();
 
   const phone = await secondDevice(browser);
   await password(phone);
@@ -110,7 +115,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(phone).toHaveURL(/entrar/);
 
   await page.getByRole("link", { name: "Auditoria" }).click();
-  await expect(page.getByText("Contexto alterado")).toHaveCount(1);
+  await expect(page.getByText("Contexto alterado")).toHaveCount(2);
   await expect(page.getByText("Sessão encerrada")).toHaveCount(1);
   await expect(page.getByText("Tentativa de entrada recusada")).toHaveCount(1);
   await shot(page, "8-auditoria");
@@ -245,7 +250,11 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
 
   // Monitoramento: a medição é do disco real; o limite de 1% garante o aviso.
   await page.getByRole("link", { name: "Tarefas" }).click();
+  await page.getByLabel("Nova tarefa").fill("Comprar o projetor da apresentação");
+  await page.getByRole("button", { name: "Adicionar" }).click();
+  await expect(page.getByText("Comprar o projetor da apresentação")).toBeVisible();
   await page.getByLabel("Nova tarefa").fill("Renovar o certificado");
+  await page.getByLabel("Responsável (opcional)").fill("Dono");
   await page.getByLabel("Prazo (opcional)").fill("2026-01-05");
   await page.getByRole("button", { name: "Adicionar" }).click();
   await expect(page.getByText("Atrasada, prazo era 05/01/2026")).toBeVisible();
@@ -276,6 +285,62 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
   await shot(page, "18-inicio-celular");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ colorScheme: "light" });
+
+  // Resumo do dia: aponta o conflito, mantém a pendência e avisa uma única vez.
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  await page.getByRole("link", { name: "Agenda" }).first().click();
+  for (const [title, start, end] of [
+    ["Apresentação do projetor", "23:00", "23:40"],
+    ["Ligação com o fornecedor", "23:20", "23:55"],
+  ]) {
+    await page.getByLabel("Compromisso", { exact: true }).fill(title);
+    await page.getByLabel("Dia", { exact: true }).fill(today);
+    await page.getByLabel("Início", { exact: true }).fill(start);
+    await page.getByLabel("Fim", { exact: true }).fill(end);
+    await page.getByRole("button", { name: "Adicionar compromisso" }).click();
+    await expect(page.getByText(`${start} às ${end}`)).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Editar Ligação com o fornecedor" }).click();
+  await page.getByLabel("Local ou link (opcional)").last().fill("Por telefone");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Pessoal, Por telefone")).toBeVisible();
+  await shot(page, "21-agenda");
+  await page.getByRole("link", { name: "Início" }).first().click();
+  const summary = page.getByRole("region", { name: "Resumo do dia" });
+  await expect(summary.getByText("Automático desligado.")).toBeVisible();
+  await summary.getByRole("button", { name: "Gerar resumo de hoje" }).click();
+  await expect(summary.getByText(/acontecem ao mesmo tempo/)).toHaveCount(1);
+  await expect(summary.getByText("Das 23:20 às 23:40.")).toBeVisible();
+  await expect(summary.getByText("Pessoal, sem responsável, sem prazo")).toBeVisible();
+  await expect(summary.getByText(/Tarefa: Comprar o projetor/)).toBeVisible();
+  await summary.getByRole("button", { name: "Atualizar resumo" }).click();
+  await expect(summary.getByRole("button", { name: "Atualizar resumo" })).toBeEnabled();
+  await expect(summary.getByText(/acontecem ao mesmo tempo/)).toHaveCount(1);
+  await summary.getByRole("link", { name: "Configurar" }).click();
+  await page.getByLabel("Horário do resumo").fill("00:00");
+  await page.getByRole("button", { name: "Salvar horários" }).click();
+  await page.getByLabel("Gerar e avisar automaticamente todos os dias").click();
+  await expect(page.getByLabel("Gerar e avisar automaticamente todos os dias")).toBeChecked();
+  await shot(page, "22-resumo-horario");
+  await page.getByRole("link", { name: "Início" }).first().click();
+  await expect(page.getByText("Resumo do dia pronto")).toHaveCount(1, { timeout: 90_000 });
+  await expect(summary.getByText("Automático às 00:00.")).toBeVisible();
+  await shot(page, "23-resumo");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(400);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await shot(page, "23-resumo-celular");
+  await page.getByRole("link", { name: "Agenda" }).first().click();
+  await expect(page.getByText("Pessoal, Por telefone")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await shot(page, "21-agenda-celular");
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.emulateMedia({ colorScheme: "light" });
 

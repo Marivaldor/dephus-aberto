@@ -36,9 +36,11 @@ INSTALLED_APPS = [
     "apps.policy",
     "apps.memory",
     "apps.todo",
+    "apps.agenda",
     "apps.chat",
     "apps.erp",
     "apps.heartbeat",
+    "apps.briefing",
     "apps.accounts",
 ]
 
@@ -100,6 +102,11 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # O agendador só enfileira. Um pedido que não foi atendido a tempo é descartado, não acumulado.
 HEARTBEAT_SECONDS = int(env("DEPHUS_HEARTBEAT_SECONDS", "300"))
 CELERY_BEAT_SCHEDULE = {
+    "resumo-diario": {
+        "task": "apps.briefing.tasks.daily",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
     "entregas": {
         "task": "apps.heartbeat.tasks.tick",
         "schedule": 60,

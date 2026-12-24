@@ -25,7 +25,7 @@ class Context(models.Model):
     name = models.CharField(max_length=80)
     position = models.PositiveSmallIntegerField(default=0)
     autonomy_level = models.PositiveSmallIntegerField(
-        choices=AutonomyLevel.choices, default=AutonomyLevel.COPILOT
+        choices=AutonomyLevel.choices, default=AutonomyLevel.ASSISTANT
     )
     external_ai_allowed = models.BooleanField(default=False)
     requires_authorization = models.BooleanField(default=False)

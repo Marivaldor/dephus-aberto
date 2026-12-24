@@ -25,6 +25,11 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/contexts/{slug}/memories/import` | com `content`, só compara. Com `selected` (lista de `key`), grava os itens escolhidos | segundo fator |
 | `GET, POST /api/v1/contexts/{slug}/tasks` | lista ou cria tarefa | segundo fator |
 | `PATCH, DELETE /api/v1/tasks/{id}` | edita, conclui (`{"done": true}`) ou exclui | segundo fator |
+| `GET /api/v1/events` | compromissos dos próximos 60 dias, de todos os contextos | segundo fator |
+| `POST /api/v1/contexts/{slug}/events` | cria compromisso | segundo fator |
+| `PATCH, DELETE /api/v1/events/{id}` | edita ou exclui | segundo fator |
+| `GET, POST /api/v1/briefing` | resumo de hoje e configuração; `POST` gera ou atualiza | segundo fator |
+| `PATCH /api/v1/briefing/settings` | liga o automático e define horários | segundo fator |
 | `GET /api/v1/status` | avisos não lidos, aprovações pendentes e parada geral | segundo fator |
 | `GET /api/v1/notifications` | últimos 100 avisos entregues | segundo fator |
 | `POST /api/v1/notifications/read` | marca todos como lidos | segundo fator |

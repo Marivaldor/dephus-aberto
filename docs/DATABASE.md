@@ -34,7 +34,11 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`ai_chatgptconnection`**: conexão com o plano do ChatGPT, por dono. Tokens cifrados, registro e identificador deste servidor.
 
-**`todo_task`**: tarefas por contexto, com prazo e conclusão.
+**`todo_task`**: tarefas por contexto, com responsável, prazo e conclusão.
+
+**`agenda_event`**: compromissos por contexto, com início, fim, local e confirmação. Instantes em UTC.
+
+**`briefing_briefing`**: um registro por dono e dia, com horários livres, situação das fontes e a marca de envio automático. Não guarda texto de nenhum contexto. **`briefing_briefingitem`**: itens do resumo, isolados por contexto. Só o resumo de hoje é mantido: ao gerar o do dia seguinte, o anterior é apagado. **`briefing_briefingsettings`**: horários, por dono.
 
 **`heartbeat_signal`** e **`heartbeat_decision`**: situação em aberto e cada decisão tomada sobre ela, com pontuação e motivo. Só há um sinal aberto por contexto, coletor e assunto. **`heartbeat_collectorrule`** e **`heartbeat_heartbeatrun`** guardam limites e as rodadas dos últimos 7 dias, por dono.
 

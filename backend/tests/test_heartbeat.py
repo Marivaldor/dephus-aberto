@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.ai.models import AISettings, UsageRecord
 from apps.audit.models import AuditEvent
 from apps.chat.models import Conversation
-from apps.contexts.models import Context
+from apps.contexts.models import AutonomyLevel, Context
 from apps.core.db import activate_scope, data_scope
 from apps.heartbeat import collectors, engine
 from apps.heartbeat.collectors import Action, Observation
@@ -55,6 +55,14 @@ def use_disk(monkeypatch, percent):
         f_blocks=1000, f_bfree=1000 - percent * 10, f_bavail=1000 - percent * 10, f_frsize=1024**3
     )
     monkeypatch.setattr(collectors.os, "statvfs", lambda path: stats)
+
+
+@pytest.fixture
+def owner(owner):
+    """Contextos nascem no nível Assistente. Aprovações só existem a partir do Copiloto."""
+    activate_scope(owner.pk)
+    Context.objects.update(autonomy_level=AutonomyLevel.COPILOT)
+    return owner
 
 
 def drain(queue):

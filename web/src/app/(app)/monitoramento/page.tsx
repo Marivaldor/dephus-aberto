@@ -3,6 +3,7 @@
 import { RefreshCw } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 
+import { BriefingSchedule } from "@/components/briefing";
 import { Button, Field, Loading, Notice, PageHeader } from "@/components/ui";
 import { Section } from "@/components/ui/section";
 import { api, type Collector, type Heartbeat, type NoticeSettings, type Signal } from "@/lib/api";
@@ -80,6 +81,7 @@ export default function MonitoringPage() {
               ))}
             </ul>
           </Section>
+          <BriefingSchedule />
           {settings.data && (
             <Section
               title="Silêncio e limite"

@@ -6,6 +6,7 @@ from apps.core.db import ContextScopedModel
 class Task(ContextScopedModel):
     title = models.CharField(max_length=200)
     notes = models.CharField(max_length=2000, blank=True)
+    responsible = models.CharField(max_length=120, blank=True)
     due_date = models.DateField(null=True, blank=True)
     done_at = models.DateTimeField(null=True)
     created_at = models.DateTimeField(auto_now_add=True)

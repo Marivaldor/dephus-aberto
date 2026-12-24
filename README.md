@@ -16,6 +16,7 @@ Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 | Memória por contexto: sugestão, confirmação, substituição, uso com origem visível | testes do backend e do navegador |
 | Exportar e importar memórias em Markdown, com comparação | testes do backend e do navegador |
 | Reserva quando o saldo ou o teto acaba, inclusive pelo plano do ChatGPT | testes do backend com servidor local; sem conta real |
+| Agenda própria e resumo do dia, com conflitos, intervalos livres, pendências e fontes indisponíveis | testes do backend e do navegador, e reinício do `worker`. Sem calendário externo |
 | Tarefas por contexto, com aviso de atraso e de falta de atualização | testes do backend e do navegador |
 | Monitoramento de disco, memória, gasto de IA, tarefas e retenção de conversas | testes do backend e medição real na instalação completa |
 | Avisos com silêncio, agrupamento, limite diário e seu retorno | testes do backend e do navegador |

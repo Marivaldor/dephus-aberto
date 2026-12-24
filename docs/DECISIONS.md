@@ -22,3 +22,16 @@
 | 23/12/2026 | Teto atingido também aciona o reserva | um reserva sem custo em dólares, como o plano, mantém o chat funcionando |
 | 23/12/2026 | Código aberto com licença AGPL-3.0 | mantém abertas também as versões modificadas |
 | 23/12/2026 | PWA primeiro, Flutter na Fase 4; Telegram antes de WhatsApp | utilidade mais cedo, com menos custo |
+| 23/12/2026 | Contextos novos nascem no nível 1, Assistente | o plano pede começar no nível 1; ações preparadas exigem subir para Copiloto |
+| 23/12/2026 | Agenda própria antes de calendários externos | o resumo do dia funciona e é testado sem conectar contas reais |
+| 23/12/2026 | Resumo do dia por regras fixas, sem IA | sem custo, previsível e válido também em contextos sem IA liberada |
+| 23/12/2026 | Só o resumo de hoje fica guardado | é um retrato de dados que já existem; menos cópias de informação pessoal |
+
+## Diferenças em relação ao plano original
+
+| Preferência | Hoje | Motivo e quando rever |
+| --- | --- | --- |
+| Channels e WebSockets | Server-Sent Events | o chat só precisa do servidor para a tela. Rever na voz (F07) |
+| Agendador em processo separado | dentro do `worker`, que tem uma só instância | poupa cerca de 200 MB. Separar quando houver um segundo `worker` |
+| Telegram na Fase 3 | seguimos a Fase 3 | avisos ficam no painel até lá |
+| shadcn/ui | componentes próprios em Tailwind | poucas peças. Rever quando a tela pedir componentes complexos |

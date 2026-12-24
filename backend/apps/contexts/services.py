@@ -1,4 +1,4 @@
-from apps.contexts.models import AutonomyLevel, Context
+from apps.contexts.models import Context
 from apps.core.db import data_scope
 
 DEFAULT_CONTEXTS = [
@@ -7,7 +7,6 @@ DEFAULT_CONTEXTS = [
         "slug": "profissional",
         "name": "Profissional",
         "requires_authorization": True,
-        "autonomy_level": AutonomyLevel.ASSISTANT,
     },
     {"slug": "empresa", "name": "Empresa"},
     {"slug": "desenvolvimento", "name": "Desenvolvimento"},

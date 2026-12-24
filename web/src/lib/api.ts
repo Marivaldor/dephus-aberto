@@ -232,8 +232,54 @@ export type Task = {
   id: string;
   title: string;
   notes: string;
+  responsible: string;
   due_date: string | null;
   done_at: string | null;
+};
+
+export type CalendarEvent = {
+  id: string;
+  context: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  location: string;
+  confirmed: boolean;
+};
+
+export type BriefingItem = {
+  id: string;
+  context: string;
+  nature: "confirmado" | "inferencia" | "sugestao";
+  title: string;
+  detail: string;
+  link: string;
+  related: { text: string; link: string }[];
+};
+
+export type BriefingSettings = {
+  enabled: boolean;
+  time: string;
+  work_start: string;
+  work_end: string;
+};
+
+export type Briefing = {
+  settings: BriefingSettings;
+  today: {
+    date: string;
+    generated_at: string;
+    scheduled: boolean;
+    free: [string, string][];
+    sources: {
+      key: string;
+      label: string;
+      state: "ok" | "vazia" | "indisponivel" | "desatualizada";
+      detail: string;
+      read_at: string;
+    }[];
+    sections: { key: string; label: string; items: BriefingItem[] }[];
+  } | null;
 };
 
 export type Notification = {

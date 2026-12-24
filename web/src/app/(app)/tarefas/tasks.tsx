@@ -75,24 +75,32 @@ export function Tasks() {
 function NewTask({ slug, act }: { slug: string; act: Act }) {
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
+  const [responsible, setResponsible] = useState("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const body = { title, due_date: due || null };
+    const body = { title, responsible, due_date: due || null };
     if (await act(() => api(`/api/v1/contexts/${slug}/tasks`, "POST", body))) {
       setTitle("");
       setDue("");
+      setResponsible("");
     }
   }
 
   return (
-    <form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-[1fr_11rem_auto]">
+    <form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-[1fr_12rem_11rem_auto]">
       <Field
         label="Nova tarefa"
         required
         maxLength={200}
         value={title}
         onChange={(event) => setTitle(event.target.value)}
+      />
+      <Field
+        label="Responsável (opcional)"
+        maxLength={120}
+        value={responsible}
+        onChange={(event) => setResponsible(event.target.value)}
       />
       <Field
         label="Prazo (opcional)"
@@ -105,10 +113,16 @@ function NewTask({ slug, act }: { slug: string; act: Act }) {
   );
 }
 
+const fields = (task: Task) => ({
+  title: task.title,
+  responsible: task.responsible,
+  due_date: task.due_date ?? "",
+});
+
 function Row({ task, act }: { task: Task; act: Act }) {
   const path = `/api/v1/tasks/${task.id}`;
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ title: task.title, due_date: task.due_date ?? "" });
+  const [form, setForm] = useState(fields(task));
   const [asking, setAsking] = useState(false);
   const late = !task.done_at && !!task.due_date && task.due_date < today();
 
@@ -122,7 +136,7 @@ function Row({ task, act }: { task: Task; act: Act }) {
             const body = { ...form, due_date: form.due_date || null };
             if (await act(() => api(path, "PATCH", body))) setEditing(false);
           }}
-          className="grid items-end gap-3 sm:grid-cols-[1fr_11rem_auto_auto]"
+          className="grid items-end gap-3 sm:grid-cols-[1fr_12rem_11rem_auto_auto]"
         >
           <Field
             label="Tarefa"
@@ -130,6 +144,12 @@ function Row({ task, act }: { task: Task; act: Act }) {
             maxLength={200}
             value={form.title}
             onChange={(event) => setForm({ ...form, title: event.target.value })}
+          />
+          <Field
+            label="Responsável"
+            maxLength={120}
+            value={form.responsible}
+            onChange={(event) => setForm({ ...form, responsible: event.target.value })}
           />
           <Field
             label="Prazo"
@@ -161,6 +181,9 @@ function Row({ task, act }: { task: Task; act: Act }) {
         />
         <span className="min-w-0 break-words">
           <span className={cn(task.done_at && "text-muted line-through")}>{task.title}</span>
+          {task.responsible && (
+            <span className="block text-sm text-muted">Responsável: {task.responsible}</span>
+          )}
           {(task.due_date || task.done_at) && (
             <span className={cn("block text-sm", late ? "text-danger" : "text-muted")}>
               {task.done_at
@@ -175,7 +198,7 @@ function Row({ task, act }: { task: Task; act: Act }) {
           <Button
             variant="outline"
             onClick={() => {
-              setForm({ title: task.title, due_date: task.due_date ?? "" });
+              setForm(fields(task));
               setEditing(true);
             }}
           >

@@ -3,6 +3,7 @@
 import {
   Activity,
   Brain,
+  CalendarDays,
   CircleCheck,
   Gauge,
   House,
@@ -37,6 +38,7 @@ const MENU: Item[] = [
   { href: "/inicio", label: "Início", icon: House, count: "unread" },
   { href: "/chat", label: "Chat", icon: MessageSquare },
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
+  { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/aprovacoes", label: "Aprovações", icon: CircleCheck, count: "pending" },
   { href: "/memorias", label: "Memórias", icon: Brain },
   { href: "/monitoramento", label: "Monitoramento", icon: Activity },
@@ -85,7 +87,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <Logo />
         <nav
           aria-label="Principal"
-          className="order-last flex w-full gap-1 overflow-x-auto md:order-none md:mt-5 md:flex-col"
+          className="relative order-last flex w-full gap-1 overflow-x-auto md:order-none md:mt-5 md:flex-col"
         >
           {MENU.map(({ href, label, icon: Icon, count }) => (
             <Link

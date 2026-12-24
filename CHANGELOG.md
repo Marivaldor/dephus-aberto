@@ -4,6 +4,18 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.18.0 (24/12/2026)
+
+Entrega 4.1: base do aplicativo para Android e iPhone.
+
+- Aplicativo em Flutter: entrada com senha e segundo fator, resumo do dia, avisos, tarefas, aprovações e parada geral.
+- Sem rede, o que já foi lido continua na tela, com a hora da cópia. Tarefas criadas ou concluídas esperam a conexão e chegam uma única vez.
+- Tarefa que mudou em outro lugar não é sobrescrita: o aplicativo mostra o conflito.
+- Aprovar, recusar e retomar exigem o servidor respondendo.
+- Os dados ficam cifrados no aparelho e são apagados ao sair ou quando a sessão é encerrada pela web. Contexto sem autorização formal não fica gravado.
+- API: o aplicativo entra pela mesma sessão da web, com o cabeçalho `X-Session-Token`. Tarefas aceitam `client_id` e `seen`.
+- O instalador Android sai da integração contínua a cada envio.
+
 ## 0.17.0 (24/12/2026)
 
 Entrega 3.7: Modo Desenvolvedor.

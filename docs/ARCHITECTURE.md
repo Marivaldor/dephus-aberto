@@ -3,6 +3,7 @@
 ```mermaid
 flowchart LR
   U[Navegador] --> N[nginx<br/>127.0.0.1:8080]
+  A[Aplicativo<br/>Android e iPhone] --> N
   N -->|/api e /_allauth| B[backend<br/>Django + Gunicorn]
   N -->|demais caminhos| W[web<br/>Next.js]
   B --> P[(PostgreSQL 18)]
@@ -266,6 +267,13 @@ O monitoramento avisa uma vez quando uma reunião das próximas 24 horas tem pen
 Cada etapa é gravada antes da seguinte. Se o processo cair, uma varredura a cada minuto retoma a que estava em curso.
 
 O `runner` recebe os arquivos em `POST /test`, grava em uma pasta temporária e a monta só para leitura no Python em WebAssembly. A pasta some ao fim.
+
+## Aplicativo
+
+1. **Entrada.** Senha e código criam uma sessão igual à da web. O código da sessão vai no cabeçalho `X-Session-Token`, e `AppAuthentication` a põe na requisição: permissões, isolamento e auditoria não mudam.
+2. **Leitura.** `app/lib/state.dart` guarda a última resposta de cada endereço. Sem rede, a tela mostra a cópia e a hora dela.
+3. **Fila.** Criar e concluir tarefa grava primeiro no aparelho e depois envia, em ordem. O `client_id` torna a criação repetível. Na conclusão, o servidor compara `seen` com a versão atual; se a confirmação se perdeu, o aplicativo relê a tarefa antes de falar em conflito.
+4. **Saída.** Sessão encerrada, em qualquer lado, apaga cópias e fila.
 
 ## Agendador
 

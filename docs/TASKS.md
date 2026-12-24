@@ -20,6 +20,13 @@
 - [x] Entrega 3.7: Modo Desenvolvedor, com projeto, GitHub e IA fictícios
 - [ ] Demais entregas da Fase 3: Outlook, Microsoft Calendar e Teams esperam autorização formal
 
+Fase 4, aplicativo:
+
+- [x] Entrega 4.1: entrada, resumo, avisos, tarefas, aprovações, parada geral e uso sem rede
+- [ ] Entrega 4.2: chat, anexos e rascunhos sem rede
+- [ ] Entrega 4.3: notificações no celular, sem conteúdo na tela bloqueada
+- [ ] Entrega 4.4: Modo Voz (F07)
+
 ## Funcionalidades
 
 | Código | Nome | Fase | Situação |
@@ -122,6 +129,15 @@ Aceite da 3.7, coberto por `test_coding.py`, `runner/tests/test_sandbox.py` e pe
 - [x] Confirmação perdida não gera ramo nem pull request em dobro
 - [x] Queda do `worker`, do banco ou do `runner` não perde o trabalho
 - [ ] Repetir com um modelo e um token reais
+
+Aceite da 4.1, coberto por `test_app.py`, `app/test` e `app/test_servidor`:
+
+- [x] A senha sozinha não abre nada, e a sessão do aplicativo é encerrada pela web
+- [x] Tarefa criada sem rede sobrevive ao fechamento e chega uma única vez, mesmo com a confirmação perdida
+- [x] Mudança feita em outro lugar não é apagada por um envio atrasado
+- [x] Sem rede, nada é aprovado; ação sem volta pede o código
+- [x] Sessão encerrada ou saída apaga os dados do aparelho
+- [ ] Usar em um Android e em um iPhone reais
 
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese

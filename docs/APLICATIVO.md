@@ -1,0 +1,64 @@
+# Aplicativo
+
+Aplicativo do Dephus para Android e iPhone, em `app/`. Mostra o resumo do dia, avisos, tarefas e aprovações, e tem a parada geral. Chat, anexos, notificações e voz vêm nas próximas entregas.
+
+## Plataformas testadas
+
+| Plataforma | Situação |
+| --- | --- |
+| Android | o instalador é gerado pela integração contínua. Ainda não foi aberto em um aparelho |
+| iPhone | o projeto existe, mas ainda não foi compilado |
+| Regras e telas | testadas no computador, com o servidor simulado e com uma instalação de verdade, só com dados fictícios |
+
+## Antes de instalar
+
+O celular precisa alcançar o Dephus por um endereço `https` com certificado reconhecido. `http` é recusado, e um certificado criado por você também não é aceito. Enquanto o Dephus roda só no computador, sem esse endereço, o aplicativo não tem como entrar.
+
+## Instalar no Android
+
+1. No GitHub, abra **Actions**, a última execução de **CI** e baixe `dephus-android`.
+2. Copie o `app-release.apk` para o celular e abra. O Android pede para permitir a instalação por fora da loja.
+3. Informe o endereço, o e-mail, a senha e o código do autenticador.
+
+O arquivo serve para celulares de 64 bits, a grande maioria dos atuais.
+
+**Assinatura.** Sem uma chave sua, cada arquivo sai com uma chave de teste diferente, e atualizar exige remover o aplicativo antes. Para gerar com a sua chave, no seu computador:
+
+```bash
+keytool -genkeypair -keystore dephus.keystore -alias dephus -keyalg RSA -keysize 4096 -validity 10000
+export DEPHUS_KEYSTORE=/caminho/dephus.keystore DEPHUS_KEYSTORE_PASSWORD=...
+flutter build apk --release --target-platform android-arm64
+```
+
+Guarde a chave fora do repositório, com cópia. Quem a tiver pode assinar uma versão falsa.
+
+## iPhone
+
+A Apple exige conta de desenvolvedor, paga, para manter um aplicativo próprio instalado. O fluxo **iOS** do GitHub só compila, sem assinar, e roda quando você pedir: em repositório privado ele gasta muito mais minutos que o Android.
+
+## Sem rede
+
+| O que | Sem conexão |
+| --- | --- |
+| Resumo, avisos, tarefas e aprovações já lidos | aparecem, com a hora da cópia |
+| Criar, concluir e reabrir tarefa | entra na fila e é enviado depois, uma única vez |
+| Aprovar, recusar e retomar | não funciona. Precisa do servidor |
+
+Se a tarefa mudou em outro lugar, o envio não a sobrescreve. Ela aparece em **Ainda não enviadas**, com o motivo, até você descartar.
+
+Um contexto que exige autorização formal e ainda não a tem só aparece com conexão.
+
+## Segurança
+
+- A sessão aparece em **Sessões**, na web, e pode ser encerrada de lá.
+- Sair apaga do aparelho as cópias e o que não foi enviado. Fica só o endereço.
+- O aplicativo não tem bloqueio próprio: use o bloqueio do celular.
+- Perdeu o aparelho? Encerre a sessão dele em **Sessões**. O servidor recusa tudo na hora, e a cópia é apagada quando o aparelho voltar a ter rede.
+
+## Falhas comuns
+
+| Mensagem | O que fazer |
+| --- | --- |
+| Confira o endereço. Ele precisa usar https. | use o endereço completo, sem `http://` |
+| Sem conexão com o Dephus. | confira a internet, a VPN e o certificado do endereço |
+| Sua sessão terminou. Entre de novo. | a sessão venceu ou foi encerrada pela web |

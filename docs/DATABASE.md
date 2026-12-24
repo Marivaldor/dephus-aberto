@@ -46,7 +46,7 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`ai_chatgptconnection`**: conexão com o plano do ChatGPT, por dono. Tokens cifrados, registro e identificador deste servidor.
 
-**`todo_task`**: tarefas por contexto, com responsável, prazo e conclusão.
+**`todo_task`**: tarefas por contexto, com responsável, prazo e conclusão. `client_id` é único por dono e impede que um envio repetido do aplicativo crie outra tarefa.
 
 **`agenda_event`**: compromissos por contexto, com início, fim, local e confirmação. Instantes em UTC. Os copiados de fora têm calendário, código de origem e endereço, sem descrição nem convidados. **`agenda_calendar`**: calendário externo e seu contexto, permissão de escrita e situação da leitura; o banco impede o mesmo em dois contextos, e apagar o calendário apaga os compromissos dele.
 

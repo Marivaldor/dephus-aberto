@@ -79,6 +79,29 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
 
+  aplicativo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.4, cache: true }
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output none --set-exit-if-changed lib test test_servidor
+      - run: flutter analyze
+      - run: flutter test
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: flutter build apk --release --target-platform android-arm64
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dephus-android
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
   instalacao:
     name: instalação completa, navegador e restauração
     runs-on: ubuntu-latest
@@ -112,6 +135,13 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install chrome
           pnpm e2e
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.4, cache: true }
+      - name: Aplicativo contra o servidor
+        run: scripts/testar-aplicativo.sh
+        env:
+          DEPHUS_EMAIL: ${{ env.E2E_EMAIL }}
+          DEPHUS_PASSWORD: ${{ env.E2E_PASSWORD }}
       - name: Backup e restauração em volume novo
         run: |
           docker compose exec -T backup bash /usr/local/bin/backup.sh

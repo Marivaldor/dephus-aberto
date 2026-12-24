@@ -27,8 +27,8 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `GET /api/v1/contexts/{slug}/documents/search?q=` | busca. `meaning: false` indica que só as palavras foram usadas | segundo fator |
 | `GET, PATCH, POST, DELETE /api/v1/documents/{id}` | lê o texto, muda `use_in_chat`, tenta ler de novo ou exclui. Cópia de integração não é excluída aqui | segundo fator |
 | `GET /api/v1/documents/{id}/file` | baixa o original | segundo fator |
-| `GET, POST /api/v1/contexts/{slug}/tasks` | lista ou cria tarefa | segundo fator |
-| `PATCH, DELETE /api/v1/tasks/{id}` | edita, conclui (`{"done": true}`) ou exclui | segundo fator |
+| `GET, POST /api/v1/contexts/{slug}/tasks` | lista ou cria tarefa. Com `client_id` (UUID), repetir o envio devolve a mesma tarefa, com 200 | segundo fator |
+| `PATCH, DELETE /api/v1/tasks/{id}` | edita, conclui (`{"done": true}`) ou exclui. Com `seen` (o `updated_at` lido), responde 409 `task_changed` se a tarefa mudou depois | segundo fator |
 | `GET /api/v1/events` | compromissos dos próximos 60 dias, de todos os contextos | segundo fator |
 | `POST /api/v1/contexts/{slug}/events` | cria compromisso | segundo fator |
 | `PATCH, DELETE /api/v1/events/{id}` | edita ou exclui. Recusa o que veio de calendário externo | segundo fator |
@@ -180,3 +180,5 @@ O corpo traz `detail` e `code`. Erros de validação trazem o nome do campo.
 ## Autenticação
 
 Fornecida pelo django-allauth em `/_allauth/browser/v1/`. Referência: [documentação do modo headless](https://docs.allauth.org/en/latest/headless/openapi-specification/). O cadastro público está fechado.
+
+O aplicativo usa `/_allauth/app/v1/`, sem cookies nem CSRF: o código da sessão vem em `meta.session_token` e volta no cabeçalho `X-Session-Token`, aceito por todos os endpoints. É a mesma sessão da web, com as mesmas exigências.

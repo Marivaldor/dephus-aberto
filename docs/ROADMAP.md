@@ -20,6 +20,7 @@
 | 3.6 Modo Reunião | Preparação, transcrição importada, ata com trechos, revisão e tarefas | pendência sem dono fica sem dono, item aponta o trecho, nada enviado | pronta em desenvolvimento; falta um modelo real |
 | 3.7 Modo Desenvolvedor | Cópia do projeto, plano, correção, testes antes e depois, ramo e pull request | falha reproduzida e corrigida, motivo do que não rodou, nenhum envio sem autorização | pronta em desenvolvimento; faltam um modelo e um token reais |
 | 3. Integrações | F01 com fontes reais; Outlook e Teams após autorização; ERP da empresa | cada conector com teste e desconexão | |
+| 4.1 Base do aplicativo | Entrada, resumo, avisos, tarefas, aprovações, parada geral e uso sem rede | nada em dobro nem sobrescrito, nada aprovado sem rede, saída apaga o aparelho | pronta em desenvolvimento; falta um celular real |
 | 4. Aplicativo | Flutter com chat, voz (F07), push e aprovações | aprovação remota em aparelho real | |
 | 5. Multiagentes | Developer, Infra e Secretary; F03 ampliado e F08 | ganho comprovado sobre o agente único | |
 | 6. Evolução | Auto Skills (F04), demais provedores e conectores | definida pelo uso | |

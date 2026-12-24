@@ -2,7 +2,7 @@
 
 Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 
-**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos), 2.2 (automações), 2.3 (ferramentas no chat e Skills), 2.4 (planejamento, pesquisas e central de operação), 3.1 (Telegram), 3.2 (GitHub), 3.3 (Google Agenda), 3.4 (Notion), 3.5 (servidores MCP), 3.6 (Modo Reunião) e 3.7 (Modo Desenvolvedor) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. As ferramentas do chat nascem desligadas em cada contexto, e nenhuma age sem aprovação.
+**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos), 2.2 (automações), 2.3 (ferramentas no chat e Skills), 2.4 (planejamento, pesquisas e central de operação), 3.1 (Telegram), 3.2 (GitHub), 3.3 (Google Agenda), 3.4 (Notion), 3.5 (servidores MCP), 3.6 (Modo Reunião), 3.7 (Modo Desenvolvedor) e 4.1 (base do aplicativo) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. As ferramentas do chat nascem desligadas em cada contexto, e nenhuma age sem aprovação.
 
 | Funciona hoje | Como foi verificado |
 | --- | --- |
@@ -67,9 +67,11 @@ cd ../runner && uv sync && uv run python download_python.py /tmp/python   # 26 M
 PYTHON_WASM=/tmp/python/python.wasm uv run pytest && uv run ruff check .
 
 cd ../web && pnpm install && pnpm typecheck && pnpm lint
+
+cd ../app && flutter pub get && flutter analyze && flutter test   # Flutter 3.50.4
 ```
 
-O teste de navegador (`pnpm e2e`) percorre uma instalação de pé e recém-criada. Veja as variáveis em `.github/workflows/ci.yml`.
+O teste de navegador (`pnpm e2e`) percorre uma instalação de pé e recém-criada. Veja as variáveis em `.github/workflows/ci.yml`. Depois dele, `scripts/testar-aplicativo.sh` roda o aplicativo contra a mesma instalação.
 
 ## Licença
 
@@ -92,6 +94,7 @@ O teste de navegador (`pnpm e2e`) percorre uma instalação de pé e recém-cria
 | [MCP](docs/MCP.md) | conectar servidores, liberar ferramentas, limites e falhas |
 | [REUNIOES](docs/REUNIOES.md) | preparar reuniões, importar transcrições e revisar atas |
 | [CODIGO](docs/CODIGO.md) | corrigir código em uma cópia, ler o resultado e enviar |
+| [APLICATIVO](docs/APLICATIVO.md) | instalar no celular, uso sem rede, segurança e plataformas testadas |
 | [WINDOWS](docs/WINDOWS.md) | passo a passo para rodar no Windows com Docker |
 | [SKILLS](docs/SKILLS.md) | como escrever, testar e importar uma Skill |
 | [BACKUP](docs/BACKUP.md) | backup, restauração e guarda das chaves |

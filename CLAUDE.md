@@ -41,6 +41,11 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Telegram: nada sai de contexto bloqueado, e toda permissão é consultada em `telegram.services.Rules` no momento do envio. Mensagem nova não leva conteúdo. Chamada ao Telegram nunca dentro de transação. Teste com `apps/telegram/simulated.py`, nunca com conta real.
 - Não ativar o Django admin: ele contorna o segundo fator e o isolamento.
 
+## Aplicativo
+- Fica em `app/`, em Flutter 3.50.4, com `material_ui`. Toda leitura e envio passam por `lib/state.dart`; tela não chama a rede.
+- Alteração que espera a rede precisa ser repetível no servidor e detectar mudança mais nova. Aprovação e ação sensível nunca entram na fila.
+- Nada é gravado fora de `Store`, e contexto sem autorização não é gravado. Teste com `test/fake_server.dart` e `scripts/testar-aplicativo.sh`.
+
 ## Web
 - Next.js 16: a política de conteúdo fica em `src/proxy.ts`. Não adicionar script inline sem nonce.
 - Textos em português do Brasil, simples e sem travessão. Tema claro e escuro e uso no celular são obrigatórios.

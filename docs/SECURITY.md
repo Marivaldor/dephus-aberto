@@ -22,12 +22,14 @@
 - **Código:** análise, edição da cópia, envio do ramo e pull request são permissões separadas, e o Dephus não faz merge nem publica. O código copiado vai ao provedor de IA indicado na tela. Arquivos de segredo ficam de fora, mas o filtro só reconhece nomes e formatos conhecidos. O texto da issue e do código é dado: a IA não recebe ferramentas, e o servidor recusa mudanças em CI, ganchos e segredos. Os testes rodam no `runner`, sem rede, segredos ou gravação. A trilha de auditoria não recebe código nem título. Ver [Código](CODIGO.md).
 - **Parada geral:** um botão suspende automações, monitoramento, avisos, ações e sugestões de memória. Retomar pede o segundo fator.
 - **Plano do ChatGPT:** o login confere assinatura, emissor, destinatário, validade e `nonce`. Os tokens ficam cifrados, nunca voltam pela API nem vão para log ou auditoria. O arquivo de conexão dá acesso ao plano até ser importado e apagado.
+- **Aplicativo:** só aceita endereço `https`. O que fica no aparelho é cifrado pelo Android ou pelo iPhone, fora do backup do sistema, e é apagado ao sair ou quando a sessão termina. Contexto que espera autorização formal não fica gravado. Aprovações exigem o servidor respondendo.
 - **Navegador:** cookies `HttpOnly` e `SameSite=Lax`, CSRF, política de conteúdo com nonce, proibição de uso em `iframe`.
 - **Contêineres:** aplicação e telas sem root; backup com o usuário do dono da pasta. Os três sem capacidades do Linux e com disco somente leitura. Banco sem acesso à internet.
 - **Segredos:** arquivos em `secrets/`, entregues só ao serviço que precisa deles. Não ficam em variáveis nem no repositório.
 
 ## Limites conhecidos
 
+- **Aplicativo:** não tem bloqueio próprio por digital ou senha, e depende do bloqueio do celular. Se perder o aparelho, encerre a sessão dele em Sessões: a cópia é apagada quando ele voltar a ter rede. Uma tarefa escrita sem rede fica gravada até ser enviada, em qualquer contexto.
 - Quem tem root na VPS lê tudo, inclusive a chave que cifra o TOTP. O isolamento não protege contra esse caso.
 - Os arquivos em `secrets/` são legíveis dentro de uma pasta com permissão 700. Quem pertence ao grupo `docker` equivale a root.
 - O campo de autorização do contexto Profissional registra o que o dono informa. O sistema não confere se o documento existe.

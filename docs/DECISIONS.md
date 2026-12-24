@@ -87,6 +87,10 @@
 | 24/12/2026 | Resultado da correção calculado por comparação, não pela IA | só é "corrigida" se um teste falhava antes e passa depois, sem piorar outro |
 | 24/12/2026 | Envio de código é permissão própria, com um ramo novo por versão | quem deixa comentar não deixa, com isso, enviar código. Um ramo enviado nunca é reescrito |
 | 24/12/2026 | Merge e publicação fora do Dephus | são os passos de maior risco, e o GitHub já os faz com as proteções do repositório |
+| 24/12/2026 | O aplicativo usa a sessão da web, com o código em um cabeçalho | uma só regra de segundo fator, uma só lista de sessões e um só lugar para encerrar |
+| 24/12/2026 | Sem rede, só tarefas entram na fila; aprovações nunca | uma aprovação atrasada pode valer para algo que já mudou |
+| 24/12/2026 | Cópia no aparelho em armazenamento cifrado do sistema, sem banco local | o volume é pequeno, e sair apaga tudo de uma vez. Rever se o chat sem rede crescer |
+| 24/12/2026 | Instalador Android fora da loja, feito pela integração contínua | uso pessoal, sem conta paga. No iPhone a conta de desenvolvedor da Apple é obrigatória |
 
 ## Diferenças em relação ao plano original
 

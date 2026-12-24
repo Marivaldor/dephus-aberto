@@ -249,7 +249,7 @@ MFA_REAUTHENTICATION_REQUIRED = True
 USERSESSIONS_TRACK_ACTIVITY = True
 
 HEADLESS_ONLY = True
-HEADLESS_CLIENTS = ["browser"]
+HEADLESS_CLIENTS = ["app", "browser"]
 HEADLESS_FRONTEND_URLS = {
     "account_confirm_email": f"{PUBLIC_URL}/entrar",
     "account_reset_password": f"{PUBLIC_URL}/entrar",
@@ -260,7 +260,10 @@ HEADLESS_FRONTEND_URLS = {
 MAILERS = {"default": {"BACKEND": "django.core.mail.backends.dummy.EmailBackend"}}
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.core.authentication.SessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.core.authentication.SessionAuthentication",
+        "apps.core.authentication.AppAuthentication",
+    ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],

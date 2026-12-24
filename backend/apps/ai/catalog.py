@@ -18,6 +18,8 @@ class Provider:
     name: str
     key_url: str = ""
     external: bool = True
+    # Só onde a documentação oficial confirma ferramentas pela rota que usamos.
+    tools: bool = True
 
 
 @dataclass(frozen=True)
@@ -52,7 +54,7 @@ _PROVIDERS = [
     # https://api-docs.deepseek.com/quick_start/pricing
     Provider("deepseek", "DeepSeek", "https://platform.deepseek.com/api_keys"),
     # https://opencode.ai/docs/zen (pagamento por uso; não é a assinatura Go)
-    Provider("opencode", "OpenCode Zen", "https://opencode.ai/docs/zen"),
+    Provider("opencode", "OpenCode Zen", "https://opencode.ai/docs/zen", tools=False),
     Provider("openai", "OpenAI API", "https://platform.openai.com/api-keys"),
     Provider("anthropic", "Claude API", "https://platform.claude.com/"),
 ]

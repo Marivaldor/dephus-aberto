@@ -140,6 +140,7 @@ export type Context = {
   requires_authorization: boolean;
   authorization_reference: string;
   suggest_memories: boolean;
+  chat_tools: boolean;
   retention_days: number | null;
   updated_at: string;
 };
@@ -165,6 +166,53 @@ export type Message = {
   created_at: string;
   memories: Pick<Memory, "id" | "kind" | "text" | "origin" | "origin_conversation" | "created_at">[];
   files: { number: number; document: string; name: string; position: number; page: number | null }[];
+  tools: ToolCall[];
+};
+
+export type ToolCall = {
+  id: string;
+  tool: string;
+  label: string;
+  arguments: string;
+  ok: boolean;
+  result: string;
+  duration_ms: number;
+  action: ActionRequest | null;
+};
+
+export type SkillContent = {
+  document: string;
+  script: string;
+  tests: { name: string; input: object; data?: object; expect: object }[];
+};
+
+type SkillHeader = { description: string; permissions: { key: string; label: string }[] };
+
+export type SkillStatus = "testando" | "aprovada" | "reprovada";
+
+export type SkillVersion = SkillHeader &
+  SkillContent & {
+    id: string;
+    number: number;
+    status: SkillStatus;
+    status_label: string;
+    report: { name: string; ok: boolean; detail: string }[];
+    created_at: string;
+  };
+
+export type Skill = SkillHeader & {
+  id: string;
+  context: string;
+  slug: string;
+  enabled: boolean;
+  active: number | null;
+  latest: { number: number; status: SkillStatus };
+};
+
+export type SkillList = {
+  chat_tools: boolean;
+  items: Skill[];
+  templates: (SkillContent & { name: string; about: string })[];
 };
 
 export type StoredFile = {

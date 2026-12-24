@@ -21,6 +21,7 @@ class ContextSerializer(serializers.ModelSerializer):
             "requires_authorization",
             "authorization_reference",
             "suggest_memories",
+            "chat_tools",
             "retention_days",
             "updated_at",
         ]

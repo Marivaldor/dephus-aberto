@@ -43,6 +43,15 @@ async function password(page: Page, value = PASSWORD) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
+/** O código só é pedido se a última confirmação passou de cinco minutos. */
+async function confirmCode(page: Page) {
+  await page.waitForTimeout(1000);
+  if (await page.getByRole("dialog").isVisible()) {
+    await page.getByRole("dialog").getByRole("textbox").fill(await totp());
+    await page.getByRole("button", { name: "Confirmar alteração" }).click();
+  }
+}
+
 async function secondDevice(browser: Browser) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -478,6 +487,76 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Confirmar exclusão" }).click();
   await expect(page.getByLabel(/^Ligar /)).toHaveCount(1);
 
+  // Skill: nasce do modelo, passa nos testes no executor isolado e só vale depois de ativada.
+  await page.getByRole("link", { name: "Skills" }).click();
+  await expect(page.getByText("Nenhuma neste contexto.")).toBeVisible();
+  await page.getByRole("button", { name: "Usar o modelo Preço de venda" }).click();
+  await shot(page, "31-skill-editor");
+  await page.getByRole("button", { name: "Salvar e testar" }).click();
+  await expect(page.getByText("Testes aprovados")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Ativar versão 1" }).click();
+  await confirmCode(page);
+  await expect(page.getByText("Ligada, versão 1")).toBeVisible();
+  // Uma tentativa de sair do isolamento é reprovada e não pode ser ativada.
+  await page.getByRole("button", { name: "Editar em nova versão" }).click();
+  await page
+    .getByLabel("Script em Python (opcional)")
+    .fill('def run(entrada, dados):\n    return {"preco": len(open("/etc/passwd").read()), "lucro": 0}\n');
+  await page.getByRole("button", { name: "Salvar e testar" }).click();
+  const attack = page.getByRole("listitem", { name: "Versão 2" });
+  await expect(attack.getByText(/FileNotFoundError/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(attack.getByRole("button", { name: /Ativar/ })).toHaveCount(0);
+  await shot(page, "32-skill-versoes");
+  const packed = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Exportar versão 1" }).click();
+  const zip = await (await packed).path();
+  await page.getByRole("link", { name: "Voltar às Skills" }).click();
+  await expect(page.getByText(/ferramentas do chat estão desligadas/)).toBeVisible();
+  await page.getByLabel("Contexto").selectOption("desenvolvimento");
+  await expect(page.getByText("Nenhuma neste contexto.")).toBeVisible();
+  await page.getByLabel("Pacote da Skill").setInputFiles({
+    name: "preco.zip",
+    mimeType: "application/zip",
+    buffer: readFileSync(zip),
+  });
+  await expect(page.getByText("Testes aprovados")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Desligada", { exact: true })).toBeVisible();
+
+  // Ferramentas no chat: consulta, Skill e uma proposta que só acontece com aprovação.
+  await page.getByRole("link", { name: "Contextos", exact: true }).click();
+  const home = page.getByRole("form", { name: "Pessoal" });
+  await home.getByLabel("Ferramentas no chat").check();
+  await home.getByRole("button", { name: "Salvar alterações" }).click();
+  await confirmCode(page);
+  await expect(home.getByRole("button", { name: "Salvar alterações" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Chat", exact: true }).click();
+  await page.getByRole("button", { name: "Nova conversa" }).click();
+  await expect(replies).toHaveCount(0);
+  await page
+    .getByLabel("Mensagem")
+    .fill(
+      "use consultar_tarefas {}\n" +
+        'use skill_preco_de_venda {"custo":60,"margem":30,"taxas":10}\n' +
+        'use propor_tarefa {"titulo":"Comprar etiquetas","prazo":"2027-03-10"}',
+    );
+  await page.getByLabel("Mensagem").press("Enter");
+  const offer = page.getByRole("region", { name: "Criar a tarefa Comprar etiquetas" });
+  await expect(offer).toContainText("Prazo em 10/03/2027", { timeout: 30_000 });
+  await replies.last().getByText("Ferramentas usadas: 3").click();
+  await expect(replies.last()).toContainText('"preco": 100.0');
+  await shot(page, "33-chat-ferramentas");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(400);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await shot(page, "34-chat-ferramentas-celular");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await offer.getByRole("button", { name: "Aprovar" }).click();
+  await expect(offer).toContainText("Tarefa criada: Comprar etiquetas.", { timeout: 10_000 });
+
   // Parada geral: um clique para parar, segundo fator para retomar.
   await page.getByRole("button", { name: "Parar tudo" }).click();
   await page.getByRole("button", { name: "Confirmar parada" }).click();
@@ -491,11 +570,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(
     page.getByText("Parada geral ativa").or(page.getByRole("dialog")).first(),
   ).toBeVisible();
-  await page.waitForTimeout(1000);
-  if (await page.getByRole("dialog").isVisible()) {
-    await page.getByRole("dialog").getByRole("textbox").fill(await totp());
-    await page.getByRole("button", { name: "Confirmar alteração" }).click();
-  }
+  await confirmCode(page);
   await expect(page.getByText("Parada geral ativa")).toBeHidden();
   await page.getByRole("button", { name: "Aprovar" }).click();
   await expect(page.getByText(/1 tarefa reagendada para/)).toBeVisible({ timeout: 10_000 });

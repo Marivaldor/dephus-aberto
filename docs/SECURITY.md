@@ -6,9 +6,11 @@
 - **Cadastro do segundo fator:** exige a senha de novo. A confirmação de uma sessão não promove outra.
 - **Ações sensíveis:** mudar regra de contexto pede o código novamente se a última confirmação tiver mais de cinco minutos.
 - **Dados:** isolamento no banco (ver [DATABASE](DATABASE.md)). IA externa nasce bloqueada em todos os contextos. Profissional exige a referência da autorização formal.
-- **IA:** o gateway é o único caminho até um provedor e confere a regra do contexto a cada tentativa, inclusive na troca de modelo. As chaves são cifradas e nunca voltam pela API. O modelo não tem ferramentas, então um texto malicioso colado no chat não executa nada.
+- **IA:** o gateway é o único caminho até um provedor e confere a regra do contexto a cada tentativa, inclusive na troca de modelo. As chaves são cifradas e nunca voltam pela API. Cada etapa de uma resposta confere a regra de novo.
+- **Ferramentas no chat:** desligadas até o dono ligar em cada contexto, com segundo fator. Consultas leem só o contexto da conversa, também no banco. O que altera algo vira proposta e sempre espera aprovação, mesmo com autorização permanente. A parada geral e a chave valem no meio de uma resposta.
+- **Skills:** scripts rodam em WebAssembly, em um serviço sem internet, banco ou segredos, com limites de cálculo, memória e tempo. Recebem só a entrada e os dados das permissões. Versão sem todos os testes aprovados não pode ser ativada, e ativar pede o segundo fator. Um pacote importado passa pelo mesmo caminho e nunca chega ligado.
 - **Memória:** só o que o dono confirma é usado, e apenas no contexto em que nasceu. A auditoria registra o identificador da memória, nunca o texto.
-- **Arquivos:** abertos em um serviço sem internet, sem banco e sem segredos, em processo descartável com limites. O nome e o texto nunca vão para a auditoria ou os logs. O texto de um arquivo chega ao modelo como dado, e o modelo não tem ferramentas. O download sai sempre como anexo.
+- **Arquivos:** abertos em um serviço sem internet, sem banco e sem segredos, em processo descartável com limites. O nome e o texto nunca vão para a auditoria ou os logs. O texto de um arquivo chega ao modelo como dado. O download sai sempre como anexo.
 - **Ações autônomas:** um portão único, em código, decide o que pode rodar. A aprovação vale uma vez, expira em 48 horas e só serve para os argumentos exibidos. Ação destrutiva sempre pede aprovação e segundo fator recente. O modelo de IA não participa.
 - **Automações:** nascem desligadas e só usam ações de uma lista fechada, sem comando, código ou endereço externo. Cada uma lê apenas o próprio contexto. Tarefas propostas passam pelo portão. A IA só escreve rascunhos, que não são salvos nem ligados sem o dono.
 - **Parada geral:** um botão suspende automações, monitoramento, avisos, ações e sugestões de memória. Retomar pede o segundo fator.
@@ -28,7 +30,11 @@
 - Excluir uma memória não apaga o que foi dito nas conversas. Dentro da mesma conversa, o histórico continua sendo enviado ao modelo. Para remover tudo, exclua também a conversa. Backups antigos guardam o dado até vencerem.
 - Trechos de arquivos com "Usar no chat" marcado vão para o provedor escolhido quando parecem ligados à pergunta. Às vezes vai um trecho sem relação. A resposta mostra quais foram. Para impedir, desmarque o arquivo.
 - Excluir um arquivo não apaga o que o modelo já escreveu a partir dele nas conversas, nem os backups antigos.
-- Um arquivo pode conter ordens para enganar o modelo. Hoje o pior efeito é uma resposta errada. A defesa será revista quando o chat ganhar ferramentas (2.3).
+- Um arquivo pode conter ordens para enganar o modelo. Com as ferramentas ligadas, ele também pode levar o modelo a consultar outros dados do mesmo contexto, que vão ao provedor de IA já escolhido, ou a preparar uma proposta enganosa. Leia a proposta antes de aprovar. Não há ferramenta que envie dados a terceiros.
+- As instruções e a descrição de uma Skill ligada têm peso sobre o modelo. Leia o `SKILL.md` antes de ativar uma Skill feita por outra pessoa.
+- Uma Skill com permissão pode devolver os dados que leu, e eles vão ao provedor de IA junto com a resposta.
+- O Python das Skills é a versão 3.12.0, compilada pela VMware Labs e conferida por SHA-256. Falhas dela ficam contidas no isolamento, que depende do Wasmtime: mantenha-o atualizado.
+- O `runner` atende um script por vez. Um script parado segura a fila por até 20 segundos.
 - Páginas digitalizadas sem texto não são lidas. A tela avisa quantas são.
 - O `reader` alcança o `backend` pela rede interna, onde todo dado exige a sessão com segundo fator.
 - O teto usa os preços do catálogo. Se um provedor aumentar o preço, o catálogo precisa ser atualizado. Defina também um limite na conta do provedor.

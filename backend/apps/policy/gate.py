@@ -74,8 +74,12 @@ def _dispatch(request: ActionRequest):
 
 
 @transaction.atomic
-def propose(context, tool_key, arguments, *, summary, preview, source, reference=None):
-    """Prepara uma ação. Devolve None se a política não permitir nem preparar."""
+def propose(
+    context, tool_key, arguments, *, summary, preview, source, reference=None, always_ask=False
+):
+    """Prepara uma ação. Devolve None se a política não permitir nem preparar.
+
+    `always_ask` ignora a autorização permanente: use quando um modelo escolheu os argumentos."""
     if is_stopped(context.owner_id) or context.autonomy_level < AutonomyLevel.COPILOT:
         return None
     mark = fingerprint(tool_key, arguments, preview)
@@ -88,7 +92,7 @@ def propose(context, tool_key, arguments, *, summary, preview, source, reference
         ):
             _close(old, Status.CANCELLED, "Substituída por um pedido mais recente.")
             _log("acao.cancelada", old)
-    automatic = runs_alone(context, tool_key)
+    automatic = not always_ask and runs_alone(context, tool_key)
     now = timezone.now()
     request = ActionRequest.objects.create(
         owner_id=context.owner_id,

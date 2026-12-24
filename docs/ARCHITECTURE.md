@@ -12,6 +12,7 @@ flowchart LR
   Q --> I[Provedores de IA]
   B --> L[reader<br/>arquivos e modelo de busca]
   Q --> L
+  Q --> S[runner<br/>scripts de Skills]
   M[migrate<br/>roda e termina] --> P
   K[backup<br/>diário] --> P
 ```
@@ -20,6 +21,7 @@ flowchart LR
 - PostgreSQL, Redis, `migrate` e `backup` estão na rede `data`, que não tem saída para a internet.
 - O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
 - `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
+- `runner` roda scripts de Skills em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, só as Skills com script falham.
 - Só o `worker` chama provedores de IA. Ele não recebe conexões e não alcança as telas.
 
 ## Módulos do backend
@@ -36,7 +38,8 @@ flowchart LR
 | `knowledge` | arquivos, trechos e busca |
 | `todo` | tarefas |
 | `agenda` | compromissos escritos pelo dono |
-| `chat` | conversas, geração e eventos em tempo real |
+| `skills` | Skills: formato, versões, testes, ativação e execução |
+| `chat` | conversas, geração, ferramentas do modelo e eventos em tempo real |
 | `erp` | contrato de leitura do ERP da empresa e conector fictício |
 | `heartbeat` | coletores, sinais e decisões |
 | `briefing` | resumo do dia, só leitura |
@@ -127,6 +130,26 @@ flowchart LR
 9. No texto livre, a IA devolve um rascunho que passa pela mesma conferência e só preenche o editor.
 
 Todas as ações de hoje alteram apenas o banco. Uma ação externa (Telegram, e-mail, ERP) exigirá um estado "em execução", chave de idempotência aceita pelo destino e conferência antes de repetir.
+
+## Ferramentas no chat
+
+1. Com a chave "Ferramentas no chat" ligada no contexto, o modelo recebe uma lista fechada: consultar tarefas, consultar agenda, buscar nos arquivos, propor tarefa, propor compromisso e as Skills ligadas. As propostas só entram a partir do nível Copiloto.
+2. O modelo escolhe o nome e os argumentos. `apps/chat/tools.py` confere, a cada pedido, a parada geral, a chave do contexto, os argumentos e os limites. O gateway confere a permissão de IA externa e reserva o custo em cada etapa.
+3. Uma resposta tem até 6 chamadas ao modelo, 12 ferramentas e 5 propostas. Cada resultado tem até 8 mil caracteres.
+4. Uma proposta sempre espera o dono, mesmo com autorização permanente: um texto lido no caminho pode ter influenciado o modelo.
+5. Os resultados voltam entre marcas aleatórias, como dado. Isso ajuda, mas não é a proteção: ela está nos itens 2 e 4.
+6. Se o modelo principal cair no meio, o reserva recebe os resultados já obtidos, e nenhuma ferramenta roda de novo por causa da troca.
+7. Cada uso fica guardado na resposta, com argumentos e resultado, e gera um evento de auditoria sem o conteúdo. Do arquivo, fica só a citação: excluí-lo basta para o texto sumir daqui.
+
+## Skills
+
+1. Uma Skill é um `SKILL.md` com cabeçalho e instruções e, se precisar, um script em Python com testes. O formato está em [SKILLS](SKILLS.md).
+2. Salvar ou importar cria uma versão, que nunca muda. Com script, ela só pode ser ativada se passar em todos os testes. Ativar pede o segundo fator e mostra o que o script poderá ler. Voltar atrás é ativar uma versão anterior.
+3. O servidor confere a entrada, junta só os dados permitidos do contexto e manda tudo ao `runner`. A saída também é conferida antes de chegar ao modelo.
+4. O script roda em um Python compilado para WebAssembly, em um processo novo a cada vez. Não existe pasta, rede, variável de ambiente ou outro processo para ele alcançar. Há limite de cálculo, memória, tempo e tamanho da resposta.
+5. Os testes usam só os dados escritos neles. Se o `worker` ou o `runner` cair, a varredura de cada minuto retoma os que ficaram esperando.
+
+O modelo não cria nem altera Skills. Sugerir Skills a partir do uso é a F04, na Fase 6. MCP fica para a Fase 3.
 
 ## Ainda fora
 

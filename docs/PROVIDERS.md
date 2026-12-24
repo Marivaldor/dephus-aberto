@@ -35,6 +35,17 @@ Limites:
 - Os tokens trocados não incluem as conversas do ChatGPT.
 - Contexto com IA externa bloqueada também não usa o plano.
 
+## Ferramentas no chat, por provedor
+
+| Provedor | Ferramentas | Observação |
+| --- | --- | --- |
+| DeepSeek | sim | com o modo de raciocínio desligado: ligado, a API exige devolver o raciocínio de toda a conversa ([fonte](https://api-docs.deepseek.com/guides/thinking_mode/)) |
+| Plano do ChatGPT | sim | funções próprias são aceitas nesta rota ([fonte](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)) |
+| OpenAI API e Claude API | sim | |
+| OpenCode Zen | não | a documentação não confirma o funcionamento para os modelos do catálogo. O chat responde sem ferramentas |
+
+Testado só com o modelo simulado e, no caso da DeepSeek, com um servidor local que imita o protocolo. Falta conferir com contas reais.
+
 ## O que o Dephus aceita
 
 Além do plano do ChatGPT, todos cobram por uso, com saldo separado das assinaturas. Dólares por milhão de tokens.

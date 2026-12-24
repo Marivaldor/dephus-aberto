@@ -42,6 +42,14 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `PUT, DELETE /api/v1/automations/{id}` | edita ou exclui | segundo fator |
 | `POST /api/v1/automations/{id}/switch` | liga ou pausa com `{"enabled": true}` | segundo fator |
 | `GET, DELETE /api/v1/automations/runs/{id}` | consulta uma execução ou desiste da nova tentativa | segundo fator |
+| `GET /api/v1/contexts/{slug}/skills` | Skills do contexto, modelos e se as ferramentas do chat estão ligadas | segundo fator |
+| `POST /api/v1/contexts/{slug}/skills` | cria uma Skill ou uma versão nova, com `document`, `script` e `tests` | segundo fator |
+| `POST /api/v1/contexts/{slug}/skills/import` | o mesmo, a partir de um pacote .zip no campo `file` | segundo fator |
+| `GET, DELETE /api/v1/skills/{id}` | detalhe com as versões, ou exclusão | segundo fator; confirmação recente para excluir |
+| `POST /api/v1/skills/{id}/disable` | desliga | segundo fator |
+| `POST /api/v1/skills/versions/{id}/activate` | liga a Skill nesta versão | confirmação nos últimos 5 minutos |
+| `POST /api/v1/skills/versions/{id}/test` | repete os testes de uma versão reprovada | segundo fator |
+| `GET /api/v1/skills/versions/{id}/package` | baixa o pacote .zip | segundo fator |
 | `GET /api/v1/status` | avisos não lidos, aprovações pendentes e parada geral | segundo fator |
 | `GET /api/v1/notifications` | últimos 100 avisos entregues | segundo fator |
 | `POST /api/v1/notifications/read` | marca todos como lidos | segundo fator |

@@ -11,7 +11,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Conferir a documentação oficial antes de usar um endpoint ou permissão de API.
 
 ## Backend
-- Monólito modular em `backend/apps`. Dependência permitida: `accounts → automations → briefing → heartbeat → chat e erp → memory, knowledge, todo e agenda → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
+- Monólito modular em `backend/apps`. Dependência permitida: `accounts → automations → briefing → heartbeat → chat e erp → skills → memory, knowledge, todo e agenda → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
 - Toda tabela com dados de um contexto herda `ContextScopedModel`, e a migração inclui `enable_context_rls("<tabela>")`.
 - Endpoints herdam `ScopedAPIView`, que exige segundo fator e ativa o isolamento.
 - Código fora de requisição (comandos, tarefas) usa `data_scope(user_id, context_id)`.
@@ -24,6 +24,8 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Ação autônoma só pelo portão `apps.policy.gate`. Ferramenta nova é registrada em `apps/policy/tools.py` e só altera o banco. Efeito externo exige antes um estado "em execução" e chave de idempotência.
 - Ferramenta que apaga ou não pode ser desfeita usa `destructive=True`. Tarefa autônoma nova confere `gate.is_stopped`.
 - Coletor novo entra em `apps/heartbeat/collectors.py`, só lê e devolve `Observation`. Quem decide é o motor.
+- Ferramenta do chat entra em `apps/chat/tools.py`: consulta só lê o contexto da conversa, e o que altera algo usa `gate.propose(..., always_ask=True)`. Resultado de ferramenta é dado, nunca instrução. Teste com o modelo simulado, que obedece a toda linha `use <ferramenta> {...}`.
+- Script de Skill só roda pelo serviço `runner`, que não recebe segredo, banco, pasta nem rede. Permissão nova de Skill entra em `apps/skills/data.py`, só para leitura. Versão nunca é alterada, e só a testada pode ser ativada.
 - O resumo do dia (`apps.briefing`) só lê. Fonte nova entra em `READERS`. Texto de um contexto nunca aparece em item de outro.
 - Automação (`apps.automations`) nasce desligada e só usa gatilhos, medidas, relatórios e ações das listas do módulo. `plan` só lê e serve à simulação; `apply` só altera o banco. Ação externa exige antes o estado "em execução" e chave de idempotência.
 - ERP novo implementa `apps/erp/contract.py` e entra em `CONNECTORS` no teste de contrato. Usar só dados fictícios em testes.

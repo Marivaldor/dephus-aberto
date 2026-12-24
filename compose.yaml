@@ -22,6 +22,7 @@ x-env: &env
   DB_HOST: postgres
   REDIS_URL: redis://redis:6379/0
   READER_URL: http://reader:8100
+  RUNNER_URL: http://runner:8200
   DEPHUS_FILES_LIMIT_MB: ${DEPHUS_FILES_LIMIT_MB:-500}
 
 services:
@@ -109,7 +110,7 @@ services:
       DB_PASSWORD_FILE: /run/secrets/db_app_password
     secrets: [django_secret_key, encryption_keys, db_app_password]
     # Único serviço que chama provedores de IA.
-    networks: [data, egress, reading]
+    networks: [data, egress, reading, running]
     mem_limit: 768m
     stop_grace_period: 60s
     depends_on:
@@ -141,6 +142,27 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+      start_interval: 2s
+
+  runner:
+    <<: *app
+    # Roda scripts de Skills em WebAssembly. Só o worker o alcança, e ele não alcança ninguém:
+    # sem segredos, banco ou internet. Se parar, as Skills com script falham e o resto continua.
+    image: dephus-runner
+    build: ./runner
+    networks: [running]
+    mem_limit: 512m
+    pids_limit: 64
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://localhost:8200/healthz", timeout=4)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
       start_interval: 2s
 
   web:
@@ -209,6 +231,8 @@ networks:
   data:
     internal: true
   reading:
+    internal: true
+  running:
     internal: true
   edge:
   egress:

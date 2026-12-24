@@ -2,7 +2,7 @@
 
 Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 
-**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos) e 2.2 (automações) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. O modelo de IA ainda não tem ferramentas: as ações autônomas de hoje partem de regras fixas.
+**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos), 2.2 (automações) e 2.3 (ferramentas no chat e Skills) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. As ferramentas do chat nascem desligadas em cada contexto, e nenhuma age sem aprovação.
 
 | Funciona hoje | Como foi verificado |
 | --- | --- |
@@ -19,6 +19,8 @@ Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 | Agenda própria e resumo do dia, com conflitos, intervalos livres, pendências e fontes indisponíveis | testes do backend e do navegador, e reinício do `worker`. Sem calendário externo |
 | Arquivos por contexto: leitura isolada, busca por palavras e por significado, citação no chat | testes do backend, do leitor com o modelo real e do navegador; queda forçada do `worker` e do `reader` |
 | Automações por horário, situação ou compromisso, que nascem desligadas | testes do backend e do navegador, e queda forçada do `worker`. O rascunho por texto livre só foi testado com o provedor simulado |
+| Ferramentas no chat: consultar tarefas, agenda e arquivos, usar Skills e propor tarefas ou compromissos | testes do backend com um modelo simulado que obedece a ordens escritas nos dados, e do navegador. Sem provedor real |
+| Skills com versão, testes, ativação e retorno, rodando em WebAssembly | testes de fuga com o interpretador real, dentro e fora do contêiner; testes do backend e do navegador; queda forçada do `runner` e do `worker` |
 | Tarefas por contexto, com aviso de atraso e de falta de atualização | testes do backend e do navegador |
 | Monitoramento de disco, memória, gasto de IA, tarefas e retenção de conversas | testes do backend e medição real na instalação completa |
 | Avisos com silêncio, agrupamento, limite diário e seu retorno | testes do backend e do navegador |
@@ -51,6 +53,9 @@ uv run ruff check . && uv run lint-imports
 cd ../reader && uv sync && uv run python download_model.py /tmp/modelo   # 123 MB, uma vez
 MODEL_DIR=/tmp/modelo uv run pytest && uv run ruff check .
 
+cd ../runner && uv sync && uv run python download_python.py /tmp/python   # 26 MB, uma vez
+PYTHON_WASM=/tmp/python/python.wasm uv run pytest && uv run ruff check .
+
 cd ../web && pnpm install && pnpm typecheck && pnpm lint
 ```
 
@@ -71,6 +76,7 @@ O teste de navegador (`pnpm e2e`) percorre uma instalação de pé e recém-cria
 | [SECURITY](docs/SECURITY.md) | controles, limites conhecidos e recuperação de acesso |
 | [DEPLOY](docs/DEPLOY.md) | plano para a VPS, riscos e rollback |
 | [WINDOWS](docs/WINDOWS.md) | passo a passo para rodar no Windows com Docker |
+| [SKILLS](docs/SKILLS.md) | como escrever, testar e importar uma Skill |
 | [BACKUP](docs/BACKUP.md) | backup, restauração e guarda das chaves |
 | [DECISIONS](docs/DECISIONS.md) | decisões e motivos |
 | [ROADMAP](docs/ROADMAP.md) e [TASKS](docs/TASKS.md) | fases e próximos passos |

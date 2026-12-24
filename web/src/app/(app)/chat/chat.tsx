@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 
+import { ToolCalls } from "./tool-calls";
 import { useConversation } from "./use-conversation";
 
 export function Chat() {
@@ -31,7 +32,7 @@ export function Chat() {
   const [overview, setOverview] = useState<AIOverview | null>(null);
   const [list, setList] = useState<{ slug: string; items: Conversation[] } | null>(null);
   const [actionError, setActionError] = useState("");
-  const { conversation, messages, activeId, error, reload } = useConversation(id);
+  const { conversation, messages, activeId, tool, error, reload } = useConversation(id);
   const end = useRef<HTMLDivElement>(null);
   const context = contexts.find((c) => c.slug === slug);
 
@@ -101,7 +102,7 @@ export function Chat() {
   const items = list?.slug === slug ? list.items : null;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_14rem]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_14rem]">
       <section
         aria-label="Conversa"
         className="flex min-h-[calc(100dvh-13rem)] min-w-0 flex-col md:min-h-[calc(100dvh-3.5rem)]"
@@ -113,7 +114,14 @@ export function Chat() {
           <Guidance overview={overview} context={context} />
           {id && !messages && !error && <Loading />}
           {messages?.map((message) => (
-            <Bubble key={message.id} slug={slug} message={message} overview={overview} />
+            <Bubble
+              key={message.id}
+              slug={slug}
+              message={message}
+              overview={overview}
+              tool={message.id === activeId ? tool : ""}
+              reload={reload}
+            />
           ))}
           <div ref={end} />
         </div>
@@ -201,10 +209,14 @@ function Bubble({
   slug,
   message,
   overview,
+  tool,
+  reload,
 }: {
   slug: string;
   message: Message;
   overview: AIOverview | null;
+  tool: string;
+  reload: () => Promise<void>;
 }) {
   if (message.role === "user") {
     return (
@@ -224,13 +236,16 @@ function Bubble({
           </Markdown>
         </div>
       )}
-      {waiting && !message.content && <p className="text-muted">Preparando a resposta…</p>}
+      {waiting && (tool || !message.content) && (
+        <p className="text-muted">{tool ? `${tool}. Continuando…` : "Preparando a resposta…"}</p>
+      )}
       {message.status === "failed" && <Notice>{message.error}</Notice>}
       {(message.status === "stopped" || label) && (
         <p className="text-xs text-muted">
           {[message.status === "stopped" && "Interrompida", label].filter(Boolean).join(", ")}
         </p>
       )}
+      {!waiting && message.tools.length > 0 && <ToolCalls calls={message.tools} reload={reload} />}
       {!waiting && message.files.length > 0 && <UsedFiles files={message.files} />}
       {!waiting && message.memories.length > 0 && <UsedMemories slug={slug} memories={message.memories} />}
     </article>

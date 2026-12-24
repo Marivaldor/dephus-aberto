@@ -12,7 +12,7 @@ const isActive = (message?: Message) =>
 /** Carrega a conversa e acompanha a resposta em andamento, inclusive após perder a conexão. */
 export function useConversation(id: string | null) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [live, setLive] = useState({ id: "", text: "" });
+  const [live, setLive] = useState({ id: "", text: "", tool: "" });
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
@@ -53,9 +53,20 @@ export function useConversation(id: string | null) {
     let retry: ReturnType<typeof setTimeout> | undefined;
     const source = new EventSource(`/api/v1/messages/${activeId}/events`);
     const append = (text: string) =>
-      setLive((now) => ({ id: activeId, text: (now.id === activeId ? now.text : "") + text }));
+      setLive((now) => ({
+        id: activeId,
+        text: (now.id === activeId ? now.text : "") + text,
+        tool: "",
+      }));
     source.addEventListener("delta", (event) => append(JSON.parse(event.data)));
-    source.addEventListener("reset", () => setLive({ id: activeId, text: "" }));
+    source.addEventListener("reset", () => setLive({ id: activeId, text: "", tool: "" }));
+    source.addEventListener("tool", (event) =>
+      setLive((now) => ({
+        id: activeId,
+        text: now.id === activeId ? now.text : "",
+        tool: JSON.parse(event.data),
+      })),
+    );
     source.addEventListener("done", () => {
       source.close();
       void reload();
@@ -65,7 +76,7 @@ export function useConversation(id: string | null) {
       if (source.readyState !== EventSource.CLOSED) return;
       retry = setTimeout(async () => {
         await reload();
-        setLive({ id: activeId, text: "" });
+        setLive({ id: activeId, text: "", tool: "" });
         setAttempt((count) => count + 1);
       }, 2000);
     });
@@ -78,5 +89,6 @@ export function useConversation(id: string | null) {
   const messages = conversation?.messages.map((message) =>
     message.id === activeId && live.id === activeId ? { ...message, content: live.text } : message,
   );
-  return { conversation, messages, activeId, error, reload };
+  const tool = live.id === activeId ? live.tool : "";
+  return { conversation, messages, activeId, tool, error, reload };
 }

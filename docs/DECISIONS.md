@@ -36,6 +36,13 @@
 | 24/12/2026 | Só o último horário perdido é executado, com até 6 horas de atraso | evita uma rajada de execuções antigas quando o servidor volta |
 | 24/12/2026 | Resumo do dia e alerta de disco continuam onde estavam, e as automações se ligam a eles | um só lugar decide cada aviso, sem duplicar |
 | 24/12/2026 | Editor em formulário (Quando, Se, Então), e não em diagrama | funciona no celular e basta para fluxos de um caminho. Rever se surgirem ramificações |
+| 24/12/2026 | Scripts de Skills em Python compilado para WebAssembly (Wasmtime), e não em contêiner por execução | contêiner por execução exigiria dar ao Dephus o acesso ao Docker, que equivale a root. Aqui o script nasce sem nenhuma permissão. O custo: só a biblioteca padrão e cálculo mais lento |
+| 24/12/2026 | Python 3.12.0 da VMware Labs, fixado por SHA-256 | é o único pacote completo em um só arquivo, em canal público e sem extensões de rede. Rever quando houver compilação oficial |
+| 24/12/2026 | Proposta feita pelo modelo sempre espera aprovação, mesmo com autorização permanente | os argumentos podem vir de um texto malicioso. A autorização permanente vale para regras fixas |
+| 24/12/2026 | Ferramentas no chat desligadas por padrão, por contexto | tarefas e agenda passam a ir ao provedor de IA. É uma escolha do dono |
+| 24/12/2026 | Com ferramentas, a DeepSeek responde sem o modo de raciocínio | a API exige devolver o raciocínio de toda a conversa, que o Dephus não guarda. Rever se a qualidade cair |
+| 24/12/2026 | OpenCode Zen responde sem ferramentas | a documentação não confirma o funcionamento nesta rota para os modelos do catálogo |
+| 24/12/2026 | Skill sem dependências externas | instalar pacotes traria código de terceiros e internet para o executor |
 
 ## Diferenças em relação ao plano original
 
@@ -45,4 +52,5 @@
 | Agendador em processo separado | dentro do `worker`, que tem uma só instância | poupa cerca de 200 MB. Separar quando houver um segundo `worker` |
 | Telegram na Fase 3 | seguimos a Fase 3 | avisos ficam no painel até lá |
 | Busca por significado nas memórias | só busca textual | a base ficou pronta na 2.1. Ligar quando houver volume que justifique |
+| MCP dentro das Skills | Skills só leem tarefas e agenda do contexto | conectores são da Fase 3 |
 | shadcn/ui | componentes próprios em Tailwind | poucas peças. Rever quando a tela pedir componentes complexos |

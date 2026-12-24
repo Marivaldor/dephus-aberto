@@ -65,6 +65,7 @@ function ContextRow({
   const [allowed, setAllowed] = useState(context.external_ai_allowed);
   const [reference, setReference] = useState(context.authorization_reference);
   const [suggest, setSuggest] = useState(context.suggest_memories);
+  const [tools, setTools] = useState(context.chat_tools);
   const [retention, setRetention] = useState(String(context.retention_days ?? ""));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,6 +73,7 @@ function ContextRow({
     level !== context.autonomy_level ||
     allowed !== context.external_ai_allowed ||
     suggest !== context.suggest_memories ||
+    tools !== context.chat_tools ||
     retention !== String(context.retention_days ?? "") ||
     reference !== context.authorization_reference;
 
@@ -84,6 +86,7 @@ function ContextRow({
         autonomy_level: level,
         external_ai_allowed: allowed,
         suggest_memories: suggest,
+        chat_tools: tools,
         retention_days: retention ? Number(retention) : null,
         authorization_reference: reference.trim(),
       });
@@ -169,6 +172,21 @@ function ContextRow({
           <span>
             <span className="block font-medium">Sugerir memórias</span>
             <span className="text-muted">Uma chamada extra de IA após cada resposta</span>
+          </span>
+        </label>
+        <label className="flex h-fit cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={tools}
+            onChange={(e) => setTools(e.target.checked)}
+            className="mt-0.5 size-5 shrink-0 accent-(--accent)"
+          />
+          <span>
+            <span className="block font-medium">Ferramentas no chat</span>
+            <span className="text-muted">
+              O modelo consulta tarefas, agenda, arquivos e Skills deste contexto. O que ele ler vai
+              para o provedor de IA
+            </span>
           </span>
         </label>
         </div>

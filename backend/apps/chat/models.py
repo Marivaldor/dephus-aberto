@@ -3,6 +3,7 @@ from django.db import models
 from apps.core.db import ContextScopedModel
 from apps.knowledge.models import Chunk
 from apps.memory.models import MemoryItem
+from apps.policy.models import ActionRequest
 
 
 class Conversation(ContextScopedModel):
@@ -89,3 +90,27 @@ class FileUse(ContextScopedModel):
 
     def __str__(self):
         return f"{self.message_id} [{self.number}]"
+
+
+class ToolCall(ContextScopedModel):
+    """Cada ferramenta que o modelo pediu em uma resposta, para o dono conferir."""
+
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="tool_calls")
+    position = models.PositiveSmallIntegerField()
+    tool = models.CharField(max_length=60)
+    label = models.CharField(max_length=120)
+    arguments = models.TextField(blank=True)
+    ok = models.BooleanField()
+    result = models.TextField(blank=True)
+    duration_ms = models.PositiveIntegerField()
+    action = models.ForeignKey(ActionRequest, on_delete=models.SET_NULL, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(fields=["message", "position"], name="chat_tool_call")
+        ]
+
+    def __str__(self):
+        return f"{self.message_id} {self.tool}"

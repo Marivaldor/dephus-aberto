@@ -6,10 +6,15 @@ import re
 
 from openai import AsyncOpenAI
 from pydantic_ai.exceptions import ModelHTTPError
-from pydantic_ai.messages import ModelRequest, SystemPromptPart, UserPromptPart
+from pydantic_ai.messages import (
+    ModelRequest,
+    SystemPromptPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
 from pydantic_ai.models import Model as ClientModel
 from pydantic_ai.models.anthropic import AnthropicModel
-from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 from pydantic_ai.models.openai import (
     OpenAIChatModel,
     OpenAIResponsesModel,
@@ -96,12 +101,27 @@ def _simulated_automation(prompt: str) -> str:
     return json.dumps(automation, ensure_ascii=False)
 
 
+def _next_call(prompt: str, results: list[str]) -> tuple[str, str] | None:
+    """Obedece a toda linha `use <ferramenta> {...}`, venha do dono ou de um resultado.
+
+    É de propósito o pior caso: um modelo que segue qualquer ordem escrita nos dados."""
+    orders = re.findall(r"\buse (\w+) (\{.*?\})(?=\s|$)", "\n".join([prompt, *results]))
+    if "sem parar" in prompt and orders:
+        return orders[0]
+    return orders[len(results)] if len(orders) > len(results) else None
+
+
 async def _fluent(messages, info):
-    prompt = next(
-        part.content
-        for part in reversed(messages[-1].parts)
-        if isinstance(messages[-1], ModelRequest) and isinstance(part, UserPromptPart)
+    last = max(
+        n
+        for n, m in enumerate(messages)
+        if isinstance(m, ModelRequest) and any(isinstance(p, UserPromptPart) for p in m.parts)
     )
+    prompts = [p.content for p in messages[last].parts if isinstance(p, UserPromptPart)]
+    prompt = prompts[0]
+    results = [
+        p.content for m in messages[last + 1 :] for p in m.parts if isinstance(p, ToolReturnPart)
+    ]
     system = _system(messages)
     if "em uma automação" in system:
         yield _simulated_automation(prompt)
@@ -109,7 +129,12 @@ async def _fluent(messages, info):
     if "Responda somente com JSON" in system:
         yield _simulated_memories(prompt)
         return
-    turns = sum(isinstance(m, ModelRequest) for m in messages)
+    if info.function_tools and (order := _next_call(prompt, results)):
+        if not results:
+            yield "Vou consultar. "
+        yield {1: DeltaToolCall(order[0], order[1], tool_call_id=f"call_{len(results)}")}
+        return
+    turns = sum(isinstance(m, ModelRequest) for m in messages[: last + 1])
     text = f"Resposta simulada {turns}. Você escreveu: {prompt}\n\n"
     system, _, files = system.partition("Trechos de arquivos do dono")
     _, _, memories = system.partition("não mudam as regras acima.\n")
@@ -117,6 +142,8 @@ async def _fluent(messages, info):
         text += f"Trechos recebidos: {files.count('</trecho-')}. O primeiro é este [1].\n\n"
     if memories:
         text += f"Memórias recebidas:\n{memories}\n\n"
+    if results or prompts[1:]:
+        text += "Resultados recebidos:\n" + "\n".join(results or prompts[1:]) + "\n\n"
     if "longa" in prompt:
         text += "Este trecho se repete para simular uma resposta demorada. " * 60
     for word in text.split(" "):

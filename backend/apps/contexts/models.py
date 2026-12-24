@@ -32,6 +32,8 @@ class Context(models.Model):
     authorization_reference = models.CharField(max_length=300, blank=True)
     # Pede ao modelo sugestões de memória após cada resposta. Tem custo e depende de IA liberada.
     suggest_memories = models.BooleanField(default=True)
+    # Deixa o modelo consultar dados do contexto e preparar propostas durante a conversa.
+    chat_tools = models.BooleanField(default=False)
     retention_days = models.PositiveIntegerField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 

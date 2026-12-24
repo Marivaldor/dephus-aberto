@@ -156,6 +156,12 @@ def search(context: Context, text: str, *, chat: bool = False) -> tuple[list[Fou
     return [Found(chunks[pk], pk in words, pk in meaning) for pk in best], available
 
 
+def excerpt(chunk: Chunk, number: int) -> str:
+    place = f", página {chunk.page}" if chunk.page else ""
+    name = re.sub(r"[<>\n]", " ", chunk.document.name)
+    return f"[{number}] ({name}{place})\n{chunk.text}"
+
+
 def recall(context: Context, question: str) -> list[Chunk]:
     """Trechos para uma pergunta do chat, só dos arquivos que o dono deixou usar ali."""
     chosen, size = [], 0

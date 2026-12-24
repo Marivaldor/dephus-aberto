@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.todo",
     "apps.agenda",
     "apps.knowledge",
+    "apps.skills",
     "apps.chat",
     "apps.erp",
     "apps.heartbeat",
@@ -119,6 +120,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60,
         "options": {"expires": 50},
     },
+    "testes-de-skills": {
+        "task": "apps.skills.tasks.sweep",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
     "entregas": {
         "task": "apps.heartbeat.tasks.tick",
         "schedule": 60,
@@ -134,6 +140,7 @@ CELERY_BEAT_SCHEDULE = {
 DISK_PATHS = env_list("DEPHUS_DISK_PATHS") or ["/"]
 
 # Leitura de arquivos e busca por significado, em um serviço sem internet (pasta reader/).
+RUNNER_URL = env("RUNNER_URL", "http://localhost:8200")
 READER_URL = env("READER_URL", "http://localhost:8100")
 FILES_LIMIT = int(env("DEPHUS_FILES_LIMIT_MB", "500")) * 1024**2
 # Trocar o modelo refaz os vetores sozinho. Mudar as dimensões exige migração.

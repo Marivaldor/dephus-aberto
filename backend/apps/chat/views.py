@@ -11,12 +11,13 @@ from rest_framework.response import Response
 
 from apps.audit.services import record
 from apps.chat import services, stream
-from apps.chat.models import ACTIVE, Conversation, FileUse, Message
+from apps.chat.models import ACTIVE, Conversation, FileUse, Message, ToolCall
 from apps.contexts.models import Context
 from apps.core.api import ScopedAPIView
 from apps.core.db import activate_scope, data_scope
 from apps.knowledge.models import Chunk
 from apps.memory.models import MemoryItem
+from apps.policy.views import ActionSerializer
 
 CONNECTION_SECONDS = 120
 
@@ -50,9 +51,21 @@ class UsedFileSerializer(serializers.Serializer):
     page = serializers.IntegerField(source="chunk.page")
 
 
+class ToolCallSerializer(serializers.ModelSerializer):
+    action = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ToolCall
+        fields = ["id", "tool", "label", "arguments", "ok", "result", "duration_ms", "action"]
+
+    def get_action(self, call):
+        return call.action and ActionSerializer(call.action).data
+
+
 class MessageSerializer(serializers.ModelSerializer):
     memories = serializers.SerializerMethodField()
     files = UsedFileSerializer(source="file_uses", many=True, read_only=True)
+    tools = ToolCallSerializer(source="tool_calls", many=True, read_only=True)
 
     class Meta:
         model = Message
@@ -66,6 +79,7 @@ class MessageSerializer(serializers.ModelSerializer):
             "created_at",
             "memories",
             "files",
+            "tools",
         ]
 
     def get_memories(self, message):
@@ -119,7 +133,9 @@ class ConversationListView(ChatView):
 class ConversationView(ChatView):
     def get(self, request, pk):
         conversation = self.conversation(pk)
-        messages = conversation.messages.prefetch_related("memory_uses__memory", _used_files())
+        messages = conversation.messages.prefetch_related(
+            "memory_uses__memory", _used_files(), "tool_calls__action__context"
+        )
         messages = [services.fail_if_lost(m) for m in messages]
         return Response(
             {

@@ -7,7 +7,7 @@ import redis
 from django.conf import settings
 
 EVENTS_TTL = 3600
-ALIVE_TTL = 30
+ALIVE_TTL = 60  # uma ferramenta pode levar até 45 segundos sem dar sinal
 
 
 @lru_cache

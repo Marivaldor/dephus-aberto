@@ -4,6 +4,17 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.9.0 (24/12/2026)
+
+Entrega 2.3: ferramentas no chat e Skills.
+
+- O chat pode consultar tarefas, agenda e arquivos do contexto e propor tarefas e compromissos. Nasce desligado: a chave fica em Contextos e pede o segundo fator.
+- Toda proposta feita pelo modelo espera sua aprovação, na própria conversa ou em Aprovações, mesmo com autorização permanente.
+- Cada resposta mostra as ferramentas usadas, com o que foi pedido e o que foi lido.
+- Tela Skills: criar, importar, exportar, testar, ativar, desligar, voltar a uma versão anterior e excluir. Três modelos prontos.
+- Scripts de Skills rodam em um serviço próprio (`runner`), em WebAssembly, sem internet, arquivos, banco ou segredos, com limites de tempo e memória.
+- Limites por resposta: 6 etapas, 12 ferramentas e 5 propostas. O teto de gasto e a permissão de IA externa são conferidos em cada etapa.
+
 ## 0.8.0 (24/12/2026)
 
 Entrega 2.2: automações.

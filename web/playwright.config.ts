@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "e2e",
-  timeout: 480_000,
+  timeout: 600_000,
   workers: 1,
   outputDir: "/tmp/dephus-e2e",
   reporter: "list",

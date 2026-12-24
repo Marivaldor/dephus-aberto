@@ -5,7 +5,7 @@ from celery import shared_task
 from apps.ai.errors import AIError
 from apps.ai.gateway import estimate_tokens, stream_reply
 from apps.audit.services import record
-from apps.chat import services, stream
+from apps.chat import services, stream, tools
 from apps.chat.models import Message, Role, Status
 from apps.core.db import data_scope
 from apps.memory.suggestions import suggest
@@ -39,6 +39,7 @@ def generate_reply(owner_id: str, message_id: str) -> None:
     with data_scope(owner_id, context_id):
         reply = Message.objects.select_related("context").get(pk=message_id)
         prompt = services.build_prompt(reply)
+        toolbox = tools.toolbox(reply)
     try:
         result = stream_reply(
             owner_id=owner_id,
@@ -51,6 +52,7 @@ def generate_reply(owner_id: str, message_id: str) -> None:
             on_reset=on_reset,
             keep_going=lambda: stream.beat(message_id),
             reference=message_id,
+            toolbox=toolbox,
         )
         changes = {
             "status": Status.STOPPED if result.stopped else Status.DONE,

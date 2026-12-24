@@ -16,7 +16,7 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`accounts_user`**: conta do dono, com UUID e login por e-mail.
 
-**`contexts_context`**: `slug`, `name`, `autonomy_level` (0 a 4), `external_ai_allowed`, `requires_authorization`, `authorization_reference`, `suggest_memories`, `retention_days`. Uma restrição do banco impede liberar IA externa sem autorização quando ela é exigida. Passado `retention_days` sem uso, a exclusão da conversa é proposta ao dono.
+**`contexts_context`**: `slug`, `name`, `autonomy_level` (0 a 4), `external_ai_allowed`, `requires_authorization`, `authorization_reference`, `suggest_memories`, `chat_tools`, `retention_days`. Uma restrição do banco impede liberar IA externa sem autorização quando ela é exigida. Passado `retention_days` sem uso, a exclusão da conversa é proposta ao dono.
 
 **`audit_auditevent`**: `created_at`, `user_id`, `context_id`, `action`, `target`, `ip`, `details`. Sem chave estrangeira, para que o registro sobreviva à exclusão do usuário.
 
@@ -35,6 +35,10 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 **`knowledge_document`**, **`knowledge_documentfile`** e **`knowledge_chunk`**: arquivo e sua situação, conteúdo original e trechos com índice textual e vetor de 384 posições. `embedding_model` guarda a receita usada: se ela mudar, os vetores são refeitos. A comparação de vetores é exata, sem índice aproximado: com 20 mil trechos, a consulta levou menos de 0,1 segundo.
 
 **`chat_fileuse`**: trechos entregues ao modelo em cada resposta. Some junto com o arquivo ou com a resposta.
+
+**`chat_toolcall`**: cada ferramenta pedida pelo modelo em uma resposta, com argumentos, resultado, duração e a proposta gerada. Some junto com a resposta. Da busca em arquivos, guarda só a quantidade de trechos.
+
+**`skills_skill`** e **`skills_skillversion`**: nome, versão ativa e situação; e cada versão, com o `SKILL.md`, o script, os testes e o resultado deles. O conteúdo de uma versão não é alterado pela aplicação. Isoladas por contexto.
 
 **`ai_chatgptconnection`**: conexão com o plano do ChatGPT, por dono. Tokens cifrados, registro e identificador deste servidor.
 

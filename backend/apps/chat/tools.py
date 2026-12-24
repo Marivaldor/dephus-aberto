@@ -18,7 +18,7 @@ from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic_ai.tools import ToolDefinition
 
-from apps.agenda.models import between
+from apps.agenda.models import between, calendars
 from apps.agenda.services import CREATE as CREATE_EVENT
 from apps.ai.gateway import Toolbox
 from apps.audit.services import record
@@ -26,6 +26,7 @@ from apps.chat import stream
 from apps.chat.models import FileUse, Message, ToolCall
 from apps.contexts.models import AutonomyLevel, Context
 from apps.core.db import data_scope
+from apps.gcalendar import services as gcalendar
 from apps.github import services as github
 from apps.knowledge import services as knowledge
 from apps.policy import gate
@@ -89,6 +90,10 @@ class NewEvent(_Arguments):
     local: str = Field(default="", max_length=300)
 
 
+class NewGoogleEvent(NewEvent):
+    calendario: str = Field(default="", max_length=300, description="Vazio se houver só um")
+
+
 class ProjectQuery(_Arguments):
     repositorio: str = Field(default="", max_length=200, description="Vazio consulta todos")
     busca: str = Field(default="", max_length=100, description="Palavra do título ou etiqueta")
@@ -128,12 +133,20 @@ def _events(reply: Message, args: Period) -> Outcome:
     start = _local(datetime.combine(args.inicio, datetime.min.time()))
     end = _local(datetime.combine(args.fim, datetime.min.time())) + timedelta(days=1)
     lines = [
-        f"- {e['inicio']} a {e['fim']}: {e['titulo']}"
+        (
+            f"- {e['inicio'][:10]}, dia inteiro"
+            if e["dia_inteiro"]
+            else f"- {e['inicio']} a {e['fim']}"
+        )
+        + f": {e['titulo']}"
         + (f" | local: {e['local']}" if e["local"] else "")
         + ("" if e["confirmado"] else " | a confirmar")
         for e in data.events(reply.context, start, end)
     ]
-    return Outcome("\n".join(lines) or "Nenhum compromisso neste contexto no período.")
+    lines = lines or ["Nenhum compromisso neste contexto no período."]
+    if any(c.error or c.is_stale for c in calendars().filter(context=reply.context)):
+        lines.append("Atenção: há um calendário externo sem leitura recente.")
+    return Outcome("\n".join(lines))
 
 
 def _files(reply: Message, args: FileQuery) -> Outcome:
@@ -189,7 +202,8 @@ def _task(reply: Message, args: NewTask) -> Outcome:
     )
 
 
-def _event(reply: Message, args: NewEvent) -> Outcome:
+def _schedule(reply: Message, args: NewEvent) -> tuple[dict, list[str]]:
+    """Os argumentos comuns e o que o pedido mostra, com o que já ocupa o horário."""
     start = _local(args.inicio)
     end = _local(args.fim) if args.fim else start + timedelta(hours=1)
     if end <= start:
@@ -202,19 +216,37 @@ def _event(reply: Message, args: NewEvent) -> Outcome:
         f"{start:%d/%m/%Y %H:%M} até {end:{'%H:%M' if same_day else '%d/%m/%Y %H:%M'}}",
         *([args.local] if args.local else []),
     ]
-    conflicts = between(start, end).filter(context=reply.context)[:3]
-    preview += [f"No mesmo horário: {event.title}" for event in conflicts]
+    taken = between(start, end).filter(context=reply.context, busy=True)[:3]
+    preview += [f"No mesmo horário: {event.title}" for event in taken]
+    return {
+        "titulo": args.titulo,
+        "inicio": start.isoformat(),
+        "fim": end.isoformat(),
+        "local": args.local,
+    }, preview
+
+
+def _event(reply: Message, args: NewEvent) -> Outcome:
+    arguments, preview = _schedule(reply, args)
+    return _propose(reply, CREATE_EVENT, arguments, f"Criar o compromisso {args.titulo}", preview)
+
+
+def _google_event(reply: Message, args: NewGoogleEvent) -> Outcome:
+    options = list(gcalendar.writable(reply.context))
+    wanted = args.calendario.casefold()
+    found = [c for c in options if wanted in ("", c.name.casefold(), c.external_id.casefold())]
+    if len(found) != 1:
+        names = ", ".join(map(str, options)) or "nenhum"
+        raise Refused(f"Informe o calendário. Com escrita permitida neste contexto: {names}.")
+    arguments, preview = _schedule(reply, args)
+    if datetime.fromisoformat(arguments["fim"]) <= timezone.now():
+        raise Refused("Este horário já passou.")
     return _propose(
         reply,
-        CREATE_EVENT,
-        {
-            "titulo": args.titulo,
-            "inicio": start.isoformat(),
-            "fim": end.isoformat(),
-            "local": args.local,
-        },
-        f"Criar o compromisso {args.titulo}",
-        preview,
+        gcalendar.CREATE,
+        {"calendario": found[0].external_id, **arguments},
+        f"Criar o compromisso {args.titulo} no calendário {found[0]}",
+        [f"Google Agenda: {found[0]}, sem convidados", *preview],
     )
 
 
@@ -299,6 +331,10 @@ def _has_projects(context: Context) -> bool:
     return github.repositories().filter(context=context).exists()
 
 
+def _has_calendar(context: Context) -> bool:
+    return gcalendar.writable(context).exists()
+
+
 def _can_write(context: Context) -> bool:
     return github.repositories().filter(context=context, can_write=True).exists()
 
@@ -346,6 +382,15 @@ TOOLS = {
         NewEvent,
         _event,
         proposes=True,
+    ),
+    "propor_compromisso_google": ChatTool(
+        "Propor compromisso no Google Agenda",
+        "Prepara um compromisso em um calendário do Google para o dono aprovar. Só quando o dono "
+        "pedir para criar no Google. Não convida ninguém.",
+        NewGoogleEvent,
+        _google_event,
+        proposes=True,
+        available=_has_calendar,
     ),
     "consultar_github": ChatTool(
         "Consultar GitHub",

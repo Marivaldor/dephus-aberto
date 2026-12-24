@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
 import { Button, Field, Loading, Notice, PageHeader } from "@/components/ui";
@@ -23,8 +24,12 @@ export default function AgendaPage() {
   return (
     <>
       <PageHeader title="Agenda">
-        Compromissos dos próximos 60 dias, de todos os contextos, no horário de Brasília. Escritos
-        por você: ainda não há ligação com calendários externos.
+        Compromissos dos próximos 60 dias, de todos os contextos, no horário de Brasília. Os que
+        você escreve aqui e os copiados de{" "}
+        <Link href="/agenda/calendarios" className="underline">
+          calendários externos
+        </Link>
+        .
       </PageHeader>
       {(error || contexts.error) && <Notice>{error || contexts.error}</Notice>}
       <div className="space-y-9">
@@ -192,31 +197,53 @@ function Row({ event, act, edit }: { event: CalendarEvent; act: Act; edit: () =>
       <div className="min-w-0 flex-1 basis-60">
         <p className="break-words">
           <span className="font-medium tabular-nums">
-            {formatTime(event.starts_at)} às {formatTime(event.ends_at)}
+            {event.all_day
+              ? "Dia inteiro"
+              : `${formatTime(event.starts_at)} às ${formatTime(event.ends_at)}`}
           </span>{" "}
           {event.title}
         </p>
         <p className="break-words text-sm text-muted">
-          {[event.context, event.location, !event.confirmed && "a confirmar"]
+          {[
+            event.context,
+            event.calendar,
+            event.location,
+            !event.confirmed && "a confirmar",
+            !event.busy && "não ocupa o horário",
+          ]
             .filter(Boolean)
             .join(", ")}
         </p>
       </div>
-      <div className="flex gap-2">
-        <Button variant="outline" aria-label={`Editar ${event.title}`} onClick={edit}>
-          Editar
-        </Button>
-        <Button
-          variant="danger"
-          aria-label={asking ? "Confirmar exclusão" : `Excluir ${event.title}`}
-          onClick={() =>
-            asking ? act(() => api(`/api/v1/events/${event.id}`, "DELETE")) : setAsking(true)
-          }
-          onBlur={() => setAsking(false)}
-        >
-          {asking ? "Confirmar" : <Trash2 className="size-4" aria-hidden />}
-        </Button>
-      </div>
+      {event.calendar ? (
+        event.url && (
+          <a
+            href={event.url}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Abrir ${event.title} no Google`}
+            className="text-sm underline"
+          >
+            Abrir no Google
+          </a>
+        )
+      ) : (
+        <div className="flex gap-2">
+          <Button variant="outline" aria-label={`Editar ${event.title}`} onClick={edit}>
+            Editar
+          </Button>
+          <Button
+            variant="danger"
+            aria-label={asking ? "Confirmar exclusão" : `Excluir ${event.title}`}
+            onClick={() =>
+              asking ? act(() => api(`/api/v1/events/${event.id}`, "DELETE")) : setAsking(true)
+            }
+            onBlur={() => setAsking(false)}
+          >
+            {asking ? "Confirmar" : <Trash2 className="size-4" aria-hidden />}
+          </Button>
+        </div>
+      )}
     </li>
   );
 }

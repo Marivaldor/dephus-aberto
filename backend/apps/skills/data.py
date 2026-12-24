@@ -33,6 +33,7 @@ def events(context, start=None, end=None) -> list[dict]:
             "fim": timezone.localtime(event.ends_at).isoformat(timespec="minutes"),
             "local": event.location,
             "confirmado": event.confirmed,
+            "dia_inteiro": event.all_day,
         }
         for event in between(start, end).filter(context=context)[:LIMIT]
     ]

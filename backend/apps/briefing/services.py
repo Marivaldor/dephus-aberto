@@ -4,13 +4,13 @@ import logging
 import re
 import unicodedata
 from datetime import datetime, time, timedelta
-from itertools import combinations
 
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.agenda.models import between
+from apps.agenda.models import between, calendars
+from apps.agenda.services import conflicts
 from apps.briefing.models import Briefing, BriefingItem, BriefingSettings, Nature, Section
 from apps.contexts.models import AutonomyLevel, Context
 from apps.core.db import data_scope
@@ -32,6 +32,8 @@ MAX_ITEMS = 20
 MIN_FREE = timedelta(minutes=30)
 MIN_FOCUS, MAX_FOCUS = timedelta(minutes=60), timedelta(minutes=90)
 FOCUS_BLOCKS = 3
+# Situações que já aparecem, com mais detalhe, em outra seção.
+COVERED = ["agenda-conflitos", "github-testes", "github-revisoes", "github-issues"]
 RECENT = timedelta(days=7)
 SOURCES = {
     "agenda": "Agenda do Dephus",
@@ -120,10 +122,7 @@ class _Day:
 
 
 def _conflicts(day: _Day) -> None:
-    for first, second in combinations(day.get("agenda"), 2):
-        start, end = max(first.starts_at, second.starts_at), min(first.ends_at, second.ends_at)
-        if start >= end:
-            continue
+    for first, second, start, end in conflicts(day.get("agenda")):
         when = f"Das {_hour(start)} às {_hour(end)}."
         if first.context_id == second.context_id:
             title = f"{first.title} e {second.title} acontecem ao mesmo tempo"
@@ -161,10 +160,11 @@ def _meetings(day: _Day) -> None:
             parts.append("a confirmar")
         if related:
             parts.append("pede preparação")
+        hours = f"{_hour(event.starts_at)} às {_hour(event.ends_at)}"
         day.add(
             Section.MEETING,
             event,
-            f"{_hour(event.starts_at)} às {_hour(event.ends_at)}: {event.title}",
+            f"{'Dia inteiro' if event.all_day else hours}: {event.title}",
             detail=", ".join(filter(None, parts))[:500],
             link="/agenda",
             related=related,
@@ -230,7 +230,7 @@ def _free_time(day: _Day) -> None:
     start = timezone.make_aware(datetime.combine(day.date, day.preferences.work_start))
     end = timezone.make_aware(datetime.combine(day.date, day.preferences.work_end))
     cursor = max(start, day.now.replace(second=0, microsecond=0))
-    for event in day.get("agenda"):
+    for event in filter(lambda e: e.busy, day.get("agenda")):
         if event.starts_at - cursor >= MIN_FREE and event.starts_at <= end:
             day.free.append((cursor, event.starts_at))
         cursor = max(cursor, event.ends_at)
@@ -267,6 +267,25 @@ def _staleness(day: _Day) -> None:
         source["detail"] = f"Última verificação: {last}."
     elif run:
         source["read_at"] = run.created_at.isoformat()
+
+
+def _agenda_age(day: _Day) -> None:
+    """Com um calendário externo atrasado, um horário livre pode já não estar."""
+    source = next(s for s in day.sources if s["key"] == "agenda")
+    rows = list(calendars())
+    if source["state"] == "indisponivel" or not rows:
+        return
+    source["label"] = "Agenda do Dephus e calendários externos"
+    if times := [c.synced_at for c in rows if c.synced_at]:
+        source["read_at"] = min(times).isoformat()
+    late = [c for c in rows if c.is_stale or c.error or not c.synced_at]
+    if late:  # o nome fica fora: a lista de fontes não pertence a um contexto
+        source["state"] = "desatualizada"
+        source["detail"] = "Sem leitura recente: " + _count(
+            len(late), "calendário externo.", "calendários externos."
+        )
+    elif any(c.gaps for c in rows):
+        source["detail"] = "Alguns dados não puderam ser lidos. Veja Calendários externos."
 
 
 def _github_age(day: _Day) -> None:
@@ -309,7 +328,7 @@ def _signals(day: _Day):
     # Tarefas já aparecem com nome e prazo nas outras seções.
     found = Signal.objects.filter(resolved_at=None, outcome__gte=Outcome.SUMMARY)
     found = found.exclude(collector__startswith="tarefas-").select_related("context")
-    return found.exclude(collector__in=["github-testes", "github-revisoes", "github-issues"])
+    return found.exclude(collector__in=COVERED)
 
 
 def _github(day: _Day):
@@ -339,6 +358,7 @@ def generate(owner_id) -> Briefing:
     for key, reader in readers.items():
         day.read(key, lambda reader=reader: reader(day))
     _staleness(day)
+    _agenda_age(day)
     if "github" in readers:
         _github_age(day)
         _projects(day)
@@ -363,6 +383,11 @@ def forget_repository(sender, instance, **kwargs) -> None:
     """O repositório saiu do Dephus: os títulos dele saem do resumo. A próxima geração traz de
     volta os dos outros repositórios do contexto."""
     BriefingItem.objects.filter(context=instance.context_id, section=Section.PROJECT).delete()
+
+
+def forget_calendar(sender, instance, **kwargs) -> None:
+    sections = [Section.MEETING, Section.CONFLICT]
+    BriefingItem.objects.filter(context=instance.context_id, section__in=sections).delete()
 
 
 def run_scheduled(owner_id) -> bool:

@@ -12,6 +12,8 @@ from apps.automations.services import cancel_retries
 from apps.chat import stream
 from apps.chat.models import ACTIVE as CHAT_ACTIVE
 from apps.chat.models import Message
+from apps.gcalendar.models import Submission as CalendarSubmission
+from apps.gcalendar.services import cancel as cancel_event
 from apps.github.models import Submission
 from apps.github.services import cancel as cancel_submission
 from apps.operations.readers import ACTIVE, LIMIT, PAUSED, READERS, STOPPING, WAITING, Work
@@ -178,6 +180,11 @@ def _delivery(row: Delivery, http) -> None:
         raise Refused("Este envio já saiu ou já terminou.")
 
 
+def _calendar_submission(row: CalendarSubmission, http) -> None:
+    if not cancel_event(row):
+        raise Refused("Este envio já saiu ou já terminou.")
+
+
 def _submission(row: Submission, http) -> None:
     if not cancel_submission(row):
         raise Refused("Este envio já saiu ou já terminou.")
@@ -194,4 +201,5 @@ COMMANDS = {
     ("teste-de-skill", "tentar"): _test,
     ("telegram", "cancelar"): _delivery,
     ("github", "cancelar"): _submission,
+    ("google-agenda", "cancelar"): _calendar_submission,
 }

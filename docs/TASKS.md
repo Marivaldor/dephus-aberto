@@ -13,13 +13,14 @@
 - [x] Entrega 2.4: F09 Planejamento, F03 Mission Control e F02 Deep Research
 - [x] Entrega 3.1: Telegram, com servidor simulado
 - [x] Entrega 3.2: GitHub, com servidor simulado
-- [ ] Demais entregas da Fase 3: calendários, MCP, Notion, F05 e F06
+- [x] Entrega 3.3: Google Agenda, com servidor simulado
+- [ ] Demais entregas da Fase 3: Notion, MCP, F05 e F06. Outlook, Microsoft Calendar e Teams esperam autorização formal
 
 ## Funcionalidades
 
 | Código | Nome | Fase | Situação |
 | --- | --- | --- | --- |
-| F01 | Daily Briefing | 1 e 3 | básico pronto em desenvolvimento; calendários e projetos reais na Fase 3 |
+| F01 | Daily Briefing | 1 e 3 | pronto em desenvolvimento com Google Agenda e GitHub simulados; falta ligar as contas reais |
 | F02 | Deep Research | 2 | pronto em desenvolvimento, com busca e IA simuladas; falta o teste real |
 | F03 | Mission Control | 2 e 5 | pronto em desenvolvimento para os trabalhos de hoje; multiagentes na Fase 5 |
 | F04 | Auto Skills | 6 | não iniciado |
@@ -65,6 +66,16 @@ Aceite da 3.2, coberto por `test_github.py` e pelo teste de navegador:
 - [x] Desconectar apaga token, cópias, avisos e itens do resumo
 - [ ] Repetir com uma conta e um repositório de teste reais
 
+Aceite da 3.3, coberto por `test_gcalendar.py` e pelo teste de navegador:
+
+- [x] Cada calendário aparece só no contexto escolhido; contexto sem autorização formal não recebe nenhum
+- [x] Remarcação e cancelamento no Google chegam à agenda, também em uma série
+- [x] Nada é criado sem aprovação, nem com autorização permanente
+- [x] Queda ou confirmação perdida não gera compromisso em dobro
+- [x] Chave recusada suspende a leitura, avisa e mantém a fila
+- [x] Desconectar apaga chave, cópias, avisos e itens do resumo
+- [ ] Repetir com uma conta de serviço e um calendário de teste reais, inclusive a remarcação de uma série inteira
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação
@@ -76,6 +87,7 @@ Aceite da 3.2, coberto por `test_github.py` e pelo teste de navegador:
 - [ ] Automações com dados do ERP e dos chamados, quando os conectores existirem (Fase 3)
 - [ ] Avaliar os rascunhos de automação com um modelo real
 - [ ] Enviar o relatório completo de uma automação pelo Telegram ou e-mail. Hoje vai só o aviso
+- [ ] Google Agenda: mudar e cancelar compromissos, sempre com aprovação, e criar direto pela tela da agenda
 - [ ] GitHub: reconhecer revisão pedida a um time e ler resultados de serviços fora do Actions
 - [ ] Adiar um aviso ou item do resumo
 - [ ] Preparar o resumo antes de uma reunião próxima, e não só no horário fixo

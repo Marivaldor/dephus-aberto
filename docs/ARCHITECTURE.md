@@ -11,6 +11,7 @@ flowchart LR
   Q --> P
   Q --> I[Provedores de IA]
   Q --> H[GitHub]
+  Q --> G[Google Agenda]
   Q --> T[Tavily<br/>busca na internet]
   B --> L[reader<br/>arquivos e modelo de busca]
   Q --> L
@@ -27,7 +28,7 @@ flowchart LR
 - O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
 - `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
 - `runner` roda scripts de Skills em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, só as Skills com script falham.
-- Só o `worker` chama provedores de IA, o serviço de busca e o GitHub. Ele não recebe conexões e não alcança as telas.
+- Só o `worker` chama provedores de IA, o serviço de busca, o GitHub e o Google Agenda. Ele não recebe conexões e não alcança as telas.
 - `telegram` busca as mensagens no Telegram e envia as respostas. Não recebe conexões. Se parar, o painel segue normal. Usou cerca de 115 MB nos testes; o limite é 256 MB.
 
 ## Módulos do backend
@@ -43,8 +44,9 @@ flowchart LR
 | `memory` | memórias, sugestões, exportação e importação |
 | `knowledge` | arquivos, trechos e busca |
 | `todo` | tarefas |
-| `agenda` | compromissos escritos pelo dono |
+| `agenda` | compromissos escritos pelo dono e copiados de calendários externos |
 | `github` | conta, repositórios por contexto, cópia local e envios aprovados |
+| `gcalendar` | Google Agenda: conta de serviço, leitura dos calendários e envios aprovados |
 | `planning` | planos, versões, previsão de atraso e blocos de trabalho |
 | `skills` | Skills: formato, versões, testes, ativação e execução |
 | `research` | pesquisas: buscas aprovadas, leitura, relatório e exportação |
@@ -215,6 +217,15 @@ O `worker` faz uma rodada por minuto, e a tela pode antecipá-la. Uma trava impe
 5. **Remoção.** Tirar um repositório apaga a cópia, e `heartbeat` e `briefing` apagam o que derivaram dela.
 
 Os outros módulos leem só a cópia local, por `github.services`.
+
+## Google Agenda
+
+Segue o desenho do GitHub: uma rodada por minuto no `worker`, com trava, sem chamada dentro de transação e com fila para o que foi aprovado. O que muda:
+
+1. **Conta.** O `worker` assina um pedido com a chave da conta de serviço e recebe um acesso de até uma hora, usado só naquela rodada e nunca gravado. Pede leitura; a permissão de escrita só é pedida quando há algo aprovado para criar.
+2. **Leitura.** Uma janela de ontem até dois meses à frente, inteira uma vez por hora e só as mudanças nos intervalos. O Google expande as séries em compromissos separados. A descrição e os convidados nem são pedidos.
+3. **Onde fica.** Os compromissos entram na tabela da `agenda`, ligados ao calendário de origem. Resumo, avisos, automações, planejamento, Skills e chat já liam a agenda e passam a vê-los sem saber de onde vieram. Outro provedor pode usar o mesmo caminho.
+4. **Envios.** O código do compromisso no Google é escolhido pelo Dephus antes do envio. Sem confirmação, ele é procurado por esse código, e uma repetição usa o mesmo.
 
 ## Ainda fora
 

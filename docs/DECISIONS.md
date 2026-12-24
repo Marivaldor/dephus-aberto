@@ -61,6 +61,11 @@
 | 24/12/2026 | Testes lidos pelo Actions, e não pela API de Checks | a documentação informa que o token restrito não alcança Checks. Outros serviços de teste ficam de fora |
 | 24/12/2026 | Repetir um envio só depois de duas buscas pela marca | o GitHub não oferece chave de repetição |
 | 24/12/2026 | Ação externa nunca tem autorização permanente | o que é publicado não volta atrás |
+| 24/12/2026 | Google Agenda antes de Outlook | o Outlook corporativo depende de autorização da empresa. O Google atende ao contexto pessoal |
+| 24/12/2026 | Conta de serviço, e não login com a conta Google | alcança só os calendários compartilhados com ela, sem endereço público de retorno. O login daria acesso a todos. O custo é uma chave que não vence sozinha |
+| 24/12/2026 | Compromissos externos na mesma tabela da agenda | tudo o que já lia a agenda passa a vê-los. Editar continua só na origem |
+| 24/12/2026 | Só criar no Google, sem mudar nem cancelar | é o que tem repetição segura e menor dano. O resto pode vir depois do uso real |
+| 24/12/2026 | Conflito entre contextos só no resumo do dia | o monitoramento lê um contexto de cada vez, também no banco |
 
 ## Diferenças em relação ao plano original
 

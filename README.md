@@ -2,7 +2,7 @@
 
 Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 
-**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos), 2.2 (automações), 2.3 (ferramentas no chat e Skills), 2.4 (planejamento, pesquisas e central de operação), 3.1 (Telegram) e 3.2 (GitHub) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. As ferramentas do chat nascem desligadas em cada contexto, e nenhuma age sem aprovação.
+**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos), 2.2 (automações), 2.3 (ferramentas no chat e Skills), 2.4 (planejamento, pesquisas e central de operação), 3.1 (Telegram), 3.2 (GitHub) e 3.3 (Google Agenda) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. As ferramentas do chat nascem desligadas em cada contexto, e nenhuma age sem aprovação.
 
 | Funciona hoje | Como foi verificado |
 | --- | --- |
@@ -26,6 +26,7 @@ Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 | Central de operação, com filtros, pausa, retomada, cancelamento e nova tentativa | testes do backend e do navegador, com duas janelas abertas |
 | Telegram: avisos, resumo, decisões, conversa e parada geral | testes do backend e do navegador com um Telegram fictício, e com um servidor local que imita a Bot API; queda forçada do serviço. Sem bot real |
 | GitHub: issues, revisões e testes por contexto, avisos, resumo e propostas de issue ou comentário | testes do backend e do navegador com um GitHub fictício, e com um servidor local que imita a API; queda forçada do `worker` e do banco durante envios. Sem conta real |
+| Google Agenda: calendários por contexto na agenda, no resumo e nos avisos, e propostas de compromisso | testes do backend e do navegador com um Google fictício, e com um servidor local que imita a API; queda forçada do `worker` e do banco durante envios. Sem conta real |
 | Tarefas por contexto, com aviso de atraso e de falta de atualização | testes do backend e do navegador |
 | Monitoramento de disco, memória, gasto de IA, tarefas e retenção de conversas | testes do backend e medição real na instalação completa |
 | Avisos com silêncio, agrupamento, limite diário e seu retorno | testes do backend e do navegador |
@@ -82,6 +83,7 @@ O teste de navegador (`pnpm e2e`) percorre uma instalação de pé e recém-cria
 | [DEPLOY](docs/DEPLOY.md) | plano para a VPS, riscos e rollback |
 | [TELEGRAM](docs/TELEGRAM.md) | conectar o bot, permissões, comandos e falhas |
 | [GITHUB](docs/GITHUB.md) | conectar com token restrito, o que é lido, escrita e falhas |
+| [GOOGLE-AGENDA](docs/GOOGLE-AGENDA.md) | conectar com conta de serviço, o que é lido, escrita e falhas |
 | [WINDOWS](docs/WINDOWS.md) | passo a passo para rodar no Windows com Docker |
 | [SKILLS](docs/SKILLS.md) | como escrever, testar e importar uma Skill |
 | [BACKUP](docs/BACKUP.md) | backup, restauração e guarda das chaves |

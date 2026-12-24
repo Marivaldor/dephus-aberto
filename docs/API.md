@@ -31,7 +31,7 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `PATCH, DELETE /api/v1/tasks/{id}` | edita, conclui (`{"done": true}`) ou exclui | segundo fator |
 | `GET /api/v1/events` | compromissos dos próximos 60 dias, de todos os contextos | segundo fator |
 | `POST /api/v1/contexts/{slug}/events` | cria compromisso | segundo fator |
-| `PATCH, DELETE /api/v1/events/{id}` | edita ou exclui | segundo fator |
+| `PATCH, DELETE /api/v1/events/{id}` | edita ou exclui. Recusa o que veio de calendário externo | segundo fator |
 | `GET, POST /api/v1/briefing` | resumo de hoje e configuração; `POST` gera ou atualiza | segundo fator |
 | `PATCH /api/v1/briefing/settings` | liga o automático e define horários | segundo fator |
 | `GET /api/v1/automations` | automações, últimas 30 execuções e opções do editor | segundo fator |
@@ -93,6 +93,14 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/github/repositories` | acompanha um repositório: `id` e `context` | confirmação nos últimos 5 minutos |
 | `GET, DELETE /api/v1/github/repositories/{id}` | lista o que está em aberto; remove do Dephus | segundo fator |
 | `PATCH /api/v1/github/repositories/{id}` | liga ou desliga a escrita, com `can_write` | confirmação nos últimos 5 minutos |
+| `GET /api/v1/google-calendar` | situação, calendários e últimos envios. Nunca traz a chave | segundo fator |
+| `PUT /api/v1/google-calendar` | grava a chave: `key`, com o texto do arquivo JSON | confirmação nos últimos 5 minutos |
+| `DELETE /api/v1/google-calendar` | desconecta e apaga chave, cópias e fila | segundo fator |
+| `POST /api/v1/google-calendar/refresh` | antecipa a leitura | segundo fator |
+| `POST /api/v1/google-calendar/retry` | tenta de novo uma conexão suspensa | confirmação nos últimos 5 minutos |
+| `POST /api/v1/google-calendar/calendars` | acompanha um calendário: `external_id` e `context` | confirmação nos últimos 5 minutos |
+| `PATCH /api/v1/google-calendar/calendars/{id}` | liga ou desliga a escrita, com `can_write` | confirmação nos últimos 5 minutos |
+| `DELETE /api/v1/google-calendar/calendars/{id}` | remove o calendário e a cópia | segundo fator |
 | `GET /api/v1/telegram` | situação, permissões por contexto e últimos envios. Nunca traz o token | segundo fator |
 | `PUT, PATCH /api/v1/telegram` | grava o token ou, com `can_approve`, liga a aprovação pelo celular | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/telegram` | desconecta e apaga token, vínculo e permissões | segundo fator |

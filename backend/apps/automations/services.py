@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from apps.agenda.models import Event
+from apps.agenda.models import visible
 from apps.audit.services import record
 from apps.automations import actions, schedule
 from apps.automations.definition import Definition, Invalid, Schedule, Situation, Upcoming, of
@@ -76,7 +76,9 @@ def _situations(automation: Automation, trigger: Situation) -> list[Occurrence]:
 
 
 def _next_events(context_id, now: datetime):
-    return Event.objects.filter(context_id=context_id, confirmed=True, starts_at__gt=now)
+    # Um dia inteiro começa à meia-noite: "30 minutos antes" não serviria de lembrete.
+    found = visible().filter(context_id=context_id, confirmed=True, all_day=False)
+    return found.filter(starts_at__gt=now)
 
 
 def _events(automation: Automation, trigger: Upcoming, now: datetime) -> list[Occurrence]:

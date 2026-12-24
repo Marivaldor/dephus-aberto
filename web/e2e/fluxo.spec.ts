@@ -720,6 +720,73 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(page.getByLabel("Token do GitHub")).toBeVisible();
   await expect(app).toHaveCount(0);
 
+  // Google Agenda: chave, calendário de um contexto, leitura, proposta aprovada e desconexão.
+  const google = (command: string) =>
+    execSync(`${MANAGE} google_agenda_simulado ${command}`).toString();
+  google("limpar");
+  await page.getByRole("link", { name: "Agenda", exact: true }).click();
+  await page.getByRole("link", { name: "calendários externos" }).click();
+  const upload = (text: string) =>
+    page.getByLabel("Arquivo da chave").setInputFiles({
+      name: "chave.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(text),
+    });
+  await upload("{}");
+  await page.getByRole("button", { name: "Conectar", exact: true }).click();
+  await confirmCode(page);
+  await expect(page.getByText(/não é o arquivo JSON da chave/)).toBeVisible();
+  await narrow(page, "51-calendarios-conectar-celular");
+  await upload(google("chave"));
+  await page.getByRole("button", { name: "Conectar", exact: true }).click();
+  await expect(page.getByText(/^Conectado/)).toBeVisible({ timeout: 20_000 });
+  for (const [id, context] of [
+    ["dono@exemplo.com", "Pessoal"],
+    ["equipe-ficticia@group.calendar.google.com", "Desenvolvimento"],
+  ]) {
+    await page.getByLabel("ID da agenda").fill(id);
+    await page.getByLabel("Contexto", { exact: true }).selectOption({ label: context });
+    await page.getByRole("button", { name: "Acompanhar" }).click();
+    await expect(page.getByLabel("ID da agenda")).toHaveValue("");
+  }
+  const main = page.getByRole("listitem", { name: "Agenda do dono" });
+  await expect(main).toContainText("Pessoal, 2 compromissos", { timeout: 20_000 });
+  const team = page.getByRole("listitem", { name: "Equipe" });
+  await expect(team).toContainText("Desenvolvimento, 3 compromissos", { timeout: 20_000 });
+  await expect(team.getByRole("checkbox")).toBeDisabled();
+  await main.getByRole("checkbox").click();
+  await expect(main.getByRole("checkbox")).toBeChecked();
+
+  await page.getByRole("link", { name: "Chat" }).click();
+  const start = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  await page
+    .getByLabel("Mensagem")
+    .fill(`use propor_compromisso_google {"titulo":"Revisão do carro","inicio":"${start}T10:00"}`);
+  await page.getByLabel("Mensagem").press("Enter");
+  const booking = page.getByRole("region", { name: /Criar o compromisso Revisão do carro/ });
+  await expect(booking).toContainText("sem convidados", { timeout: 30_000 });
+  await expect(booking).toContainText("Sai do Dephus");
+  await booking.getByRole("button", { name: "Aprovar" }).click();
+  await expect(booking).toContainText("Na fila de envio", { timeout: 10_000 });
+  await page.getByRole("link", { name: "Agenda", exact: true }).click();
+  await page.getByRole("link", { name: "calendários externos" }).click();
+  await expect(page.getByText(/^Criado no Google, /)).toBeVisible({ timeout: 80_000 });
+  expect(google("ver").split("Revisão do carro").length).toBe(2);
+  await expect(main).toContainText("3 compromissos", { timeout: 80_000 });
+  await shot(page, "52-calendarios");
+  await narrow(page, "53-calendarios-celular");
+  await page.getByRole("link", { name: "agenda", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Abrir Revisão do carro no Google" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Editar Revisão do carro" })).toHaveCount(0);
+  await expect(page.getByText("Dia inteiro")).toBeVisible();
+  await shot(page, "54-agenda");
+  await narrow(page, "55-agenda-celular");
+  await page.getByRole("link", { name: "calendários externos" }).click();
+  await page.getByRole("button", { name: "Desconectar" }).click();
+  await page.getByRole("button", { name: /Confirmar: apagar/ }).click();
+  await expect(page.getByLabel("Arquivo da chave")).toBeVisible();
+  await expect(main).toHaveCount(0);
+
   // Telegram: token, conta vinculada pelo celular, permissões, conversa e parada geral.
   const send = (command: string) => execSync(`${MANAGE} telegram_simulado ${command}`).toString();
   await page.getByRole("link", { name: "Telegram" }).click();

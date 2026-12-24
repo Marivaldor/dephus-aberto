@@ -162,7 +162,7 @@ def _scheduled(plan: Plan) -> dict[str, float]:
 def _busy(plan: Plan, now: datetime) -> list[tuple[datetime, datetime]]:
     """Horários ocupados em todos os contextos do dono. Nenhum título sai daqui."""
     activate_scope(plan.owner_id)
-    found = between(now, now + timedelta(days=60)).order_by("starts_at")
+    found = between(now, now + timedelta(days=60)).filter(busy=True).order_by("starts_at")
     busy = list(found.values_list("starts_at", "ends_at"))
     activate_scope(plan.owner_id, plan.context_id)
     return busy

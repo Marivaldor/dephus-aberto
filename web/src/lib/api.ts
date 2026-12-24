@@ -323,9 +323,52 @@ export type Task = {
   done_at: string | null;
 };
 
+export type GoogleCalendar = {
+  id: string;
+  name: string;
+  external_id: string;
+  context_name: string;
+  blocked: boolean;
+  can_write: boolean;
+  writable: boolean;
+  synced_at: string | null;
+  stale: boolean;
+  error: string;
+  gaps: string[];
+  events: number;
+};
+
+export type GoogleAgenda = {
+  state: "" | "conferindo" | "conectado" | "suspenso" | "revogado";
+  state_label: string;
+  degraded: boolean;
+  simulated: boolean;
+  error: string;
+  email: string;
+  connected_at: string | null;
+  contexts: { slug: string; name: string; blocked: boolean }[];
+  calendars: GoogleCalendar[];
+  submissions: {
+    id: string;
+    context: string;
+    calendar_name: string;
+    title: string;
+    starts_at: string;
+    status: string;
+    status_label: string;
+    error: string;
+    url: string;
+    created_at: string;
+  }[];
+};
+
 export type CalendarEvent = {
   id: string;
   context: string;
+  calendar: string;
+  all_day: boolean;
+  busy: boolean;
+  url: string;
   title: string;
   starts_at: string;
   ends_at: string;

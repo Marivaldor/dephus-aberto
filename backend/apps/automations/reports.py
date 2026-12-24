@@ -70,7 +70,8 @@ def week_plan():
         _section(
             "Compromissos até domingo",
             (
-                f"{timezone.localtime(e.starts_at):%d/%m às %H:%M}: {e.title}"
+                f"{timezone.localtime(e.starts_at):{'%d/%m' if e.all_day else '%d/%m às %H:%M'}}: "
+                f"{e.title}"
                 for e in between(today, end)
             ),
         ),

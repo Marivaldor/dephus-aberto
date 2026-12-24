@@ -9,8 +9,13 @@ from pathlib import Path
 from django.conf import settings
 from django.utils import timezone
 
+from apps.agenda.models import between, calendars
+from apps.agenda.services import conflicts
 from apps.ai import catalog, costs
 from apps.chat.retention import CLEAN, past_retention
+from apps.gcalendar import services as gcalendar
+from apps.gcalendar.models import Connection as GoogleConnection
+from apps.gcalendar.models import State as GoogleState
 from apps.github import services as github
 from apps.github.models import Connection, Kind, Repository
 from apps.github.models import State as GithubState
@@ -217,6 +222,46 @@ def old_conversations(context, threshold, previous):
         )
 
 
+def calendar_connection(context, threshold, previous):
+    connection = GoogleConnection.objects.filter(owner_id=context.owner_id).first()
+    if connection is None or not connection.key:
+        return
+    blocked = connection.state == GoogleState.BLOCKED
+    if not blocked and not gcalendar.is_degraded(connection):
+        return
+    bad = sum(bool(c.error) or c.is_stale for c in calendars())
+    late = f"Sem leitura recente: {_count(bad, 'calendário', 'calendários')}." if bad else ""
+    yield Observation(
+        subject="conexao",
+        title="Google Agenda suspenso" if blocked else "Google Agenda com falha na leitura",
+        detail=f"{connection.error} {late}".strip(),
+        level=2 if blocked else 1,
+        urgency=4 if blocked else 3,
+        impact=4 if blocked else 3,
+        link="/agenda/calendarios",
+    )
+
+
+def schedule_conflicts(context, threshold, previous):
+    """Só dentro do contexto. O que envolve dois deles aparece no resumo do dia, sem os nomes."""
+    now = timezone.now()
+    rows = between(now, now + timedelta(hours=threshold)).filter(context=context)[:MAX_ITEMS]
+    if found := list(conflicts(rows)):
+        lines = [
+            f"{timezone.localtime(start):%d/%m às %H:%M}: {first} e {second}"
+            for first, second, start, _ in found
+        ]
+        yield Observation(
+            subject="conflitos",
+            title=_count(len(found), "conflito de agenda", "conflitos de agenda"),
+            detail="; ".join(_preview(lines)),
+            items=sorted(f"{first.pk}:{second.pk}" for first, second, *_ in found),
+            urgency=4,
+            impact=3,
+            link="/agenda",
+        )
+
+
 def github_connection(context, threshold, previous):
     connection = Connection.objects.filter(owner_id=context.owner_id).first()
     if connection is None or not connection.token:
@@ -366,6 +411,22 @@ COLLECTORS = {
             "Retenção de conversas",
             "Propõe excluir conversas além do prazo definido em cada contexto.",
             old_conversations,
+        ),
+        Collector(
+            "agenda-conflitos",
+            "Conflitos de agenda",
+            "Avisa quando dois compromissos próximos de um contexto ocupam o mesmo horário.",
+            schedule_conflicts,
+            threshold=24,
+            unit="horas",
+            maximum=168,
+        ),
+        Collector(
+            "agenda-conexao",
+            "Conexão com o Google Agenda",
+            "Avisa quando a chave deixa de valer ou a leitura dos calendários falha.",
+            calendar_connection,
+            system=True,
         ),
         Collector(
             "github-conexao",

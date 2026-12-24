@@ -133,12 +133,20 @@ def _run(collector, context, threshold, adjustment) -> None:
         _resolve(signal)
 
 
-def forget_repository(sender, instance, **kwargs) -> None:
-    """O repositório saiu do Dephus: os avisos com os títulos dele saem também. A próxima rodada
-    recria o que ainda valer para os outros repositórios do contexto."""
-    signals = Signal.objects.filter(context=instance.context_id, collector__startswith="github-")
+def _forget(context_id, prefix: str) -> None:
+    """Uma origem externa saiu do Dephus: os avisos com os títulos dela saem também. A próxima
+    rodada recria o que ainda valer para as outras do contexto."""
+    signals = Signal.objects.filter(context=context_id, collector__startswith=prefix)
     notifications.erase([signal.pk for signal in signals])
     signals.delete()
+
+
+def forget_repository(sender, instance, **kwargs) -> None:
+    _forget(instance.context_id, "github-")
+
+
+def forget_calendar(sender, instance, **kwargs) -> None:
+    _forget(instance.context_id, "agenda-")
 
 
 def rules() -> dict[str, CollectorRule]:

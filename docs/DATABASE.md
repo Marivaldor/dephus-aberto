@@ -48,7 +48,7 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`todo_task`**: tarefas por contexto, com responsável, prazo e conclusão.
 
-**`agenda_event`**: compromissos por contexto, com início, fim, local e confirmação. Instantes em UTC.
+**`agenda_event`**: compromissos por contexto, com início, fim, local e confirmação. Instantes em UTC. Os copiados de fora têm calendário, código de origem e endereço, sem descrição nem convidados. **`agenda_calendar`**: calendário externo e seu contexto, permissão de escrita e situação da leitura; o banco impede o mesmo em dois contextos, e apagar o calendário apaga os compromissos dele.
 
 **`briefing_briefing`**: um registro por dono e dia, com horários livres, situação das fontes e a marca de envio automático. Não guarda texto de nenhum contexto. **`briefing_briefingitem`**: itens do resumo, isolados por contexto. Só o resumo de hoje é mantido: ao gerar o do dia seguinte, o anterior é apagado. **`briefing_briefingsettings`**: horários, por dono.
 
@@ -59,6 +59,8 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 **`notifications_notification`**: avisos, com motivo de retenção, entrega, grupo, leitura e retorno do dono. **`notifications_notificationsettings`**: silêncio e limite diário.
 
 **`github_connection`**: uma por dono, com token cifrado, conta e lista de repositórios. **`github_repository`**: repositório escolhido e seu contexto, permissão de escrita e situação da leitura; o banco impede o mesmo em dois contextos. **`github_item`** e **`github_check`**: cópia das issues, pull requests e testes, só com títulos. **`github_submission`**: cada envio aprovado e sua situação. O texto é apagado quando o envio termina, e o registro fica por 30 dias.
+
+**`gcalendar_connection`**: uma por dono, com a chave da conta de serviço cifrada. **`gcalendar_submission`**: cada compromisso aprovado para o Google e sua situação. Fica por 30 dias.
 
 **`telegram_connection`**: uma por dono, com token cifrado, conta vinculada, código em hash, posição de leitura e falhas. **`telegram_permission`**: o que cada contexto envia. **`telegram_delivery`**: cada envio e sua situação, sem o texto. Fica por 30 dias. O banco impede dois envios do mesmo aviso ou da mesma resposta.
 

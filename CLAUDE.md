@@ -11,7 +11,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Conferir a documentação oficial antes de usar um endpoint ou permissão de API.
 
 ## Backend
-- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations e telegram → briefing → heartbeat → chat e erp → skills e research → planning → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
+- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations e telegram → briefing → heartbeat → chat e erp → skills e research → planning → gcalendar → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
 - Toda tabela com dados de um contexto herda `ContextScopedModel`, e a migração inclui `enable_context_rls("<tabela>")`.
 - Endpoints herdam `ScopedAPIView`, que exige segundo fator e ativa o isolamento.
 - Código fora de requisição (comandos, tarefas) usa `data_scope(user_id, context_id)`.
@@ -33,6 +33,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Trabalho novo em segundo plano ganha um leitor em `operations/readers.py`, que só lê. Comando novo entra em `COMMANDS` e chama o serviço do módulo de origem.
 - ERP novo implementa `apps/erp/contract.py` e entra em `CONNECTORS` no teste de contrato. Usar só dados fictícios em testes.
 - GitHub: outro módulo lê só a cópia local, por `apps.github.services`. Endereço novo da API é conferido em github/rest-api-description. Escrita só pela fila de `outbox.py`, que procura a marca do envio antes de repetir. Teste com `apps/github/simulated.py`, nunca com conta real.
+- Google Agenda: outro módulo lê os compromissos só por `apps.agenda.models.between` ou `visible`, que escondem o contexto sem autorização. Endereço novo da API é conferido na descrição oficial (`calendar/v3/rest`). Escrita só pela fila de `apps/gcalendar/outbox.py`, sempre com o mesmo código de compromisso. Teste com `apps/gcalendar/simulated.py`, nunca com conta real.
 - Telegram: nada sai de contexto bloqueado, e toda permissão é consultada em `telegram.services.Rules` no momento do envio. Mensagem nova não leva conteúdo. Chamada ao Telegram nunca dentro de transação. Teste com `apps/telegram/simulated.py`, nunca com conta real.
 - Não ativar o Django admin: ele contorna o segundo fator e o isolamento.
 

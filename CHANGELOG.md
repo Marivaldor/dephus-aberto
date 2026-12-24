@@ -4,6 +4,17 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.13.0 (24/12/2026)
+
+Entrega 3.3: Google Agenda.
+
+- Tela Calendários externos: conectar com uma conta de serviço, escolher os calendários e o contexto de cada um e acompanhar os envios.
+- Os compromissos do Google aparecem na agenda, no resumo do dia, nas automações, no planejamento, nas Skills e no chat. Mudanças e cancelamentos chegam em até cinco minutos.
+- Dia inteiro e "não ocupa o horário" são respeitados nos conflitos e nos horários livres. O mesmo convite em dois calendários não conta como conflito.
+- Avisos novos: conflitos nas próximas horas em um contexto e problema na conexão.
+- O chat propõe compromissos no Google, sem convidados. Todo envio pede aprovação no painel, e confirmação perdida não gera compromisso em dobro.
+- Google Agenda fictício para testes.
+
 ## 0.12.0 (24/12/2026)
 
 Entrega 3.2: GitHub.

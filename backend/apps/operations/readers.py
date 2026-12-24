@@ -11,6 +11,8 @@ from apps.chat.models import ACTIVE as CHAT_ACTIVE
 from apps.chat.models import Message, Role
 from apps.chat.models import Status as ChatStatus
 from apps.chat.services import fail_if_lost
+from apps.gcalendar.models import Status as CalendarStatus
+from apps.gcalendar.models import Submission as CalendarSubmission
 from apps.github.models import Status as SubmissionStatus
 from apps.github.models import Submission
 from apps.knowledge.models import Document
@@ -269,6 +271,32 @@ SUBMISSION_STATES = {
 }
 
 
+CALENDAR_STATES = {
+    CalendarStatus.SENT: DONE,
+    CalendarStatus.UNCERTAIN: FAILED,
+    CalendarStatus.FAILED: FAILED,
+    CalendarStatus.CANCELLED: CANCELLED,
+}
+
+
+def _calendar_submission(row: CalendarSubmission) -> Work:
+    return Work(
+        "google-agenda",
+        row.pk,
+        f"Compromisso em {row.calendar_name}: {row.title}",
+        row.context,
+        "google-agenda",
+        CALENDAR_STATES.get(row.status, ACTIVE),
+        row.get_status_display(),
+        row.created_at,
+        row.finished_at,
+        step=f"Tentativa {row.attempts}" if row.attempts > 1 else "",
+        result=row.error,
+        can=["cancelar"] if row.status == CalendarStatus.QUEUED and not row.doubtful else [],
+        href="/agenda/calendarios",
+    )
+
+
 def _submission(row: Submission) -> Work:
     return Work(
         "github",
@@ -340,6 +368,13 @@ READERS = {
         "telegram",
         lambda: Delivery.objects.select_related("context"),
         _delivery,
+        "created_at",
+    ),
+    "google-agenda": Reader(
+        "Envios ao Google Agenda",
+        "google-agenda",
+        lambda: CalendarSubmission.objects.select_related("context"),
+        _calendar_submission,
         "created_at",
     ),
     "github": Reader(

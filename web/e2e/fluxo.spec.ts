@@ -625,16 +625,16 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
     timeout: 20_000,
   });
   await page.getByRole("link", { name: "Operação" }).click();
-  const work = page.getByRole("listitem", { name: "Qual é o peso do Produto Alfa?" });
-  await expect(work).toContainText("Aguardando você conferir as buscas");
+  const research = page.getByRole("listitem", { name: "Qual é o peso do Produto Alfa?" });
+  await expect(research).toContainText("Aguardando você conferir as buscas");
   await expect(page.getByText("Processo de trabalho em funcionamento.")).toBeVisible();
   const other = await page.context().newPage();
   await other.goto("/operacao?kind=pesquisa");
   await expect(other.getByRole("listitem", { name: /peso do Produto Alfa/ })).toBeVisible();
   await expect(other.getByRole("listitem", { name: /Respostas do chat/ })).toHaveCount(0);
-  await work.getByRole("button", { name: /^Cancelar/ }).click();
-  await work.getByRole("button", { name: /^Cancelar/ }).click();
-  await expect(work).toContainText("Cancelada por você.");
+  await research.getByRole("button", { name: /^Cancelar/ }).click();
+  await research.getByRole("button", { name: /^Cancelar/ }).click();
+  await expect(research).toContainText("Cancelada por você.");
   await expect(other.getByRole("listitem", { name: /peso do Produto Alfa/ })).toContainText(
     "Cancelada por você.",
     { timeout: 15_000 },
@@ -648,7 +648,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await narrow(page, "44-operacao-celular");
   await page.getByLabel("Plano").selectOption({ label: "Controle de estoque" });
   await expect(page.getByRole("listitem", { name: /dura a bateria/ })).toBeVisible();
-  await expect(work).toHaveCount(0);
+  await expect(research).toHaveCount(0);
 
   // Parada geral: um clique para parar, segundo fator para retomar.
   await page.getByRole("button", { name: "Parar tudo" }).click();

@@ -35,6 +35,15 @@ def ask(conversation: Conversation, text: str) -> tuple[Message, Message]:
     return question, reply
 
 
+def start(context, text: str) -> tuple[Conversation, Message]:
+    """Abre uma conversa com a primeira pergunta. Devolve também a resposta que virá."""
+    title = " ".join(text.split())[:80]
+    conversation = Conversation.objects.create(
+        owner_id=context.owner_id, context=context, title=title
+    )
+    return conversation, ask(conversation, text)[1]
+
+
 def fail_if_lost(message: Message) -> Message:
     """Encerra uma resposta cujo processo morreu, para que a conversa não fique travada."""
     if (

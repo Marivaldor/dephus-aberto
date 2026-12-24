@@ -20,6 +20,8 @@ from apps.research.models import RESUMABLE, Research
 from apps.research.models import Status as ResearchStatus
 from apps.skills.models import SkillVersion
 from apps.skills.models import Status as SkillStatus
+from apps.telegram.models import Delivery
+from apps.telegram.models import Status as DeliveryStatus
 
 LIMIT = 60  # por tipo de trabalho
 
@@ -231,6 +233,32 @@ def _file(row: Document) -> Work:
     )
 
 
+DELIVERY_STATES = {
+    DeliveryStatus.SENT: DONE,
+    DeliveryStatus.UNCERTAIN: FAILED,
+    DeliveryStatus.FAILED: FAILED,
+    DeliveryStatus.CANCELLED: CANCELLED,
+}
+
+
+def _delivery(row: Delivery) -> Work:
+    return Work(
+        "telegram",
+        row.pk,
+        f"{row.get_purpose_display()} pelo Telegram",
+        row.context,
+        "telegram",
+        DELIVERY_STATES.get(row.status, ACTIVE),
+        row.get_status_display(),
+        row.created_at,
+        row.finished_at,
+        step=f"Tentativa {row.attempts}" if row.attempts > 1 else "",
+        result=row.error,
+        can=["cancelar"] if row.status == DeliveryStatus.QUEUED else [],
+        href="/telegram",
+    )
+
+
 READERS = {
     "pesquisa": Reader(
         "Pesquisas",
@@ -277,6 +305,13 @@ READERS = {
         "arquivos",
         lambda: Document.objects.select_related("context"),
         _file,
+        "created_at",
+    ),
+    "telegram": Reader(
+        "Envios ao Telegram",
+        "telegram",
+        lambda: Delivery.objects.select_related("context"),
+        _delivery,
         "created_at",
     ),
 }

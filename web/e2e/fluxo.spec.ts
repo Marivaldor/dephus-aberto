@@ -9,6 +9,8 @@ const EMAIL = process.env.E2E_EMAIL ?? "";
 const PASSWORD = process.env.E2E_PASSWORD ?? "";
 // Comando que derruba o servidor de API no meio de uma resposta.
 const INTERRUPT = process.env.E2E_INTERRUPT;
+// O celular do dono no Telegram fictício.
+const PHONE = process.env.E2E_PHONE ?? "";
 const SHOTS = process.env.E2E_SHOTS;
 
 let secret = "";
@@ -668,6 +670,43 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Aprovar" }).click();
   await expect(page.getByText(/1 tarefa reagendada para/)).toBeVisible({ timeout: 10_000 });
   await shot(page, "20-historico");
+
+  // Telegram: token, conta vinculada pelo celular, permissões, conversa e parada geral.
+  const send = (command: string) => execSync(`${PHONE} ${command}`).toString();
+  await page.getByRole("link", { name: "Telegram" }).click();
+  await page.getByLabel("Token do bot").fill("123456:token-ficticio-para-testes");
+  await page.getByRole("button", { name: "Conectar", exact: true }).click();
+  await confirmCode(page);
+  await expect(page.getByText("Configurado, sem conta vinculada")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Gerar código" }).click();
+  const line = await page.getByLabel("Linha de vínculo").innerText();
+  send('enviar "/start codigo-errado" --conta 2000');
+  await narrow(page, "45-telegram-vinculo-celular");
+  send(`enviar "${line}"`);
+  await expect(page.getByText(/Conta de teste, vinculada em/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/1 de contas desconhecidas/)).toBeVisible();
+  await expect(page.getByLabel("Linha de vínculo")).toBeHidden();
+  const mine = page.getByRole("listitem", { name: "Pessoal" });
+  for (const name of [/Mostrar o texto/, /Conversar/]) {
+    await mine.getByRole("checkbox", { name }).click();
+    await expect(mine.getByRole("checkbox", { name })).toBeChecked();
+  }
+  await page.getByRole("checkbox", { name: /Aprovar ações/ }).click();
+  await expect(page.getByRole("checkbox", { name: /Aprovar ações/ })).toBeChecked();
+  send('enviar "Quais são meus prazos?"');
+  await expect.poll(() => send("mensagens"), { timeout: 40_000 }).toContain("Você escreveu: Quais");
+  await page.reload();
+  await expect(page.getByText("Resposta do chat, Pessoal").first()).toBeVisible();
+  await shot(page, "46-telegram");
+  await narrow(page, "47-telegram-celular");
+  send('enviar "/parar"');
+  await expect(page.getByText("Parada geral ativa")).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("button", { name: "Retomar" }).click();
+  await confirmCode(page);
+  await expect(page.getByText("Parada geral ativa")).toBeHidden();
+  await page.getByRole("button", { name: "Desconectar" }).click();
+  await page.getByRole("button", { name: /Confirmar: apagar/ }).click();
+  await expect(page.getByLabel("Token do bot")).toBeVisible();
 
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page.getByLabel("E-mail")).toBeVisible();

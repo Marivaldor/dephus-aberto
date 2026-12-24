@@ -50,6 +50,11 @@
 | 24/12/2026 | Atualização da Operação e das pesquisas por consulta periódica | basta para um usuário. Rever com multiagentes na Fase 5 |
 | 24/12/2026 | PDF pela impressão do navegador | dispensa um gerador de PDF no servidor |
 | 24/12/2026 | Skill sem dependências externas | instalar pacotes traria código de terceiros e internet para o executor |
+| 24/12/2026 | Telegram por leitura contínua, e não por webhook | o webhook exigiria uma porta aberta na internet, e o acesso é só por VPN |
+| 24/12/2026 | Leitura do Telegram em serviço próprio | no `worker`, a espera ocuparia uma das duas vagas da fila. Custa cerca de 115 MB |
+| 24/12/2026 | Mensagem nova sem conteúdo, com texto só por edição | o texto não aparece na tela bloqueada. O custo é um toque a mais |
+| 24/12/2026 | Bot com webhook ou leitor ativo é recusado, sem desligar o outro | pode atender outro sistema, que precisa continuar funcionando |
+| 24/12/2026 | Aprovar pelo Telegram nasce desligado | o celular desbloqueado não tem segundo fator |
 
 ## Diferenças em relação ao plano original
 
@@ -57,7 +62,6 @@
 | --- | --- | --- |
 | Channels e WebSockets | Server-Sent Events | o chat só precisa do servidor para a tela. Rever na voz (F07) |
 | Agendador em processo separado | dentro do `worker`, que tem uma só instância | poupa cerca de 200 MB. Separar quando houver um segundo `worker` |
-| Telegram na Fase 3 | seguimos a Fase 3 | avisos ficam no painel até lá |
 | Busca por significado nas memórias | só busca textual | a base ficou pronta na 2.1. Ligar quando houver volume que justifique |
 | MCP dentro das Skills | Skills só leem tarefas e agenda do contexto | conectores são da Fase 3 |
 | shadcn/ui | componentes próprios em Tailwind | poucas peças. Rever quando a tela pedir componentes complexos |

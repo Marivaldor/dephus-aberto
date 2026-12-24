@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.erp",
     "apps.heartbeat",
     "apps.briefing",
+    "apps.telegram",
     "apps.automations",
     "apps.operations",
     "apps.accounts",
@@ -163,6 +164,9 @@ EMBEDDING_MIN_SIMILARITY = 0.15  # medido em reader/tests/test_model.py
 
 # Provedor fictício, sem rede e sem custo real, para desenvolvimento e testes.
 AI_SIMULATED = env_bool("DEPHUS_SIMULATED_AI")
+
+# Com DEPHUS_SIMULATED_AI, este endereço nunca é chamado: um Telegram fictício ocupa o lugar.
+TELEGRAM_URL = "https://api.telegram.org"
 
 # Login com ChatGPT. Só ligue com o código aberto ou com liberação da OpenAI (docs/PROVIDERS.md).
 CHATGPT_PLAN = env_bool("DEPHUS_CHATGPT_PLAN")

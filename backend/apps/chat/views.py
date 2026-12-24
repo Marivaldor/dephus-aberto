@@ -122,11 +122,7 @@ class ConversationListView(ChatView):
         return Response(ConversationSerializer(recent, many=True).data)
 
     def post(self, request, slug):
-        text = _question(request)
-        conversation = Conversation.objects.create(
-            owner=request.user, context=self.context, title=" ".join(text.split())[:80]
-        )
-        services.ask(conversation, text)
+        conversation, _ = services.start(self.context, _question(request))
         return Response(ConversationSerializer(conversation).data, status=201)
 
 

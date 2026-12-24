@@ -19,6 +19,8 @@ from apps.research import services as research
 from apps.research.models import Event, Research
 from apps.skills import services as skills
 from apps.skills.models import SkillVersion
+from apps.telegram.models import Delivery
+from apps.telegram.services import cancel as cancel_delivery
 
 PULSE = "operacao:sinal"
 OPEN = (ACTIVE, STOPPING, WAITING, PAUSED)
@@ -169,6 +171,11 @@ def _test(row: SkillVersion, http) -> None:
         raise Refused("Só uma versão reprovada pode ser testada de novo.")
 
 
+def _delivery(row: Delivery, http) -> None:
+    if not cancel_delivery(row):
+        raise Refused("Este envio já saiu ou já terminou.")
+
+
 COMMANDS = {
     ("pesquisa", "pausar"): _research(research.pause),
     ("pesquisa", "retomar"): _research(lambda row, http: research.resume(row, None, None, http)),
@@ -178,4 +185,5 @@ COMMANDS = {
     ("automacao", "cancelar"): _run,
     ("acao", "cancelar"): _action,
     ("teste-de-skill", "tentar"): _test,
+    ("telegram", "cancelar"): _delivery,
 }

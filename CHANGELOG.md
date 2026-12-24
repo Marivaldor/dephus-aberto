@@ -4,6 +4,18 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.11.0 (24/12/2026)
+
+Entrega 3.1: Telegram.
+
+- Tela Telegram: conectar um bot próprio, vincular uma única conta com código de uso único, escolher o que cada contexto envia e ver os últimos envios.
+- Avisos chegam sem conteúdo. O texto aparece ao tocar em Ver, e só nos contextos liberados. Silêncio, limite e agrupamento são os do painel.
+- Recusar ações pelo celular. Aprovar é opcional, nasce desligado e não vale para o que não pode ser desfeito.
+- Conversa por mensagem no contexto escolhido, com a mesma conversa visível no painel.
+- `/parar` aciona a parada geral. Retomar continua no painel, com segundo fator.
+- Contas desconhecidas, grupos e robôs não recebem resposta. Contexto sem autorização formal não envia nem aviso.
+- Serviço `telegram`, que busca as mensagens sem abrir porta. Telegram fictício para testes.
+
 ## 0.10.0 (24/12/2026)
 
 Entrega 2.4: planejamento, pesquisas e central de operação.

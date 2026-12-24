@@ -13,6 +13,7 @@
 - **Arquivos:** abertos em um serviço sem internet, sem banco e sem segredos, em processo descartável com limites. O nome e o texto nunca vão para a auditoria ou os logs. O texto de um arquivo chega ao modelo como dado. O download sai sempre como anexo.
 - **Ações autônomas:** um portão único, em código, decide o que pode rodar. A aprovação vale uma vez, expira em 48 horas e só serve para os argumentos exibidos. Ação destrutiva sempre pede aprovação e segundo fator recente. O modelo de IA não participa.
 - **Automações:** nascem desligadas e só usam ações de uma lista fechada, sem comando, código ou endereço externo. Cada uma lê apenas o próprio contexto. Tarefas propostas passam pelo portão. A IA só escreve rascunhos, que não são salvos nem ligados sem o dono.
+- **Telegram:** uma única conta, vinculada por código de uso único com 192 bits e dez minutos de validade. O token é cifrado e não volta pela API nem vai para log. Cada contexto escolhe o que envia, e o que exige autorização formal não envia nada. Mensagens novas não têm conteúdo. Aprovar pelo celular nasce desligado. Ver [TELEGRAM](TELEGRAM.md).
 - **Parada geral:** um botão suspende automações, monitoramento, avisos, ações e sugestões de memória. Retomar pede o segundo fator.
 - **Plano do ChatGPT:** o login confere assinatura, emissor, destinatário, validade e `nonce`. Os tokens ficam cifrados, nunca voltam pela API nem vão para log ou auditoria. O arquivo de conexão dá acesso ao plano até ser importado e apagado.
 - **Navegador:** cookies `HttpOnly` e `SameSite=Lax`, CSRF, política de conteúdo com nonce, proibição de uso em `iframe`.
@@ -47,7 +48,10 @@
 - Lembretes de compromisso respeitam o silêncio e o limite diário de avisos. Um lembrete retido pode chegar depois da hora: a simulação mostra se isso aconteceria agora.
 - O pedido de rascunho em texto livre vai para o provedor de IA escolhido e gera custo. Não exige aprovação além do clique.
 - Com a parada geral ativa, nem aviso crítico é gerado. A tela mostra uma faixa enquanto ela durar.
-- Os avisos só aparecem no painel aberto. Ainda não há Telegram nem notificação no celular.
+- Conversas com bots do Telegram não têm criptografia de ponta a ponta e ficam nos servidores dele. Desconectar não apaga o que já foi enviado: apague a conversa no aplicativo.
+- Quem estiver com o celular desbloqueado lê o que foi aberto, conversa, recusa e aciona a parada. Aprova só se a opção estiver ligada. Use a senha do próprio Telegram.
+- Um aviso que não teve confirmação de envio não é repetido. Ele continua no painel.
+- Sem o Telegram conectado, os avisos só aparecem no painel aberto.
 - O monitoramento roda no próprio servidor: se ele cair inteiro, ninguém avisa. Use também um monitor externo.
 - Não há aviso por e-mail de novo acesso. Consulte a tela de auditoria.
 - Imagens de terceiros são fixadas por versão principal, não por hash.

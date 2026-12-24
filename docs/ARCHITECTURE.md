@@ -14,6 +14,9 @@ flowchart LR
   B --> L[reader<br/>arquivos e modelo de busca]
   Q --> L
   Q --> S[runner<br/>scripts de Skills]
+  G[telegram<br/>leitura e envio] --> P
+  G --> R
+  G --> X[Telegram]
   M[migrate<br/>roda e termina] --> P
   K[backup<br/>diário] --> P
 ```
@@ -24,6 +27,7 @@ flowchart LR
 - `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
 - `runner` roda scripts de Skills em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, só as Skills com script falham.
 - Só o `worker` chama provedores de IA e o serviço de busca. Ele não recebe conexões e não alcança as telas.
+- `telegram` busca as mensagens no Telegram e envia as respostas. Não recebe conexões. Se parar, o painel segue normal. Usou cerca de 115 MB nos testes; o limite é 256 MB.
 
 ## Módulos do backend
 
@@ -46,11 +50,12 @@ flowchart LR
 | `erp` | contrato de leitura do ERP da empresa e conector fictício |
 | `heartbeat` | coletores, sinais e decisões |
 | `briefing` | resumo do dia, só leitura |
+| `telegram` | conta vinculada, permissões por contexto, leitura e envio de mensagens |
 | `automations` | automações do dono: gatilhos, condições, ações e histórico |
 | `operations` | central de operação: lê os outros módulos e repassa comandos |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
-Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `skills` e `research`, nem `memory`, `knowledge`, `todo` e `agenda`. O `import-linter` impede o contrário.
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `skills` e `research`, nem `memory`, `knowledge`, `todo` e `agenda`. O `import-linter` impede o contrário.
 
 ## Caminho de uma requisição
 
@@ -133,7 +138,7 @@ flowchart LR
 8. A simulação usa o mesmo código de leitura da execução e para antes de gravar.
 9. No texto livre, a IA devolve um rascunho que passa pela mesma conferência e só preenche o editor.
 
-Todas as ações de hoje alteram apenas o banco. Uma ação externa (Telegram, e-mail, ERP) exigirá um estado "em execução", chave de idempotência aceita pelo destino e conferência antes de repetir.
+Todas as ações de hoje alteram apenas o banco. Uma ação externa (e-mail, ERP) exigirá um estado "em execução", chave de idempotência aceita pelo destino e conferência antes de repetir.
 
 ## Ferramentas no chat
 
@@ -185,6 +190,17 @@ flowchart LR
 A central não guarda nada: lê as tabelas de cada módulo na hora (`operations/readers.py`), então mostra o mesmo em qualquer aparelho. A tela relê a cada 4 segundos. Os comandos chamam o serviço do módulo de origem, com as mesmas regras. Só aparece o comando que cabe na situação atual.
 
 O `worker` envia um sinal por minuto. Sem sinal por três minutos, a tela avisa.
+
+## Telegram
+
+Um processo próprio repete quatro passos: envia o que está na fila, atualiza as mensagens que esperam desfecho, aguarda até 8 segundos por novidades e trata cada uma.
+
+1. **Entrada.** A posição de leitura avança na mesma transação do efeito. Uma mensagem repetida é ignorada, e uma com defeito é pulada. As respostas ao Telegram saem só depois de confirmada a transação.
+2. **Conta.** Só a conta vinculada, em conversa privada, é atendida. O resto é contado e descartado, sem guardar o texto.
+3. **Avisos.** O módulo leva ao Telegram o que o painel já entregou. Silêncio, limite e agrupamento são decididos em `notifications`, em um só lugar.
+4. **Envio.** O estado "enviando" é gravado antes da chamada. Queda ou resposta incerta vira "sem confirmação" e não se repete. A exceção é o "Pensando...", que não tem conteúdo nem efeito.
+5. **Aprovação.** O envio guarda a impressão digital da versão mostrada, e o portão confere de novo ao aprovar.
+6. **Troca ou desconexão.** Cada transação confere se o token em uso ainda é o gravado. Se mudou, o que chegou é descartado.
 
 ## Ainda fora
 

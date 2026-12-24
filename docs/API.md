@@ -85,6 +85,12 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `PATCH /api/v1/ai` | modelo principal, reserva e teto mensal | confirmação nos últimos 5 minutos |
 | `PUT, DELETE /api/v1/ai/providers/{slug}` | grava ou remove a chave | confirmação nos últimos 5 minutos |
 | `PUT, DELETE /api/v1/ai/budgets` | teto por agente e tarefa | confirmação nos últimos 5 minutos |
+| `GET /api/v1/telegram` | situação, permissões por contexto e últimos envios. Nunca traz o token | segundo fator |
+| `PUT, PATCH /api/v1/telegram` | grava o token ou, com `can_approve`, liga a aprovação pelo celular | confirmação nos últimos 5 minutos |
+| `DELETE /api/v1/telegram` | desconecta e apaga token, vínculo e permissões | segundo fator |
+| `POST /api/v1/telegram/code` | cria o código de vínculo, mostrado só nesta resposta | confirmação nos últimos 5 minutos |
+| `POST /api/v1/telegram/retry` | tenta de novo uma conexão suspensa | confirmação nos últimos 5 minutos |
+| `PATCH /api/v1/telegram/contexts/{slug}` | `notices`, `content` e `chat` do contexto | confirmação nos últimos 5 minutos |
 | `GET /api/v1/empresa/{recurso}` | `estoque`, `pedidos`, `clientes`, `compras`, `fornecedores`, `documentos-fiscais` | segundo fator |
 
 Exemplo de automação, com sexta como dia 4 (segunda é 0):

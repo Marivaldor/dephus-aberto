@@ -109,7 +109,7 @@ services:
       DB_USER: dephus_app
       DB_PASSWORD_FILE: /run/secrets/db_app_password
     secrets: [django_secret_key, encryption_keys, db_app_password]
-    # Único serviço que chama provedores de IA.
+    # Único serviço que chama provedores de IA e de busca.
     networks: [data, egress, reading, running]
     mem_limit: 768m
     stop_grace_period: 60s
@@ -122,6 +122,30 @@ services:
       retries: 3
       start_period: 40s
       start_interval: 5s
+
+  telegram:
+    <<: *app
+    # Busca as mensagens no Telegram; nada de fora chega até aqui, então nenhuma porta é aberta.
+    # Sem bot configurado, só espera. Rode uma única instância.
+    command: [python, manage.py, telegram]
+    environment:
+      <<: *env
+      DB_USER: dephus_app
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+    secrets: [django_secret_key, encryption_keys, db_app_password]
+    networks: [data, egress]
+    mem_limit: 256m
+    pids_limit: 64
+    stop_grace_period: 30s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD-SHELL, 'test -n "$$(find /tmp/sinal -mmin -3)"']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
 
   reader:
     <<: *app

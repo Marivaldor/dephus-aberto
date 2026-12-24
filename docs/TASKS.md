@@ -11,6 +11,9 @@
 - [x] Entrega 2.2: automações editáveis, com modelos que nascem desligados
 - [x] Entrega 2.3: ferramentas no chat e Skills, com executor isolado
 - [x] Entrega 2.4: F09 Planejamento, F03 Mission Control e F02 Deep Research
+- [x] Entrega 3.1: Telegram, com servidor simulado
+- [ ] Entrega 3.2: GitHub
+- [ ] Demais entregas da Fase 3: calendários, MCP, Notion, F05 e F06
 
 ## Funcionalidades
 
@@ -44,6 +47,15 @@ Aceite da 2.4, coberto por `test_planning.py`, `test_research.py`, `test_operati
 - [x] F03: estado e histórico iguais em duas janelas, depois de interromper
 - [x] F03: cancelamento pedido, confirmado e efeitos já feitos aparecem separados
 
+Aceite da 3.1, coberto por `test_telegram.py` e pelo teste de navegador:
+
+- [x] Só a conta vinculada é atendida; grupos e desconhecidos não recebem resposta
+- [x] Mensagem ou toque repetido tem efeito uma vez
+- [x] Recusa, expiração ou pedido alterado não dispara a ação
+- [x] Envio de resultado incerto não se repete
+- [x] Desconectar apaga token e vínculo e cancela a fila
+- [ ] Repetir com um bot e um celular reais
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação
@@ -54,7 +66,7 @@ Aceite da 2.4, coberto por `test_planning.py`, `test_research.py`, `test_operati
 - [ ] Usar Skills em automações
 - [ ] Automações com dados do ERP, do GitHub e dos chamados, quando os conectores existirem (Fase 3)
 - [ ] Avaliar os rascunhos de automação com um modelo real
-- [ ] Enviar relatórios de automações por Telegram ou e-mail (Fase 3)
+- [ ] Enviar o relatório completo de uma automação pelo Telegram ou e-mail. Hoje vai só o aviso
 - [ ] Adiar um aviso ou item do resumo
 - [ ] Preparar o resumo antes de uma reunião próxima, e não só no horário fixo
 - [ ] Limite de gasto por execução e por dia, além do mensal

@@ -663,3 +663,37 @@ export type Operations = {
   contexts: { slug: string; name: string }[];
   projects: { id: string; title: string }[];
 };
+
+export type Telegram = {
+  state: "" | "conferindo" | "configurado" | "conectado" | "suspenso" | "revogado";
+  state_label: string;
+  degraded: boolean;
+  simulated: boolean;
+  running: boolean;
+  error: string;
+  bot: string;
+  account: string;
+  linked_at: string | null;
+  refused_count: number;
+  refused_at: string | null;
+  can_approve: boolean;
+  contexts: {
+    slug: string;
+    name: string;
+    blocked: boolean;
+    notices: boolean;
+    content: boolean;
+    chat: boolean;
+  }[];
+  deliveries: {
+    id: string;
+    context: string;
+    purpose: string;
+    status: string;
+    status_label: string;
+    error: string;
+    created_at: string;
+  }[];
+};
+
+export type TelegramCode = Telegram & { code: string; link: string; expires_at: string };

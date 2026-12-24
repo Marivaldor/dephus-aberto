@@ -137,7 +137,7 @@ function ContextRow({
               value={reference}
               maxLength={300}
               onChange={(e) => setReference(e.target.value)}
-              hint="Documento da empresa que permite enviar estes dados a uma IA externa."
+              hint="Documento da empresa que permite enviar estes dados a serviços externos, como IA e Telegram."
             />
           )}
           {error && <Notice>{error}</Notice>}

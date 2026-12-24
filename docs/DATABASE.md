@@ -58,6 +58,8 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`notifications_notification`**: avisos, com motivo de retenção, entrega, grupo, leitura e retorno do dono. **`notifications_notificationsettings`**: silêncio e limite diário.
 
+**`telegram_connection`**: uma por dono, com token cifrado, conta vinculada, código em hash, posição de leitura e falhas. **`telegram_permission`**: o que cada contexto envia. **`telegram_delivery`**: cada envio e sua situação, sem o texto. Fica por 30 dias. O banco impede dois envios do mesmo aviso ou da mesma resposta.
+
 **`policy_actionrequest`**: ação com argumentos fixos, impressão digital, situação e validade. O banco permite um só pedido aberto por impressão digital. Em ações destrutivas, o texto mostrado ao dono é apagado ao final. **`policy_toolauthorization`**: autorizações permanentes por contexto. **`policy_policystate`**: parada geral.
 
 As tabelas `mfa_authenticator`, `usersessions_usersession`, `account_*` e `django_session` pertencem ao Django e ao allauth. Elas não têm isolamento por linha. A semente do TOTP é gravada cifrada.

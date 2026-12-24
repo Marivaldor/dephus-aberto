@@ -57,7 +57,9 @@ export function Editor({
   const [busy, setBusy] = useState(false);
 
   // O editor troca a lista no lugar: sem isto, abriria na altura do botão clicado.
-  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   function change(changes: Partial<AutomationDefinition>) {
     setSimulation(null); // o resultado anterior não vale para o que mudou

@@ -8,6 +8,7 @@ Antes de instalar:
 2. Escolher uma porta livre em `DEPHUS_PORT`.
 3. Usar um usuário Linux e uma pasta próprios. Quem está no grupo `docker` equivale a root.
 4. Não rodar `docker prune` em servidor com outros sistemas.
+5. Rodar `reader/tests/test_model.py` no servidor. O modelo compacto foi medido só em processadores com AVX512 VNNI (`grep -o -m1 avx512_vnni /proc/cpuinfo`). Sem esse recurso, a qualidade da busca pode mudar.
 
 O projeto Compose se chama `dephus-assistente`. O nome não deve mudar após a instalação, porque o volume do banco depende dele.
 

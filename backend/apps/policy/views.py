@@ -17,6 +17,7 @@ class ActionSerializer(serializers.ModelSerializer):
     status_label = serializers.CharField(source="get_status_display")
     tool_label = serializers.SerializerMethodField()
     destructive = serializers.SerializerMethodField()
+    external = serializers.SerializerMethodField()
 
     class Meta:
         model = ActionRequest
@@ -26,6 +27,7 @@ class ActionSerializer(serializers.ModelSerializer):
             "tool",
             "tool_label",
             "destructive",
+            "external",
             "summary",
             "preview",
             "fingerprint",
@@ -43,6 +45,9 @@ class ActionSerializer(serializers.ModelSerializer):
 
     def get_destructive(self, action):
         return tools.get(action.tool).destructive
+
+    def get_external(self, action):
+        return tools.get(action.tool).external
 
 
 class ActionListView(ScopedAPIView):
@@ -131,6 +136,7 @@ class AuthorizationView(ScopedAPIView):
                     "label": tool.label,
                     "description": tool.description,
                     "destructive": tool.destructive,
+                    "external": tool.external,
                     "contexts": [
                         {
                             "slug": c.slug,
@@ -153,7 +159,7 @@ class AuthorizationView(ScopedAPIView):
         tool = next((t for t in tools.all_tools() if t.key == data["tool"]), None)
         if tool is None:
             raise exceptions.NotFound()
-        if tool.destructive and data["allowed"]:
+        if tool.always_asks and data["allowed"]:
             raise exceptions.ValidationError({"detail": "Esta ação sempre pede sua aprovação."})
         if data["allowed"]:
             ToolAuthorization.objects.get_or_create(

@@ -12,6 +12,8 @@ from apps.automations.services import cancel_retries
 from apps.chat import stream
 from apps.chat.models import ACTIVE as CHAT_ACTIVE
 from apps.chat.models import Message
+from apps.github.models import Submission
+from apps.github.services import cancel as cancel_submission
 from apps.operations.readers import ACTIVE, LIMIT, PAUSED, READERS, STOPPING, WAITING, Work
 from apps.policy import gate
 from apps.policy.models import ActionRequest
@@ -176,6 +178,11 @@ def _delivery(row: Delivery, http) -> None:
         raise Refused("Este envio já saiu ou já terminou.")
 
 
+def _submission(row: Submission, http) -> None:
+    if not cancel_submission(row):
+        raise Refused("Este envio já saiu ou já terminou.")
+
+
 COMMANDS = {
     ("pesquisa", "pausar"): _research(research.pause),
     ("pesquisa", "retomar"): _research(lambda row, http: research.resume(row, None, None, http)),
@@ -186,4 +193,5 @@ COMMANDS = {
     ("acao", "cancelar"): _action,
     ("teste-de-skill", "tentar"): _test,
     ("telegram", "cancelar"): _delivery,
+    ("github", "cancelar"): _submission,
 }

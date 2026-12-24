@@ -14,6 +14,8 @@ from apps.agenda.models import between
 from apps.briefing.models import Briefing, BriefingItem, BriefingSettings, Nature, Section
 from apps.contexts.models import AutonomyLevel, Context
 from apps.core.db import data_scope
+from apps.github import services as github
+from apps.github.models import Item
 from apps.heartbeat.models import HeartbeatRun, Outcome, Signal
 from apps.memory.models import Kind as MemoryKind
 from apps.memory.models import MemoryItem
@@ -37,6 +39,7 @@ SOURCES = {
     "aprovacoes": "Aprovações",
     "decisoes": "Decisões nas memórias",
     "monitoramento": "Monitoramento",
+    "github": "GitHub",
 }
 # Palavras comuns demais para ligar uma reunião a uma tarefa.
 COMMON = set(
@@ -208,6 +211,18 @@ def _others(day: _Day) -> None:
         day.add(Section.DECISION, memory, memory.text, detail=when, link=link)
 
 
+def _projects(day: _Day) -> None:
+    for found in day.get("github")[:MAX_ITEMS]:
+        if isinstance(found, Item):
+            why = "espera sua revisão" if found.review else "atribuída a você"
+            title = str(found)
+        else:
+            place = f"no pull request #{found.item.number}" if found.item else f"em {found.branch}"
+            title, why = f"{found.workflow} falhou {place}", "testes com falha"
+        detail = f"{found.context.name}, {found.repository.name}, {why}"
+        day.add(Section.PROJECT, found, title, detail=detail, link="/github")
+
+
 def _free_time(day: _Day) -> None:
     """Sem a agenda não há como afirmar que um horário está livre."""
     if day.data["agenda"] is None:
@@ -254,6 +269,24 @@ def _staleness(day: _Day) -> None:
         source["read_at"] = run.created_at.isoformat()
 
 
+def _github_age(day: _Day) -> None:
+    """Cópia antiga ou incompleta: "nada pendente" não quer dizer que o GitHub está em dia."""
+    source = next(s for s in day.sources if s["key"] == "github")
+    if source["state"] == "indisponivel":
+        return
+    rows = list(github.repositories())
+    if times := [r.synced_at for r in rows if r.synced_at]:
+        source["read_at"] = min(times).isoformat()
+    late = [r for r in rows if github.is_stale(r) or r.error or not r.synced_at]
+    if late:  # o nome fica fora: a lista de fontes não pertence a um contexto
+        source["state"] = "desatualizada"
+        source["detail"] = "Sem leitura recente: " + _count(
+            len(late), "repositório.", "repositórios."
+        )
+    elif any(r.gaps for r in rows):
+        source["detail"] = "Alguns dados não puderam ser lidos. Veja a tela do GitHub."
+
+
 def _agenda(day: _Day):
     return between(day.start, day.end).select_related("context")
 
@@ -275,7 +308,13 @@ def _decisions(day: _Day):
 def _signals(day: _Day):
     # Tarefas já aparecem com nome e prazo nas outras seções.
     found = Signal.objects.filter(resolved_at=None, outcome__gte=Outcome.SUMMARY)
-    return found.exclude(collector__startswith="tarefas-").select_related("context")
+    found = found.exclude(collector__startswith="tarefas-").select_related("context")
+    return found.exclude(collector__in=["github-testes", "github-revisoes", "github-issues"])
+
+
+def _github(day: _Day):
+    assigned = github.items().filter(kind="issue", assigned=True)
+    return [*github.failing(), *github.reviews(), *sorted(assigned, key=github.priority)]
 
 
 READERS = {
@@ -284,6 +323,7 @@ READERS = {
     "aprovacoes": _approvals,
     "decisoes": _decisions,
     "monitoramento": _signals,
+    "github": _github,
 }
 
 
@@ -293,9 +333,15 @@ def generate(owner_id) -> Briefing:
     Briefing.objects.get_or_create(owner_id=owner_id, date=day.date)
     # A trava faz duas gerações simultâneas virarem uma depois da outra, sem itens em dobro.
     briefing = Briefing.objects.select_for_update().get(owner_id=owner_id, date=day.date)
-    for key, reader in READERS.items():
+    readers = dict(READERS)
+    if not github.repositories().exists():  # fonte que o dono não usa não é lacuna
+        del readers["github"]
+    for key, reader in readers.items():
         day.read(key, lambda reader=reader: reader(day))
     _staleness(day)
+    if "github" in readers:
+        _github_age(day)
+        _projects(day)
     _conflicts(day)
     _tasks(day)
     _meetings(day)
@@ -311,6 +357,12 @@ def generate(owner_id) -> Briefing:
     briefing.save()
     Briefing.objects.filter(owner_id=owner_id, date__lt=day.date).delete()
     return briefing
+
+
+def forget_repository(sender, instance, **kwargs) -> None:
+    """O repositório saiu do Dephus: os títulos dele saem do resumo. A próxima geração traz de
+    volta os dos outros repositórios do contexto."""
+    BriefingItem.objects.filter(context=instance.context_id, section=Section.PROJECT).delete()
 
 
 def run_scheduled(owner_id) -> bool:

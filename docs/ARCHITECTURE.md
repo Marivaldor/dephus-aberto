@@ -10,6 +10,7 @@ flowchart LR
   R --> Q[worker<br/>Celery]
   Q --> P
   Q --> I[Provedores de IA]
+  Q --> H[GitHub]
   Q --> T[Tavily<br/>busca na internet]
   B --> L[reader<br/>arquivos e modelo de busca]
   Q --> L
@@ -26,7 +27,7 @@ flowchart LR
 - O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
 - `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
 - `runner` roda scripts de Skills em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, só as Skills com script falham.
-- Só o `worker` chama provedores de IA e o serviço de busca. Ele não recebe conexões e não alcança as telas.
+- Só o `worker` chama provedores de IA, o serviço de busca e o GitHub. Ele não recebe conexões e não alcança as telas.
 - `telegram` busca as mensagens no Telegram e envia as respostas. Não recebe conexões. Se parar, o painel segue normal. Usou cerca de 115 MB nos testes; o limite é 256 MB.
 
 ## Módulos do backend
@@ -43,6 +44,7 @@ flowchart LR
 | `knowledge` | arquivos, trechos e busca |
 | `todo` | tarefas |
 | `agenda` | compromissos escritos pelo dono |
+| `github` | conta, repositórios por contexto, cópia local e envios aprovados |
 | `planning` | planos, versões, previsão de atraso e blocos de trabalho |
 | `skills` | Skills: formato, versões, testes, ativação e execução |
 | `research` | pesquisas: buscas aprovadas, leitura, relatório e exportação |
@@ -55,7 +57,7 @@ flowchart LR
 | `operations` | central de operação: lê os outros módulos e repassa comandos |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
-Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `skills` e `research`, nem `memory`, `knowledge`, `todo` e `agenda`. O `import-linter` impede o contrário.
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `skills` e `research`, nem `memory`, `knowledge`, `todo`, `agenda` e `github`. O `import-linter` impede o contrário.
 
 ## Caminho de uma requisição
 
@@ -201,6 +203,18 @@ Um processo próprio repete quatro passos: envia o que está na fila, atualiza a
 4. **Envio.** O estado "enviando" é gravado antes da chamada. Queda ou resposta incerta vira "sem confirmação" e não se repete. A exceção é o "Pensando...", que não tem conteúdo nem efeito.
 5. **Aprovação.** O envio guarda a impressão digital da versão mostrada, e o portão confere de novo ao aprovar.
 6. **Troca ou desconexão.** Cada transação confere se o token em uso ainda é o gravado. Se mudou, o que chegou é descartado.
+
+## GitHub
+
+O `worker` faz uma rodada por minuto, e a tela pode antecipá-la. Uma trava impede duas rodadas ao mesmo tempo. Nenhuma chamada acontece dentro de uma transação.
+
+1. **Conta.** O token é conferido, e a lista de repositórios é guardada para a escolha. Outra conta não herda os repositórios da anterior.
+2. **Envios.** Aprovar grava o envio em uma fila, na mesma transação da aprovação. "Enviando" é gravado antes da chamada. Sem confirmação, a marca do envio é procurada no GitHub antes de qualquer repetição.
+3. **Leitura.** Cada repositório tem intervalo e espera próprios. Uma parte sem permissão vira lacuna declarada e não derruba as outras. A leitura é parcial, por data, com uma completa por dia. Nada é gravado se a resposta vier fora do formato.
+4. **Identidade.** O repositório é reconhecido pelo número, conferido antes de ler e de escrever. Se o nome passar a outro, nada é lido nem enviado.
+5. **Remoção.** Tirar um repositório apaga a cópia, e `heartbeat` e `briefing` apagam o que derivaram dela.
+
+Os outros módulos leem só a cópia local, por `github.services`.
 
 ## Ainda fora
 

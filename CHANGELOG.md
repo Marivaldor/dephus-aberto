@@ -4,6 +4,19 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.12.0 (24/12/2026)
+
+Entrega 3.2: GitHub.
+
+- Tela GitHub: conectar com um token restrito, escolher os repositórios e o contexto de cada um, ver issues, pull requests e testes, e acompanhar os envios.
+- Leitura a cada cinco minutos, dentro dos limites do GitHub. Falta de permissão, corte e cópia velha aparecem na tela.
+- Avisos de testes com falha, revisão pedida, issues atribuídas, pull requests parados e problema na conexão. Resumo do dia com os projetos.
+- Automações: relatório Projetos no GitHub, duas medidas e o modelo Issues por prioridade, antes indisponível.
+- O chat consulta os repositórios do contexto e propõe issues e comentários. Todo envio pede aprovação no painel, sem exceção.
+- Confirmação perdida não gera envio em dobro: o Dephus procura o que enviou antes de repetir.
+- Ações que saem do Dephus passam a ter um aviso próprio e nunca aceitam autorização permanente.
+- GitHub fictício para testes.
+
 ## 0.11.0 (24/12/2026)
 
 Entrega 3.1: Telegram.

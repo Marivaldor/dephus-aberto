@@ -49,10 +49,11 @@ def fingerprint(tool: str, arguments: dict, preview: list) -> str:
 
 
 def runs_alone(context: Context, tool_key: str) -> bool:
-    """Só no nível Executor ou acima, com autorização permanente e sem efeito destrutivo."""
+    """Só no nível Executor ou acima, com autorização permanente, e nunca com efeito destrutivo
+    ou externo."""
     return (
         context.autonomy_level >= AutonomyLevel.EXECUTOR
-        and not tools.get(tool_key).destructive
+        and not tools.get(tool_key).always_asks
         and ToolAuthorization.objects.filter(context=context, tool=tool_key).exists()
     )
 

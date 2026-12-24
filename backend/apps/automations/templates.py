@@ -77,11 +77,13 @@ TEMPLATES = [
         trigger={"type": "compromisso", "minutes": 30},
         actions=[{"type": "aviso", "title": "Compromisso em breve", "body": ""}],
     ),
-    _elsewhere(
+    _template(
         "issues",
-        "Issues e chamados por prioridade",
-        "Segunda às 08:00.",
-        blocked="Depende da integração com o GitHub e com os chamados, prevista para a Fase 3.",
+        "Issues por prioridade",
+        "Segunda às 08:00: issues dos repositórios do contexto, revisões e testes com falha.",
+        "desenvolvimento",
+        trigger={**WEEKLY, "weekdays": [0], "time": "08:00"},
+        actions=[{"type": "relatorio", "report": "github"}],
     ),
     _elsewhere(
         "nota-fiscal",

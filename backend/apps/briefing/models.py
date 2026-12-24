@@ -47,6 +47,7 @@ class Section(models.TextChoices):
     ALERT = "alerta", "Situações em aberto"
     PENDING = "pendencia", "Pendências com campos em aberto"
     DECISION = "decisao", "Decisões recentes"
+    PROJECT = "projeto", "Projetos no GitHub"
     FOCUS = "foco", "Blocos de foco sugeridos"
 
 

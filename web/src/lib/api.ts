@@ -391,6 +391,7 @@ export type ActionRequest = {
   tool: string;
   tool_label: string;
   destructive: boolean;
+  external: boolean;
   summary: string;
   preview: string[];
   fingerprint: string;
@@ -697,3 +698,73 @@ export type Telegram = {
 };
 
 export type TelegramCode = Telegram & { code: string; link: string; expires_at: string };
+
+export type GithubCheck = {
+  workflow: string;
+  branch: string;
+  result: "em_andamento" | "passou" | "falhou" | "outro";
+  result_label: string;
+  url: string;
+  updated_at: string;
+};
+
+export type GithubItem = {
+  id: string;
+  kind: "issue" | "pull";
+  number: number;
+  title: string;
+  author: string;
+  labels: string[];
+  mine: boolean;
+  assigned: boolean;
+  review: boolean;
+  draft: boolean;
+  url: string;
+  updated_at: string;
+  checks: GithubCheck[];
+};
+
+export type GithubRepository = {
+  id: string;
+  name: string;
+  private: boolean;
+  url: string;
+  context: string;
+  context_name: string;
+  blocked: boolean;
+  can_write: boolean;
+  branch: string;
+  synced_at: string | null;
+  stale: boolean;
+  error: string;
+  gaps: string[];
+  issues: number;
+  pulls: number;
+  checks: GithubCheck[];
+};
+
+export type Github = {
+  state: "" | "conferindo" | "conectado" | "suspenso" | "revogado";
+  state_label: string;
+  degraded: boolean;
+  simulated: boolean;
+  error: string;
+  login: string;
+  connected_at: string | null;
+  listing: boolean;
+  available: { id: number; name: string; private: boolean }[];
+  contexts: { slug: string; name: string; blocked: boolean }[];
+  repositories: GithubRepository[];
+  submissions: {
+    id: string;
+    context: string;
+    repository_name: string;
+    purpose: string;
+    title: string;
+    status: string;
+    status_label: string;
+    error: string;
+    url: string;
+    created_at: string;
+  }[];
+};

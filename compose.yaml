@@ -109,7 +109,7 @@ services:
       DB_USER: dephus_app
       DB_PASSWORD_FILE: /run/secrets/db_app_password
     secrets: [django_secret_key, encryption_keys, db_app_password]
-    # Único serviço que chama provedores de IA e de busca.
+    # Único serviço que chama provedores de IA, a busca e o GitHub.
     networks: [data, egress, reading, running]
     mem_limit: 768m
     stop_grace_period: 60s

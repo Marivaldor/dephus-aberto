@@ -102,6 +102,12 @@ def summary(owner_id, rules: Rules) -> str:
     return "\n\n".join(parts) or "Nada pede sua atenção hoje."
 
 
+def _impact(tool: tools.Tool) -> str:
+    if tool.external:
+        return "sai do Dephus e outras pessoas podem ver."
+    return "não pode ser desfeita." if tool.destructive else "só no Dephus."
+
+
 def action(item: Delivery, connection: Connection) -> tuple[dict, bool]:
     """O pedido completo. Só oferece Aprovar se tudo o que será feito coube na mensagem."""
     request: ActionRequest = item.action
@@ -114,14 +120,14 @@ def action(item: Delivery, connection: Connection) -> tuple[dict, bool]:
             *[f"- {line}" for line in request.preview],
             "",
             f"O que faz: {tool.description}",
-            "Impacto: não pode ser desfeita." if tool.destructive else "Impacto: só no Dephus.",
+            f"Impacto: {_impact(tool)}",
             f"Vale até {until:%d/%m às %H:%M}.",
         ]
     )
     if request.status != ActionStatus.PENDING:
         return content(cut(outcome(request), "/aprovacoes")), False
     refuse = button("Recusar", f"r:{item.pk.hex}")
-    if tool.destructive or not connection.can_approve or len(text) > LIMIT:
+    if tool.always_asks or not connection.can_approve or len(text) > LIMIT:
         why = "A aprovação deste pedido é feita no painel"
         body = f"{cut(text, '/aprovacoes', 3500)}\n\n{why}: {address('/aprovacoes')}"
         return content(body, [[refuse]]), True

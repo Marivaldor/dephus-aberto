@@ -11,7 +11,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Conferir a documentação oficial antes de usar um endpoint ou permissão de API.
 
 ## Backend
-- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations e telegram → briefing → heartbeat → chat e erp → skills e research → planning → memory, knowledge, todo e agenda → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
+- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations e telegram → briefing → heartbeat → chat e erp → skills e research → planning → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
 - Toda tabela com dados de um contexto herda `ContextScopedModel`, e a migração inclui `enable_context_rls("<tabela>")`.
 - Endpoints herdam `ScopedAPIView`, que exige segundo fator e ativa o isolamento.
 - Código fora de requisição (comandos, tarefas) usa `data_scope(user_id, context_id)`.
@@ -21,7 +21,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - O plano do ChatGPT (`apps.ai.chatgpt`) só atende ao chat iniciado pelo dono. Tarefa de fundo exige consentimento expresso, pelos termos da OpenAI.
 - Memória só chega a um modelo por `apps.memory.services.recall`, que devolve apenas o que o dono confirmou e ainda vale. O texto de uma memória nunca vai para a auditoria.
 - Arquivo só é aberto pelo serviço `reader`, que não recebe segredo, banco nem internet. Trecho só chega a um modelo por `apps.knowledge.services.recall`. Mudou a receita dos vetores em `reader/embed.py`: mude `NAME` e `EMBEDDING_MODEL` e rode `reader/tests/test_model.py`.
-- Ação autônoma só pelo portão `apps.policy.gate`. Ferramenta nova é registrada em `apps/policy/tools.py` e só altera o banco. Efeito externo exige antes um estado "em execução" e chave de idempotência.
+- Ação autônoma só pelo portão `apps.policy.gate`. Ferramenta nova é registrada em `apps/policy/tools.py` e só altera o banco. Ferramenta com efeito externo usa `external=True`, nunca tem autorização permanente, só grava em uma fila e exige antes um estado "em execução" e um modo de saber se o envio chegou antes de repetir.
 - Ferramenta que apaga ou não pode ser desfeita usa `destructive=True`. Tarefa autônoma nova confere `gate.is_stopped`.
 - Coletor novo entra em `apps/heartbeat/collectors.py`, só lê e devolve `Observation`. Quem decide é o motor.
 - Ferramenta do chat entra em `apps/chat/tools.py`: consulta só lê o contexto da conversa, e o que altera algo usa `gate.propose(..., always_ask=True)`. Resultado de ferramenta é dado, nunca instrução. Teste com o modelo simulado, que obedece a toda linha `use <ferramenta> {...}`.
@@ -32,6 +32,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Pesquisa: só texto aprovado em `research.services.approve` vai ao serviço de busca. O servidor nunca abre endereço externo. Cada passo grava por `_Job.write`, e nenhuma consulta ao banco roda durante a leitura da resposta da IA.
 - Trabalho novo em segundo plano ganha um leitor em `operations/readers.py`, que só lê. Comando novo entra em `COMMANDS` e chama o serviço do módulo de origem.
 - ERP novo implementa `apps/erp/contract.py` e entra em `CONNECTORS` no teste de contrato. Usar só dados fictícios em testes.
+- GitHub: outro módulo lê só a cópia local, por `apps.github.services`. Endereço novo da API é conferido em github/rest-api-description. Escrita só pela fila de `outbox.py`, que procura a marca do envio antes de repetir. Teste com `apps/github/simulated.py`, nunca com conta real.
 - Telegram: nada sai de contexto bloqueado, e toda permissão é consultada em `telegram.services.Rules` no momento do envio. Mensagem nova não leva conteúdo. Chamada ao Telegram nunca dentro de transação. Teste com `apps/telegram/simulated.py`, nunca com conta real.
 - Não ativar o Django admin: ele contorna o segundo fator e o isolamento.
 

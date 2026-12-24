@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.policy",
     "apps.memory",
     "apps.todo",
+    "apps.github",
     "apps.agenda",
     "apps.knowledge",
     "apps.planning",
@@ -134,6 +135,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60,
         "options": {"expires": 50},
     },
+    "github": {
+        "task": "apps.github.tasks.tick",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
     "sinal-do-worker": {
         "task": "apps.operations.tasks.pulse",
         "schedule": 60,
@@ -165,8 +171,9 @@ EMBEDDING_MIN_SIMILARITY = 0.15  # medido em reader/tests/test_model.py
 # Provedor fictício, sem rede e sem custo real, para desenvolvimento e testes.
 AI_SIMULATED = env_bool("DEPHUS_SIMULATED_AI")
 
-# Com DEPHUS_SIMULATED_AI, este endereço nunca é chamado: um Telegram fictício ocupa o lugar.
+# Com DEPHUS_SIMULATED_AI, estes endereços nunca são chamados: serviços fictícios ocupam o lugar.
 TELEGRAM_URL = "https://api.telegram.org"
+GITHUB_URL = "https://api.github.com"
 
 # Login com ChatGPT. Só ligue com o código aberto ou com liberação da OpenAI (docs/PROVIDERS.md).
 CHATGPT_PLAN = env_bool("DEPHUS_CHATGPT_PLAN")

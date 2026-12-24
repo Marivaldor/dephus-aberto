@@ -118,11 +118,6 @@ def link(connection: Connection, code: str, chat_id: int, name: str) -> bool:
     return True
 
 
-def is_blocked(context: Context) -> bool:
-    """Contexto que exige autorização formal e ainda não a tem: nada dele vai ao Telegram."""
-    return context.requires_authorization and not context.authorization_reference
-
-
 def default_permission(context: Context) -> Permission:
     """A autorização registrada pode ter sido dada só para a IA: aqui, o dono liga um a um."""
     return Permission(
@@ -139,7 +134,7 @@ class Rules:
 
     def allows(self, context_id, what: str) -> bool:
         context = self.contexts.get(context_id)
-        if context is None or is_blocked(context):
+        if context is None or context.is_blocked:
             return False
         return getattr(self.saved.get(context_id) or default_permission(context), what)
 

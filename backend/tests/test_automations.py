@@ -140,7 +140,7 @@ def test_every_template_is_valid_and_none_is_created(owner):
     ready = [t for t in TEMPLATES if t["definition"]]
     for template in ready:
         parse(template["definition"], template["context"])
-    assert len(ready) == 5 and all(t["blocked"] or t["link"] for t in TEMPLATES if t not in ready)
+    assert len(ready) == 6 and all(t["blocked"] or t["link"] for t in TEMPLATES if t not in ready)
     activate_scope(owner.pk)
     assert not Automation.objects.exists()
 

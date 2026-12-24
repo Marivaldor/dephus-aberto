@@ -13,6 +13,7 @@ type Tool = {
   label: string;
   description: string;
   destructive: boolean;
+  external: boolean;
   contexts: { slug: string; name: string; autonomy_level: number; allowed: boolean }[];
 };
 
@@ -59,10 +60,17 @@ export default function ApprovalsPage() {
                     </p>
                   </div>
                   <ul className="list-disc space-y-0.5 pl-5 text-sm break-words">
-                    {action.preview.map((line) => (
-                      <li key={line}>{line}</li>
+                    {action.preview.map((line, position) => (
+                      <li key={position} className="whitespace-pre-wrap">
+                        {line}
+                      </li>
                     ))}
                   </ul>
+                  {action.external && (
+                    <Notice tone="warn">
+                      Sai do Dephus: será publicado em seu nome e outras pessoas podem ver.
+                    </Notice>
+                  )}
                   {action.destructive && (
                     <Notice tone="warn">Não pode ser desfeita. Pede o segundo fator.</Notice>
                   )}
@@ -87,7 +95,7 @@ export default function ApprovalsPage() {
                   <li key={tool.tool} className="py-4">
                     <p className="font-medium">{tool.label}</p>
                     <p className="text-sm text-muted">{tool.description}</p>
-                    {tool.destructive ? (
+                    {tool.destructive || tool.external ? (
                       <p className="mt-2 text-sm">Sempre pede sua aprovação.</p>
                     ) : (
                       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3">

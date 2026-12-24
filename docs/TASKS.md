@@ -12,7 +12,7 @@
 - [x] Entrega 2.3: ferramentas no chat e Skills, com executor isolado
 - [x] Entrega 2.4: F09 Planejamento, F03 Mission Control e F02 Deep Research
 - [x] Entrega 3.1: Telegram, com servidor simulado
-- [ ] Entrega 3.2: GitHub
+- [x] Entrega 3.2: GitHub, com servidor simulado
 - [ ] Demais entregas da Fase 3: calendários, MCP, Notion, F05 e F06
 
 ## Funcionalidades
@@ -56,6 +56,15 @@ Aceite da 3.1, coberto por `test_telegram.py` e pelo teste de navegador:
 - [x] Desconectar apaga token e vínculo e cancela a fila
 - [ ] Repetir com um bot e um celular reais
 
+Aceite da 3.2, coberto por `test_github.py` e pelo teste de navegador:
+
+- [x] Cada repositório aparece só no contexto escolhido; contexto sem autorização formal não recebe nenhum
+- [x] Nada é escrito sem aprovação, nem com autorização permanente
+- [x] Queda ou confirmação perdida não gera issue ou comentário em dobro
+- [x] Token vencido suspende a leitura, avisa e mantém a fila
+- [x] Desconectar apaga token, cópias, avisos e itens do resumo
+- [ ] Repetir com uma conta e um repositório de teste reais
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação
@@ -64,9 +73,10 @@ Aceite da 3.1, coberto por `test_telegram.py` e pelo teste de navegador:
 - [ ] Avaliar as ferramentas do chat e as Skills com um modelo real
 - [ ] Experimentar uma Skill com dados próprios antes de ativar
 - [ ] Usar Skills em automações
-- [ ] Automações com dados do ERP, do GitHub e dos chamados, quando os conectores existirem (Fase 3)
+- [ ] Automações com dados do ERP e dos chamados, quando os conectores existirem (Fase 3)
 - [ ] Avaliar os rascunhos de automação com um modelo real
 - [ ] Enviar o relatório completo de uma automação pelo Telegram ou e-mail. Hoje vai só o aviso
+- [ ] GitHub: reconhecer revisão pedida a um time e ler resultados de serviços fora do Actions
 - [ ] Adiar um aviso ou item do resumo
 - [ ] Preparar o resumo antes de uma reunião próxima, e não só no horário fixo
 - [ ] Limite de gasto por execução e por dia, além do mensal

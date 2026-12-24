@@ -72,10 +72,17 @@ function Proposal({ action, reload }: { action: ActionRequest; reload: () => Pro
       {pending && (
         <>
           <ul className="list-disc space-y-0.5 pl-5 text-sm wrap-anywhere">
-            {action.preview.map((line) => (
-              <li key={line}>{line}</li>
+            {action.preview.map((line, position) => (
+              <li key={position} className="whitespace-pre-wrap">
+                {line}
+              </li>
             ))}
           </ul>
+          {action.external && (
+            <Notice tone="warn">
+              Sai do Dephus: será publicado em seu nome e outras pessoas podem ver.
+            </Notice>
+          )}
           <div className="flex gap-2">
             <Button disabled={busy} onClick={() => decide("approve")}>
               Aprovar

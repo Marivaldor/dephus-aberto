@@ -13,7 +13,8 @@
 | 2.3 Ferramentas e Skills | Consultas e propostas no chat; Skills com versões, testes e executor isolado | tentativas de injeção bloqueadas | pronta em desenvolvimento; falta avaliar o uso das ferramentas com um provedor real |
 | 2.4 Planejamento e pesquisa | F09, F03 e F02 | critérios de aceite de cada uma | pronta em desenvolvimento; falta uma pesquisa real, com chave da Tavily e de IA |
 | 3.1 Telegram | Avisos, aprovações, conversa e parada geral pelo celular | conta única, sem repetição e com desconexão | pronta em desenvolvimento; falta um bot real |
-| 3. Integrações | GitHub, Notion, calendários e MCP; F01 com fontes reais, F05 e F06; Outlook e Teams após autorização; ERP da empresa | cada conector com teste e desconexão | |
+| 3.2 GitHub | Issues, revisões e testes por contexto; propostas de issue e comentário | nenhum envio sem aprovação ou em dobro, e desconexão completa | pronta em desenvolvimento; falta uma conta real |
+| 3. Integrações | Notion, calendários e MCP; F01 com fontes reais, F05 e F06; Outlook e Teams após autorização; ERP da empresa | cada conector com teste e desconexão | |
 | 4. Aplicativo | Flutter com chat, voz (F07), push e aprovações | aprovação remota em aparelho real | |
 | 5. Multiagentes | Developer, Infra e Secretary; F03 ampliado e F08 | ganho comprovado sobre o agente único | |
 | 6. Evolução | Auto Skills (F04), demais provedores e conectores | definida pelo uso | |

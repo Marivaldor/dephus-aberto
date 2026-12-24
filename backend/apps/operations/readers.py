@@ -11,6 +11,8 @@ from apps.chat.models import ACTIVE as CHAT_ACTIVE
 from apps.chat.models import Message, Role
 from apps.chat.models import Status as ChatStatus
 from apps.chat.services import fail_if_lost
+from apps.github.models import Status as SubmissionStatus
+from apps.github.models import Submission
 from apps.knowledge.models import Document
 from apps.knowledge.models import Status as FileStatus
 from apps.policy.models import ActionRequest
@@ -259,6 +261,32 @@ def _delivery(row: Delivery) -> Work:
     )
 
 
+SUBMISSION_STATES = {
+    SubmissionStatus.SENT: DONE,
+    SubmissionStatus.UNCERTAIN: FAILED,
+    SubmissionStatus.FAILED: FAILED,
+    SubmissionStatus.CANCELLED: CANCELLED,
+}
+
+
+def _submission(row: Submission) -> Work:
+    return Work(
+        "github",
+        row.pk,
+        f"{row.get_purpose_display()} em {row.repository_name}: {row.title}",
+        row.context,
+        "github",
+        SUBMISSION_STATES.get(row.status, ACTIVE),
+        row.get_status_display(),
+        row.created_at,
+        row.finished_at,
+        step=f"Tentativa {row.attempts}" if row.attempts > 1 else "",
+        result=row.error,
+        can=["cancelar"] if row.status == SubmissionStatus.QUEUED else [],
+        href="/github",
+    )
+
+
 READERS = {
     "pesquisa": Reader(
         "Pesquisas",
@@ -312,6 +340,13 @@ READERS = {
         "telegram",
         lambda: Delivery.objects.select_related("context"),
         _delivery,
+        "created_at",
+    ),
+    "github": Reader(
+        "Envios ao GitHub",
+        "github",
+        lambda: Submission.objects.select_related("context"),
+        _submission,
         "created_at",
     ),
 }

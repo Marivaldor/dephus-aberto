@@ -55,6 +55,12 @@
 | 24/12/2026 | Mensagem nova sem conteúdo, com texto só por edição | o texto não aparece na tela bloqueada. O custo é um toque a mais |
 | 24/12/2026 | Bot com webhook ou leitor ativo é recusado, sem desligar o outro | pode atender outro sistema, que precisa continuar funcionando |
 | 24/12/2026 | Aprovar pelo Telegram nasce desligado | o celular desbloqueado não tem segundo fator |
+| 24/12/2026 | GitHub por token restrito, e não por aplicativo OAuth | dá acesso só aos repositórios escolhidos, com prazo, sem endereço público de retorno |
+| 24/12/2026 | Leitura periódica do GitHub, e não por webhook | o webhook exigiria uma porta aberta na internet. O custo é um atraso de até cinco minutos |
+| 24/12/2026 | Cópia local só com títulos | reduz o que pode vazar. O texto fica no GitHub, a um clique |
+| 24/12/2026 | Testes lidos pelo Actions, e não pela API de Checks | a documentação informa que o token restrito não alcança Checks. Outros serviços de teste ficam de fora |
+| 24/12/2026 | Repetir um envio só depois de duas buscas pela marca | o GitHub não oferece chave de repetição |
+| 24/12/2026 | Ação externa nunca tem autorização permanente | o que é publicado não volta atrás |
 
 ## Diferenças em relação ao plano original
 

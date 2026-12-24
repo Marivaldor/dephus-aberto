@@ -55,3 +55,8 @@ class Context(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def is_blocked(self) -> bool:
+        """Exige autorização formal e ainda não a tem: nada dele vai a serviços externos."""
+        return self.requires_authorization and not self.authorization_reference

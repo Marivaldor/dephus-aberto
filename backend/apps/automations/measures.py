@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from apps.agenda.models import between
+from apps.github import services as github
 from apps.policy.models import ActionRequest, Status
 from apps.todo.models import Task
 from apps.todo.services import overdue
@@ -33,4 +34,9 @@ MEASURES = {
             status=Status.PENDING, expires_at__gt=timezone.now()
         ).count(),
     ),
+    "github-revisoes": (
+        "Pull requests à espera da sua revisão",
+        lambda: github.reviews().count(),
+    ),
+    "github-falhas": ("Testes com falha no GitHub", lambda: github.failing().count()),
 }

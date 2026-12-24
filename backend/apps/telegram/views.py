@@ -47,7 +47,7 @@ class TelegramView(ScopedAPIView):
             {
                 "slug": context.slug,
                 "name": context.name,
-                "blocked": services.is_blocked(context),
+                "blocked": context.is_blocked,
                 **{w: rules.allows(context.pk, w) for w in ("notices", "content", "chat")},
             }
             for context in rules.contexts.values()
@@ -132,7 +132,7 @@ class ContextView(TelegramView):
 
     def patch(self, request, slug):
         context = get_object_or_404(Context, slug=slug)
-        if services.is_blocked(context):
+        if context.is_blocked:
             raise exceptions.ValidationError(
                 {"detail": "Este contexto exige autorização formal antes de enviar dados."}
             )

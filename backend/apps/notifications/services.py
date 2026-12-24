@@ -82,6 +82,11 @@ def withdraw(reference) -> None:
     Notification.objects.filter(reference=reference, delivered_at=None).delete()
 
 
+def erase(references) -> None:
+    """A origem foi excluída: o texto do aviso sai até do que já tinha sido entregue."""
+    Notification.objects.filter(reference__in=references).delete()
+
+
 def adjustment(source: str) -> int:
     """Quanto o retorno do dono soma ou tira da pontuação de uma origem."""
     since = timezone.now() - FEEDBACK_WINDOW

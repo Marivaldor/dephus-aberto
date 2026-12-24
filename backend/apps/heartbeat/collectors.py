@@ -11,6 +11,9 @@ from django.utils import timezone
 
 from apps.ai import catalog, costs
 from apps.chat.retention import CLEAN, past_retention
+from apps.github import services as github
+from apps.github.models import Connection, Kind, Repository
+from apps.github.models import State as GithubState
 from apps.todo.models import Task
 from apps.todo.services import RESCHEDULE, next_workday, overdue
 
@@ -214,6 +217,98 @@ def old_conversations(context, threshold, previous):
         )
 
 
+def github_connection(context, threshold, previous):
+    connection = Connection.objects.filter(owner_id=context.owner_id).first()
+    if connection is None or not connection.token:
+        return
+    blocked = connection.state == GithubState.BLOCKED
+    if not blocked and not github.is_degraded(connection):
+        return
+    bad = sum(bool(r.error) or github.is_stale(r) for r in github.repositories())
+    late = f"Sem leitura recente: {_count(bad, 'repositório', 'repositórios')}." if bad else ""
+    yield Observation(
+        subject="conexao",
+        title="GitHub suspenso" if blocked else "GitHub com falha na leitura",
+        detail=f"{connection.error} {late}".strip(),
+        level=2 if blocked else 1,
+        urgency=4 if blocked else 3,
+        impact=4 if blocked else 3,
+        link="/github",
+    )
+
+
+def failing_tests(context, threshold, previous):
+    found: dict[Repository, list] = {}
+    for check in github.failing().filter(context=context)[:MAX_ITEMS]:
+        found.setdefault(check.repository, []).append(check)
+    for repository, checks in found.items():
+        places = [
+            f"no pull request #{c.item.number}" if c.item else f"no ramo {c.branch}" for c in checks
+        ]
+        yield Observation(
+            subject=str(repository.pk),
+            title=f"Testes falharam em {repository.name}",
+            detail="; ".join(
+                _preview([f"{c.workflow} {place}" for c, place in zip(checks, places, strict=True)])
+            ),
+            items=sorted(str(c.run_id) for c in checks),
+            urgency=4,
+            impact=4,
+            link="/github",
+        )
+
+
+def _github_items(context, found, subject, title, **weights):
+    rows = list(found.filter(context=context)[:MAX_ITEMS])
+    if rows:
+        yield Observation(
+            subject=subject,
+            title=title(len(rows)),
+            detail="; ".join(_preview([f"{r.repository.name} {r}" for r in rows])),
+            items=sorted(f"{r.repository_id}#{r.number}" for r in rows),
+            link="/github",
+            **weights,
+        )
+
+
+def waiting_reviews(context, threshold, previous):
+    return _github_items(
+        context,
+        github.reviews(),
+        "revisoes",
+        lambda n: _count(n, "pull request espera", "pull requests esperam") + " sua revisão",
+        urgency=4,
+        impact=3,
+    )
+
+
+def assigned_issues(context, threshold, previous):
+    return _github_items(
+        context,
+        github.items().filter(kind=Kind.ISSUE, assigned=True),
+        "atribuidas",
+        lambda n: _count(n, "issue atribuída", "issues atribuídas") + " a você",
+        urgency=3,
+        impact=2,
+    )
+
+
+def idle_pulls(context, threshold, previous):
+    limit = timezone.now() - timedelta(days=threshold)
+    days = _count(threshold, "dia", "dias")
+    return _github_items(
+        context,
+        github.items().filter(kind=Kind.PULL, mine=True, draft=False, updated_at__lt=limit),
+        "parados",
+        lambda n: (
+            _count(n, "pull request seu parado", "pull requests seus parados")
+            + f" há mais de {days}"
+        ),
+        urgency=2,
+        impact=3,
+    )
+
+
 COLLECTORS = {
     c.key: c
     for c in [
@@ -271,6 +366,40 @@ COLLECTORS = {
             "Retenção de conversas",
             "Propõe excluir conversas além do prazo definido em cada contexto.",
             old_conversations,
+        ),
+        Collector(
+            "github-conexao",
+            "Conexão com o GitHub",
+            "Avisa quando o token deixa de valer ou a leitura dos repositórios falha.",
+            github_connection,
+            system=True,
+        ),
+        Collector(
+            "github-testes",
+            "Testes com falha no GitHub",
+            "Avisa quando o GitHub Actions falha no ramo principal ou em um pull request seu.",
+            failing_tests,
+        ),
+        Collector(
+            "github-revisoes",
+            "Revisões pedidas a você",
+            "Avisa quando um pull request espera a sua revisão.",
+            waiting_reviews,
+        ),
+        Collector(
+            "github-issues",
+            "Issues atribuídas a você",
+            "Inclui no resumo as issues em aberto que foram atribuídas a você.",
+            assigned_issues,
+        ),
+        Collector(
+            "github-parados",
+            "Pull requests parados",
+            "Inclui no resumo os seus pull requests que ninguém atualiza.",
+            idle_pulls,
+            threshold=5,
+            unit="dias",
+            maximum=365,
         ),
     ]
 }

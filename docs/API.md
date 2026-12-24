@@ -85,6 +85,14 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `PATCH /api/v1/ai` | modelo principal, reserva e teto mensal | confirmação nos últimos 5 minutos |
 | `PUT, DELETE /api/v1/ai/providers/{slug}` | grava ou remove a chave | confirmação nos últimos 5 minutos |
 | `PUT, DELETE /api/v1/ai/budgets` | teto por agente e tarefa | confirmação nos últimos 5 minutos |
+| `GET /api/v1/github` | situação, repositórios e últimos envios. Nunca traz o token | segundo fator |
+| `PUT /api/v1/github` | grava o token | confirmação nos últimos 5 minutos |
+| `DELETE /api/v1/github` | desconecta e apaga token, cópias e fila | segundo fator |
+| `POST /api/v1/github/refresh` | antecipa a leitura | segundo fator |
+| `POST /api/v1/github/retry` | tenta de novo uma conexão suspensa | confirmação nos últimos 5 minutos |
+| `POST /api/v1/github/repositories` | acompanha um repositório: `id` e `context` | confirmação nos últimos 5 minutos |
+| `GET, DELETE /api/v1/github/repositories/{id}` | lista o que está em aberto; remove do Dephus | segundo fator |
+| `PATCH /api/v1/github/repositories/{id}` | liga ou desliga a escrita, com `can_write` | confirmação nos últimos 5 minutos |
 | `GET /api/v1/telegram` | situação, permissões por contexto e últimos envios. Nunca traz o token | segundo fator |
 | `PUT, PATCH /api/v1/telegram` | grava o token ou, com `can_approve`, liga a aprovação pelo celular | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/telegram` | desconecta e apaga token, vínculo e permissões | segundo fator |

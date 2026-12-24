@@ -11,6 +11,8 @@ from django.utils import timezone
 
 from apps.agenda.models import between
 from apps.automations.measures import day_bounds
+from apps.github import services as github
+from apps.github.models import Kind as GithubKind
 from apps.heartbeat.collectors import COLLECTORS
 from apps.heartbeat.engine import rules
 from apps.heartbeat.models import Signal
@@ -118,6 +120,29 @@ def idle():
     ]
 
 
+def projects():
+    """Issues por prioridade, tirada das etiquetas, e o que espera o dono."""
+    issues = list(github.items().filter(kind=GithubKind.ISSUE))
+    levels = ("Prioridade alta", "Prioridade normal ou não informada", "Prioridade baixa")
+    gaps = [
+        f"{r.name}: {r.error or 'sem leitura recente'}"
+        for r in github.repositories()
+        if r.error or github.is_stale(r)
+    ]
+    return [
+        *(
+            _section(name, [f"{i.repository.name} {i}" for i in issues if github.priority(i) == n])
+            for n, name in enumerate(levels)
+        ),
+        _section("Esperam sua revisão", (f"{i.repository.name} {i}" for i in github.reviews())),
+        _section(
+            "Testes com falha",
+            (f"{c.repository.name}: {c.workflow} em {c.branch}" for c in github.failing()),
+        ),
+        *([_section("Leitura incompleta", gaps)] if gaps else []),
+    ]
+
+
 def _disks():
     seen = set()
     for path in settings.DISK_PATHS:
@@ -167,6 +192,11 @@ REPORTS = {
         f"Última atividade de cada uma. O prazo é o da regra {COLLECTORS['tarefas-paradas'].label}"
         " no Monitoramento.",
         idle,
+    ),
+    "github": Report(
+        "Projetos no GitHub",
+        "Issues em aberto por prioridade das etiquetas, revisões pedidas e testes com falha.",
+        projects,
     ),
     "servidor": Report(
         "Diagnóstico do servidor",

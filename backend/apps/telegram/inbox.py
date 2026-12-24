@@ -288,7 +288,7 @@ def _decide(connection, pk, message_id, approve: bool) -> tuple[str, dict | None
         .select_related("context")
         .get(pk=item.action_id)
     )
-    if approve and (not connection.can_approve or tools.get(action.tool).destructive):
+    if approve and (not connection.can_approve or tools.get(action.tool).always_asks):
         return "A aprovação deste pedido é feita no painel.", None
     try:
         if approve:

@@ -26,6 +26,7 @@ from apps.chat import stream
 from apps.chat.models import FileUse, Message, ToolCall
 from apps.contexts.models import AutonomyLevel, Context
 from apps.core.db import data_scope
+from apps.github import services as github
 from apps.knowledge import services as knowledge
 from apps.policy import gate
 from apps.policy.models import ActionRequest
@@ -86,6 +87,23 @@ class NewEvent(_Arguments):
     inicio: datetime = Field(description="Horário de Brasília, AAAA-MM-DDTHH:MM")
     fim: datetime | None = Field(default=None, description="Sem fim, dura uma hora")
     local: str = Field(default="", max_length=300)
+
+
+class ProjectQuery(_Arguments):
+    repositorio: str = Field(default="", max_length=200, description="Vazio consulta todos")
+    busca: str = Field(default="", max_length=100, description="Palavra do título ou etiqueta")
+
+
+class NewIssue(_Arguments):
+    repositorio: str = Field(max_length=200, description="No formato dono/nome")
+    titulo: Title
+    texto: str = Field(default="", max_length=github.MAX_BODY, description="Em Markdown")
+
+
+class NewComment(_Arguments):
+    repositorio: str = Field(max_length=200, description="No formato dono/nome")
+    numero: int = Field(ge=1, le=10**9, description="Número da issue ou do pull request")
+    texto: str = Field(min_length=1, max_length=github.MAX_BODY, description="Em Markdown")
 
 
 def _tasks(reply: Message, args) -> Outcome:
@@ -200,6 +218,91 @@ def _event(reply: Message, args: NewEvent) -> Outcome:
     )
 
 
+def _describe(item) -> str:
+    marks = [
+        item.get_kind_display(),
+        f"de {item.author}",
+        f"atualizado em {timezone.localtime(item.updated_at):%d/%m/%Y}",
+        *(["etiquetas: " + ", ".join(item.labels)] if item.labels else []),
+        *(["atribuído ao dono"] if item.assigned else []),
+        *(["espera a revisão do dono"] if item.review else []),
+    ]
+    return f"- {item} | " + " | ".join(marks)
+
+
+def _projects(reply: Message, args: ProjectQuery) -> Outcome:
+    rows = github.repositories().filter(context=reply.context)
+    if args.repositorio:
+        rows = rows.filter(name__iexact=args.repositorio)
+    if not (rows := list(rows)):
+        raise Refused("Este repositório não está neste contexto.")
+    lines, wanted, count = [], args.busca.casefold(), 0
+    for repository in rows:
+        read = repository.synced_at
+        when = f"lido em {timezone.localtime(read):%d/%m/%Y %H:%M}" if read else "ainda não lido"
+        lines.append(f"Repositório {repository.name}, {when}")
+        lines += [f"- Atenção: {gap}" for gap in filter(None, [repository.error, *repository.gaps])]
+        for check in repository.checks.filter(item=None):
+            lines.append(f"- Testes: {check.workflow}, {check.get_result_display()}")
+        for item in sorted(repository.items.all(), key=github.priority):
+            if wanted in f"{item.title} {' '.join(item.labels)}".casefold():
+                count += 1
+                lines.append(_describe(item))
+    # Os títulos ficam só na cópia local: remover o repositório precisa bastar para que sumam.
+    return Outcome("\n".join(lines), f"Itens em aberto enviados: {count}.")
+
+
+def _to_github(reply, tool, name: str, summary: str, preview: list, **arguments) -> Outcome:
+    try:
+        repository = github.writable(name)
+    except github.Refused as exc:
+        raise Refused(str(exc)) from exc
+    readers = "privado" if repository.private else "PÚBLICO: qualquer pessoa poderá ler"
+    return _propose(
+        reply,
+        tool,
+        {"repositorio": repository.name, "id": repository.github_id, **arguments},
+        f"{summary} em {repository.name}",
+        [f"Repositório {readers}", *filter(None, preview)],
+    )
+
+
+def _issue(reply: Message, args: NewIssue) -> Outcome:
+    return _to_github(
+        reply,
+        github.CREATE_ISSUE,
+        args.repositorio,
+        f"Criar a issue {args.titulo}",
+        [args.titulo, args.texto],
+        titulo=args.titulo,
+        texto=args.texto,
+    )
+
+
+def _comment(reply: Message, args: NewComment) -> Outcome:
+    found = github.items().filter(repository__name__iexact=args.repositorio, number=args.numero)
+    target = found.filter(context=reply.context).first()
+    if target is None:
+        raise Refused(f"Não há issue nem pull request em aberto com o número {args.numero}.")
+    return _to_github(
+        reply,
+        github.COMMENT,
+        args.repositorio,
+        f"Comentar em #{args.numero}",
+        [str(target), args.texto],
+        numero=args.numero,
+        texto=args.texto,
+    )
+
+
+def _has_projects(context: Context) -> bool:
+    return github.repositories().filter(context=context).exists()
+
+
+def _can_write(context: Context) -> bool:
+    return github.repositories().filter(context=context, can_write=True).exists()
+
+
 @dataclass(frozen=True)
 class ChatTool:
     label: str
@@ -207,6 +310,7 @@ class ChatTool:
     arguments: type[_Arguments]
     run: Callable  # (resposta, argumentos) -> Outcome
     proposes: bool = False
+    available: Callable = lambda context: True
 
 
 TOOLS = {
@@ -243,6 +347,31 @@ TOOLS = {
         _event,
         proposes=True,
     ),
+    "consultar_github": ChatTool(
+        "Consultar GitHub",
+        "Lista issues e pull requests em aberto e os resultados dos testes nos repositórios deste "
+        "contexto. Traz só títulos, não o texto.",
+        ProjectQuery,
+        _projects,
+        available=_has_projects,
+    ),
+    "propor_issue": ChatTool(
+        "Propor issue no GitHub",
+        "Prepara uma issue para o dono aprovar. Só quando o dono pedir.",
+        NewIssue,
+        _issue,
+        proposes=True,
+        available=_can_write,
+    ),
+    "propor_comentario": ChatTool(
+        "Propor comentário no GitHub",
+        "Prepara um comentário em uma issue ou pull request para o dono aprovar. Só quando o dono "
+        "pedir.",
+        NewComment,
+        _comment,
+        proposes=True,
+        available=_can_write,
+    ),
 }
 
 
@@ -254,7 +383,8 @@ def _offered(context: Context) -> list[ToolDefinition]:
             parameters_json_schema=tool.arguments.model_json_schema(),
         )
         for name, tool in TOOLS.items()
-        if not tool.proposes or context.autonomy_level >= AutonomyLevel.COPILOT
+        if (not tool.proposes or context.autonomy_level >= AutonomyLevel.COPILOT)
+        and tool.available(context)
     ]
     return found + [
         ToolDefinition(

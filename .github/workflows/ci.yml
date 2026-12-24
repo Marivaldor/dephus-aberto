@@ -86,7 +86,7 @@ jobs:
     env:
       DEPHUS_BACKUP_PASSIN: pass:somente-ci
       E2E_INTERRUPT: docker compose --project-directory .. restart backend
-      E2E_PHONE: docker compose --project-directory .. exec -T backend python manage.py telegram_simulado
+      E2E_MANAGE: docker compose --project-directory .. exec -T backend python manage.py
       E2E_EMAIL: teste@example.com
       E2E_PASSWORD: Cavalo-Azul-Estrela-42
     steps:

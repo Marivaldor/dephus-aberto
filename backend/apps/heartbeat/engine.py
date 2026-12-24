@@ -133,6 +133,14 @@ def _run(collector, context, threshold, adjustment) -> None:
         _resolve(signal)
 
 
+def forget_repository(sender, instance, **kwargs) -> None:
+    """O repositório saiu do Dephus: os avisos com os títulos dele saem também. A próxima rodada
+    recria o que ainda valer para os outros repositórios do contexto."""
+    signals = Signal.objects.filter(context=instance.context_id, collector__startswith="github-")
+    notifications.erase([signal.pk for signal in signals])
+    signals.delete()
+
+
 def rules() -> dict[str, CollectorRule]:
     saved = {rule.collector: rule for rule in CollectorRule.objects.all()}
     return {

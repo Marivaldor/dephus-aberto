@@ -9,8 +9,8 @@ const EMAIL = process.env.E2E_EMAIL ?? "";
 const PASSWORD = process.env.E2E_PASSWORD ?? "";
 // Comando que derruba o servidor de API no meio de uma resposta.
 const INTERRUPT = process.env.E2E_INTERRUPT;
-// O celular do dono no Telegram fictício.
-const PHONE = process.env.E2E_PHONE ?? "";
+// Comandos do servidor, para mexer nos serviços fictícios.
+const MANAGE = process.env.E2E_MANAGE ?? "";
 const SHOTS = process.env.E2E_SHOTS;
 
 let secret = "";
@@ -671,8 +671,57 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(page.getByText(/1 tarefa reagendada para/)).toBeVisible({ timeout: 10_000 });
   await shot(page, "20-historico");
 
+  // GitHub: token restrito, repositório de um contexto, leitura, proposta aprovada e desconexão.
+  const github = (command: string) => execSync(`${MANAGE} github_simulado ${command}`).toString();
+  github("limpar");
+  await page.getByRole("link", { name: "GitHub", exact: true }).click();
+  await page.getByLabel("Token do GitHub").fill(`ghp_${"a".repeat(36)}`);
+  await page.getByRole("button", { name: "Conectar", exact: true }).click();
+  await confirmCode(page);
+  await expect(page.getByText(/tokens clássicos dão acesso a tudo/)).toBeVisible();
+  await page.getByLabel("Token do GitHub").fill(`github_pat_${"a".repeat(40)}`);
+  await page.getByRole("button", { name: "Conectar", exact: true }).click();
+  await expect(page.getByText(/Conectado, conta dono-ficticio/)).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel("Repositório", { exact: true }).selectOption({ label: "exemplo/aplicativo" });
+  await page.getByLabel("Contexto", { exact: true }).selectOption({ label: "Pessoal" });
+  await page.getByRole("button", { name: "Acompanhar" }).click();
+  const app = page.getByRole("listitem", { name: "exemplo/aplicativo" });
+  await app.getByRole("button", { name: /2 issues e 1 pull request/ }).click({ timeout: 20_000 });
+  await expect(app.getByText(/espera sua revisão/)).toBeVisible();
+  await app.getByRole("checkbox", { name: /Permitir propostas/ }).click();
+  await expect(app.getByRole("checkbox", { name: /Permitir propostas/ })).toBeChecked();
+  github("testes failure");
+  await page.getByRole("button", { name: "Atualizar agora" }).click();
+  await expect(app.getByText("falhou em main")).toBeVisible({ timeout: 20_000 });
+
+  await page.getByRole("link", { name: "Chat" }).click();
+  await page
+    .getByLabel("Mensagem")
+    .fill(
+      "use consultar_github {}\n" +
+        'use propor_issue {"repositorio":"exemplo/aplicativo","titulo":"Rever o frete grátis"}',
+    );
+  await page.getByLabel("Mensagem").press("Enter");
+  const issue = page.getByRole("region", { name: /Criar a issue Rever o frete grátis/ });
+  await expect(issue).toContainText("Repositório privado", { timeout: 30_000 });
+  await expect(issue).toContainText("Sai do Dephus");
+  await narrow(page, "48-github-proposta-celular");
+  await issue.getByRole("button", { name: "Aprovar" }).click();
+  await expect(issue).toContainText("Na fila de envio", { timeout: 10_000 });
+  await page.getByRole("link", { name: "GitHub", exact: true }).click();
+  await expect(page.getByText(/^Enviada, /).first()).toBeVisible({ timeout: 80_000 });
+  expect(github("ver").split("Rever o frete grátis").length).toBe(2);
+  await page.getByRole("button", { name: "Atualizar agora" }).click();
+  await app.getByRole("button", { name: /3 issues e 1 pull request/ }).click({ timeout: 80_000 });
+  await shot(page, "49-github");
+  await narrow(page, "50-github-celular");
+  await page.getByRole("button", { name: "Desconectar" }).click();
+  await page.getByRole("button", { name: /Confirmar: apagar/ }).click();
+  await expect(page.getByLabel("Token do GitHub")).toBeVisible();
+  await expect(app).toHaveCount(0);
+
   // Telegram: token, conta vinculada pelo celular, permissões, conversa e parada geral.
-  const send = (command: string) => execSync(`${PHONE} ${command}`).toString();
+  const send = (command: string) => execSync(`${MANAGE} telegram_simulado ${command}`).toString();
   await page.getByRole("link", { name: "Telegram" }).click();
   await page.getByLabel("Token do bot").fill("123456:token-ficticio-para-testes");
   await page.getByRole("button", { name: "Conectar", exact: true }).click();

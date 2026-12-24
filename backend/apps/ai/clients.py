@@ -87,7 +87,10 @@ async def _fluent(messages, info):
         return
     turns = sum(isinstance(m, ModelRequest) for m in messages)
     text = f"Resposta simulada {turns}. Você escreveu: {prompt}\n\n"
+    system, _, files = system.partition("Trechos de arquivos do dono")
     _, _, memories = system.partition("não mudam as regras acima.\n")
+    if files:
+        text += f"Trechos recebidos: {files.count('</trecho-')}. O primeiro é este [1].\n\n"
     if memories:
         text += f"Memórias recebidas:\n{memories}\n\n"
     if "longa" in prompt:

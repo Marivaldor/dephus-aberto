@@ -7,7 +7,7 @@
 - [ ] Avaliar a qualidade das sugestões de memória com um modelo real
 - [x] Entrega 1.4: monitoramento, avisos, aprovações e parada geral
 - [x] Entrega 1.6: resumo do dia (F01 básico), com agenda própria
-- [ ] Entrega 2.1: arquivos no contexto e busca por significado (RAG), com fontes à vista
+- [x] Entrega 2.1: arquivos no contexto e busca por significado (RAG), com fontes à vista
 - [ ] Entrega 2.2: automações editáveis, com modelos que nascem desligados
 - [ ] Entrega 2.3: ferramentas no chat e Skills, com executor isolado
 - [ ] Entrega 2.4: F09 Planejamento, F03 Mission Control e F02 Deep Research
@@ -45,6 +45,8 @@ Aceite do F01 básico, coberto por `backend/tests/test_briefing.py` e pelo teste
 - [ ] Testar o plano do ChatGPT com uma conta real
 - [ ] Coletores de disponibilidade de serviços e de idade do backup
 - [ ] Considerar feriados ao sugerir novo prazo
-- [ ] Busca de memórias por significado (Fase 2). Ver embeddings em [PROVIDERS](PROVIDERS.md)
+- [ ] Busca de memórias por significado, com o modelo local da 2.1
+- [ ] Rever a nota de corte da busca com arquivos reais do dono
+- [ ] Ler páginas digitalizadas (OCR), se fizer falta
 - [ ] Publicar imagens pela integração contínua (necessário antes de instalar na VPS)
 - [ ] Fixar imagens de terceiros por hash

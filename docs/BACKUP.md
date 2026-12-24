@@ -16,6 +16,7 @@ A cópia automática para fora da VPS **ainda não existe**: falta escolher o de
 - Se não houver backup nas últimas 25 horas, ele faz um assim que inicia.
 - O arquivo é um `pg_dump` cifrado com AES-256-GCM usando o certificado público. A VPS cria backups que ela mesma não consegue abrir.
 - Passadas 26 horas sem sucesso, `docker compose ps` mostra o serviço como `unhealthy`. O aviso ativo chega com o Heartbeat (entrega 1.4).
+- Os arquivos enviados ficam no banco e entram em todos os backups. O espaço em `backups/` pode chegar ao total dos arquivos vezes os dias guardados.
 
 Backup manual:
 

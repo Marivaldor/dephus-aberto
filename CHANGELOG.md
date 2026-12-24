@@ -4,6 +4,17 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.7.0 (24/12/2026)
+
+Entrega 2.1: arquivos e busca por significado.
+
+- Tela Arquivos, por contexto: PDF, Word (.docx), Markdown, texto e CSV, até 10 MB cada e 500 MB no total.
+- Busca por palavras e pelo significado, com nome do arquivo, página e o motivo de cada resultado.
+- O chat recebe só os trechos ligados à pergunta e mostra quais foram enviados, com link para o trecho.
+- Cada arquivo pode ficar fora do chat. Contexto corporativo só aceita arquivos com a autorização formal registrada.
+- A leitura e o modelo de busca rodam em um serviço próprio (`reader`), sem internet, sem banco e sem segredos. Nenhum arquivo vai a terceiros para ser indexado.
+- Excluir um arquivo apaga também os trechos, os vetores e as citações nas conversas.
+
 ## 0.6.0 (23/12/2026)
 
 Entrega 1.6: resumo do dia (F01 básico).

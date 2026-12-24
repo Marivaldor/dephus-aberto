@@ -1,6 +1,7 @@
 from django.db import models
 
 from apps.core.db import ContextScopedModel
+from apps.knowledge.models import Chunk
 from apps.memory.models import MemoryItem
 
 
@@ -73,3 +74,18 @@ class MemoryUse(ContextScopedModel):
 
     def __str__(self):
         return f"{self.message_id} {self.memory_id}"
+
+
+class FileUse(ContextScopedModel):
+    """Trechos entregues ao modelo em cada resposta, com o número usado na citação."""
+
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="file_uses")
+    chunk = models.ForeignKey(Chunk, on_delete=models.CASCADE, related_name="uses")
+    number = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [models.UniqueConstraint(fields=["message", "number"], name="chat_file_use")]
+
+    def __str__(self):
+        return f"{self.message_id} [{self.number}]"

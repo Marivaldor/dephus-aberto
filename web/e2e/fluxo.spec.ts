@@ -344,6 +344,86 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.emulateMedia({ colorScheme: "light" });
 
+  // Arquivos: um PDF de verdade, feito pelo navegador, é lido, encontrado e citado no chat.
+  const printer = await browser.newPage();
+  await printer.setContent(
+    `<p>Manual fictício do projetor da sala azul.</p>
+     <p style="break-before: page">Garantia: a troca da lâmpada é coberta por dezoito meses.</p>`,
+  );
+  const pdf = await printer.pdf();
+  await printer.close();
+  await page.getByRole("link", { name: "Arquivos" }).click();
+  await expect(page.getByText("Nenhum arquivo neste contexto.")).toBeVisible();
+  await page.getByLabel("Escolher arquivos").setInputFiles([
+    { name: "manual-projetor.pdf", mimeType: "application/pdf", buffer: pdf },
+    {
+      name: "receita.md",
+      mimeType: "text/markdown",
+      buffer: Buffer.from("# Bolo de fubá\n\nMisture o fubá com o leite morno.\n"),
+    },
+    { name: "falso.pdf", mimeType: "application/pdf", buffer: Buffer.from("não é um PDF") },
+    { name: "programa.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") },
+  ]);
+  await expect(page.getByText(/programa\.exe: Tipo não aceito/)).toBeVisible();
+  const stored = page.getByRole("region", { name: "Guardados" }).getByRole("listitem");
+  await expect(stored).toHaveCount(3);
+  await expect(stored.filter({ hasText: "manual-projetor.pdf" })).toContainText("2 páginas", {
+    timeout: 20_000,
+  });
+  const broken = stored.filter({ hasText: "falso.pdf" });
+  await expect(broken.getByRole("button", { name: "Tentar de novo" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await broken.getByRole("button", { name: "Excluir falso.pdf" }).click();
+  await broken.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(stored).toHaveCount(2);
+  await page.getByLabel("O que você procura").fill("garantia da lâmpada");
+  await page.getByRole("button", { name: "Buscar" }).click();
+  const hits = page.getByRole("list", { name: "Resultados" }).getByRole("listitem");
+  await expect(hits.first()).toContainText("manual-projetor.pdf, página 2");
+  await expect(hits.first()).toContainText("pelas palavras");
+  // Sem nenhuma palavra em comum: só o modelo local encontra.
+  await expect(stored.filter({ hasText: "em preparo" })).toHaveCount(0, { timeout: 40_000 });
+  await page.getByLabel("O que você procura").fill("Como preparar um doce de milho?");
+  await page.getByRole("button", { name: "Buscar" }).click();
+  await expect(hits.first()).toContainText("receita.md");
+  await expect(hits.first()).toContainText("Encontrado pelo significado");
+  await shot(page, "24-arquivos");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(400);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await shot(page, "24-arquivos-celular");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("link", { name: "Chat", exact: true }).click();
+  await page.getByRole("button", { name: "Nova conversa" }).click();
+  await expect(replies).toHaveCount(0);
+  await page.getByLabel("Mensagem").fill("Qual a garantia da lâmpada?");
+  await page.getByLabel("Mensagem").press("Enter");
+  await expect(replies.last()).toContainText("O primeiro é este [1].");
+  await replies.last().getByText("Trechos de arquivos enviados ao modelo").click();
+  await shot(page, "25-chat-arquivos");
+  await replies.last().getByRole("link", { name: "manual-projetor.pdf, página 2" }).click();
+  await expect(page.locator("#trecho-2")).toContainText("coberta por dezoito meses");
+  await expect(page.locator("#trecho-2")).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("#trecho-2")).toBeInViewport();
+  await shot(page, "26-arquivo-trecho");
+  const original = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Baixar o original" }).click();
+  expect(readFileSync(await (await original).path()).equals(pdf)).toBe(true);
+  await page.getByRole("link", { name: "Voltar aos arquivos" }).click();
+  const manual = stored.filter({ hasText: "manual-projetor.pdf" });
+  await manual.getByRole("button", { name: "Excluir manual-projetor.pdf" }).click();
+  await manual.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(stored).toHaveCount(1);
+  await page.getByRole("link", { name: "Chat", exact: true }).click();
+  await page.getByRole("link", { name: "Qual a garantia da lâmpada?" }).click();
+  await expect(replies.last()).toContainText("O primeiro é este [1].");
+  await expect(replies.last()).not.toContainText("Trechos de arquivos enviados ao modelo");
+
   // Parada geral: um clique para parar, segundo fator para retomar.
   await page.getByRole("button", { name: "Parar tudo" }).click();
   await page.getByRole("button", { name: "Confirmar parada" }).click();

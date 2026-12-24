@@ -28,6 +28,24 @@ jobs:
           uv run python manage.py makemigrations --check --dry-run
           uv run pytest
 
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: reader
+    env:
+      MODEL_DIR: /tmp/modelo
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: grep -m1 "model name" /proc/cpuinfo; grep -om1 avx512_vnni /proc/cpuinfo || true
+      - run: uv run python download_model.py "$MODEL_DIR"
+      - run: uv run pytest -s
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 15

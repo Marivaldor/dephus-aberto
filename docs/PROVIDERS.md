@@ -10,7 +10,7 @@ Conferido nas páginas oficiais em 23/12/2026. Preços e regras mudam: confira d
 | ChatGPT / Codex | Sim, como modelo do chat, com condições | O login oficial da OpenAI atende aplicativos de código aberto, inclusive em servidor próprio. Veja "Plano do ChatGPT". [Fonte](https://developers.openai.com/siwc/token-sharing-open-source) |
 | OpenCode Go | Não por enquanto | O plano foi feito para agentes de código. O Hermes está na lista de clientes validados, um chat pessoal próprio não. Pode seguir no Hermes. [Fonte](https://opencode.ai/docs/go/) |
 
-Exceção no OpenCode Go: a página diz que qualquer cliente, inclusive um provedor de memória, pode usar a chave do Go nos modelos de embeddings (busca por significado) e de decisão. Saem a preço de tabela, sem o desconto do plano: Qwen3 Embedding 8B a US$ 0,01 e text-embedding-3-small a US$ 0,02 por milhão de tokens. A tabela de privacidade não informa a retenção desses modelos. É uma opção para a Fase 2, ainda não usada.
+Exceção no OpenCode Go: a página diz que qualquer cliente, inclusive um provedor de memória, pode usar a chave do Go nos modelos de embeddings (busca por significado) e de decisão. Saem a preço de tabela, sem o desconto do plano: Qwen3 Embedding 8B a US$ 0,01 e text-embedding-3-small a US$ 0,02 por milhão de tokens. A tabela de privacidade não informa a retenção desses modelos. Não foi preciso: desde a 2.1, o modelo de busca roda no próprio servidor.
 
 ## Plano do ChatGPT
 

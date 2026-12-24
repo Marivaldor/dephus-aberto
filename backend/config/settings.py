@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "apps.memory",
     "apps.todo",
     "apps.agenda",
+    "apps.knowledge",
     "apps.chat",
     "apps.erp",
     "apps.heartbeat",
@@ -107,6 +108,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60,
         "options": {"expires": 50},
     },
+    "arquivos": {
+        "task": "apps.knowledge.tasks.sweep",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
     "entregas": {
         "task": "apps.heartbeat.tasks.tick",
         "schedule": 60,
@@ -120,6 +126,14 @@ CELERY_BEAT_SCHEDULE = {
 }
 # Pastas cujo disco é medido. Em contêiner, "/" informa o disco do servidor onde o Docker grava.
 DISK_PATHS = env_list("DEPHUS_DISK_PATHS") or ["/"]
+
+# Leitura de arquivos e busca por significado, em um serviço sem internet (pasta reader/).
+READER_URL = env("READER_URL", "http://localhost:8100")
+FILES_LIMIT = int(env("DEPHUS_FILES_LIMIT_MB", "500")) * 1024**2
+# Trocar o modelo refaz os vetores sozinho. Mudar as dimensões exige migração.
+EMBEDDING_MODEL = "multilingual-e5-small-1"
+EMBEDDING_DIMENSIONS = 384
+EMBEDDING_MIN_SIMILARITY = 0.15  # medido em reader/tests/test_model.py
 
 # Provedor fictício, sem rede e sem custo real, para desenvolvimento e testes.
 AI_SIMULATED = env_bool("DEPHUS_SIMULATED_AI")

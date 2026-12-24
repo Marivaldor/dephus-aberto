@@ -10,6 +10,8 @@ flowchart LR
   R --> Q[worker<br/>Celery]
   Q --> P
   Q --> I[Provedores de IA]
+  B --> L[reader<br/>arquivos e modelo de busca]
+  Q --> L
   M[migrate<br/>roda e termina] --> P
   K[backup<br/>diário] --> P
 ```
@@ -17,6 +19,7 @@ flowchart LR
 - `nginx` é a única porta publicada, e somente em `127.0.0.1`. API e telas ficam na mesma origem, sem CORS.
 - PostgreSQL, Redis, `migrate` e `backup` estão na rede `data`, que não tem saída para a internet.
 - O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
+- `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
 - Só o `worker` chama provedores de IA. Ele não recebe conexões e não alcança as telas.
 
 ## Módulos do backend
@@ -30,6 +33,7 @@ flowchart LR
 | `notifications` | avisos, silêncio, agrupamento e limite |
 | `policy` | portão de ações, aprovações e parada geral |
 | `memory` | memórias, sugestões, exportação e importação |
+| `knowledge` | arquivos, trechos e busca |
 | `todo` | tarefas |
 | `agenda` | compromissos escritos pelo dono |
 | `chat` | conversas, geração e eventos em tempo real |
@@ -38,7 +42,7 @@ flowchart LR
 | `briefing` | resumo do dia, só leitura |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
-Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `memory`, `todo` e `agenda`. O `import-linter` impede o contrário.
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `memory`, `knowledge`, `todo` e `agenda`. O `import-linter` impede o contrário.
 
 ## Caminho de uma requisição
 
@@ -63,10 +67,21 @@ Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` nã
 1. Ao terminar uma resposta, o `worker` pede ao gateway até três sugestões sobre a mensagem do dono. É uma chamada separada, com custo próprio (`memoria / sugestao`), e pode ser desligada por contexto.
 2. A resposta do modelo é validada item a item. Repetidas, já excluídas ou com sinal de senha e chave são descartadas.
 3. A sugestão espera a revisão do dono. Se contradiz uma memória ativa, ele escolhe substituir ou manter as duas. A substituída fica guardada, com data.
-4. A cada pergunta, `recall` escolhe até 30 memórias ativas e válidas do contexto: preferências primeiro, depois as mais próximas do assunto pela busca textual do PostgreSQL. A busca por significado fica para a Fase 2.
+4. A cada pergunta, `recall` escolhe até 30 memórias ativas e válidas do contexto: preferências primeiro, depois as mais próximas do assunto pela busca textual do PostgreSQL. A busca por significado ainda não foi ligada às memórias.
 5. Elas entram no pedido como dados e ficam registradas na resposta, com a origem à vista na tela.
 
 O banco é a fonte única. O Markdown exportado contém dados pessoais e não deve ir para o Git.
+
+## Caminho de um arquivo
+
+1. A API confere tipo, tamanho, repetição, espaço e a autorização do contexto. O original fica no PostgreSQL, sob o mesmo isolamento e o mesmo backup dos outros dados.
+2. O `worker` manda o conteúdo ao `reader`, que o abre em um processo descartável, com limite de tempo, processador e memória. Volta só texto.
+3. O texto é dividido em trechos de cerca de 1.000 caracteres, por página e título, e já pode ser buscado por palavras.
+4. O `reader` calcula um vetor por trecho com o modelo `multilingual-e5-small` (licença MIT). A ordem dos resultados soma as duas buscas.
+5. No chat, vão ao modelo de IA até 6 trechos, e só os que têm metade das palavras da pergunta ou significado próximo. Eles entram como dados, entre marcas sorteadas a cada pergunta, e ficam registrados na resposta.
+6. Se `worker` ou `reader` cair, a varredura de cada minuto retoma de onde parou.
+
+A nota de corte foi medida com perguntas fictícias em português que quase não repetem palavras da resposta (`reader/tests/test_model.py`): cerca de 3 em cada 4 perguntas com resposta passam, e 1 em cada 10 sem relação também passa. A resposta certa ficou entre os três primeiros resultados em 28 de 32 casos. São amostras pequenas: convém rever com arquivos reais.
 
 ## Monitoramento e ações
 

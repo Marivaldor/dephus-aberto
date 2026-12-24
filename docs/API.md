@@ -23,6 +23,10 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/memories/{id}/confirm` | confirma uma sugestão. `{"replace": true}` substitui a que ela contradiz | segundo fator |
 | `GET /api/v1/contexts/{slug}/memories/export` | arquivo Markdown com as memórias ativas | segundo fator |
 | `POST /api/v1/contexts/{slug}/memories/import` | com `content`, só compara. Com `selected` (lista de `key`), grava os itens escolhidos | segundo fator |
+| `GET, POST /api/v1/contexts/{slug}/documents` | lista, com espaço usado, ou recebe um arquivo (`multipart/form-data`, campo `file`) | segundo fator |
+| `GET /api/v1/contexts/{slug}/documents/search?q=` | busca. `meaning: false` indica que só as palavras foram usadas | segundo fator |
+| `GET, PATCH, POST, DELETE /api/v1/documents/{id}` | lê o texto, muda `use_in_chat`, tenta ler de novo ou exclui | segundo fator |
+| `GET /api/v1/documents/{id}/file` | baixa o original | segundo fator |
 | `GET, POST /api/v1/contexts/{slug}/tasks` | lista ou cria tarefa | segundo fator |
 | `PATCH, DELETE /api/v1/tasks/{id}` | edita, conclui (`{"done": true}`) ou exclui | segundo fator |
 | `GET /api/v1/events` | compromissos dos próximos 60 dias, de todos os contextos | segundo fator |

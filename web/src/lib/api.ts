@@ -29,16 +29,17 @@ function describe(body: ErrorBody | null): string {
 
 export async function api<T = unknown>(path: string, method = "GET", data?: object): Promise<T> {
   let response: Response;
+  const form = data instanceof FormData;
   try {
     response = await fetch(path, {
       method,
       credentials: "same-origin",
       headers: {
         Accept: "application/json",
-        ...(data ? { "Content-Type": "application/json" } : {}),
+        ...(data && !form ? { "Content-Type": "application/json" } : {}),
         ...(method === "GET" ? {} : { "X-CSRFToken": csrfToken() }),
       },
-      body: data ? JSON.stringify(data) : undefined,
+      body: form ? data : data && JSON.stringify(data),
     });
   } catch {
     throw new ApiError(0, "network", "Sem conexão com o servidor. Verifique a rede.", null);
@@ -163,6 +164,43 @@ export type Message = {
   error: string;
   created_at: string;
   memories: Pick<Memory, "id" | "kind" | "text" | "origin" | "origin_conversation" | "created_at">[];
+  files: { number: number; document: string; name: string; position: number; page: number | null }[];
+};
+
+export type StoredFile = {
+  id: string;
+  context: string;
+  name: string;
+  kind: string;
+  size: number;
+  status: "na_fila" | "lendo" | "pronto" | "falhou";
+  status_label: string;
+  error: string;
+  pages: number | null;
+  empty_pages: number;
+  chunks: number;
+  waiting: number;
+  use_in_chat: boolean;
+  created_at: string;
+};
+
+export type FileList = { allowed: boolean; used: number; limit: number; items: StoredFile[] };
+
+export type FileText = StoredFile & {
+  text: { position: number; page: number | null; heading: string; text: string }[];
+};
+
+export type FileSearch = {
+  meaning: boolean;
+  items: {
+    document: string;
+    name: string;
+    position: number;
+    page: number | null;
+    text: string;
+    by_words: boolean;
+    by_meaning: boolean;
+  }[];
 };
 
 export type MemoryKind =

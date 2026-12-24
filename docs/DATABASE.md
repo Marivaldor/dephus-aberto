@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 18 com a extensão `vector`, já instalada para a busca semântica da Fase 2.
+PostgreSQL 18 com a extensão `vector`, usada na busca por significado.
 
 ## Papéis
 
@@ -31,6 +31,10 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 **`memory_forgottenmemory`**: impressão digital (HMAC) de cada memória excluída ou recusada, sem o texto. Impede que a mesma frase volte como sugestão. Trocar a `django_secret_key` invalida essas impressões.
 
 **`chat_memoryuse`**: memórias entregues ao modelo em cada resposta. Some junto com a memória ou com a resposta.
+
+**`knowledge_document`**, **`knowledge_documentfile`** e **`knowledge_chunk`**: arquivo e sua situação, conteúdo original e trechos com índice textual e vetor de 384 posições. `embedding_model` guarda a receita usada: se ela mudar, os vetores são refeitos. A comparação de vetores é exata, sem índice aproximado: com 20 mil trechos, a consulta levou menos de 0,1 segundo.
+
+**`chat_fileuse`**: trechos entregues ao modelo em cada resposta. Some junto com o arquivo ou com a resposta.
 
 **`ai_chatgptconnection`**: conexão com o plano do ChatGPT, por dono. Tokens cifrados, registro e identificador deste servidor.
 

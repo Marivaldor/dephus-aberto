@@ -29,6 +29,7 @@ const LABELS: Record<string, string> = {
   "ia.teto_definido": "Teto de gasto definido",
   "ia.teto_removido": "Teto de gasto removido",
   "ia.troca_de_modelo": "Modelo reserva acionado",
+  "arquivo.excluido": "Arquivo excluído",
   "chat.falha": "Resposta do chat falhou",
   "chat.conversa_excluida": "Conversa excluída",
   "memoria.criada": "Memória criada",

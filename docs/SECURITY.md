@@ -8,6 +8,7 @@
 - **Dados:** isolamento no banco (ver [DATABASE](DATABASE.md)). IA externa nasce bloqueada em todos os contextos. Profissional exige a referência da autorização formal.
 - **IA:** o gateway é o único caminho até um provedor e confere a regra do contexto a cada tentativa, inclusive na troca de modelo. As chaves são cifradas e nunca voltam pela API. O modelo não tem ferramentas, então um texto malicioso colado no chat não executa nada.
 - **Memória:** só o que o dono confirma é usado, e apenas no contexto em que nasceu. A auditoria registra o identificador da memória, nunca o texto.
+- **Arquivos:** abertos em um serviço sem internet, sem banco e sem segredos, em processo descartável com limites. O nome e o texto nunca vão para a auditoria ou os logs. O texto de um arquivo chega ao modelo como dado, e o modelo não tem ferramentas. O download sai sempre como anexo.
 - **Ações autônomas:** um portão único, em código, decide o que pode rodar. A aprovação vale uma vez, expira em 48 horas e só serve para os argumentos exibidos. Ação destrutiva sempre pede aprovação e segundo fator recente. O modelo de IA não participa.
 - **Parada geral:** um botão suspende monitoramento, avisos, ações e sugestões de memória. Retomar pede o segundo fator.
 - **Plano do ChatGPT:** o login confere assinatura, emissor, destinatário, validade e `nonce`. Os tokens ficam cifrados, nunca voltam pela API nem vão para log ou auditoria. O arquivo de conexão dá acesso ao plano até ser importado e apagado.
@@ -24,6 +25,11 @@
 - O texto de contextos liberados vai para o provedor escolhido e segue as regras de retenção dele.
 - A sugestão de memórias envia de novo a mensagem do dono e as memórias ativas ao provedor escolhido. O filtro de senhas e chaves procura padrões comuns e pode falhar: não escreva segredos no chat.
 - Excluir uma memória não apaga o que foi dito nas conversas. Dentro da mesma conversa, o histórico continua sendo enviado ao modelo. Para remover tudo, exclua também a conversa. Backups antigos guardam o dado até vencerem.
+- Trechos de arquivos com "Usar no chat" marcado vão para o provedor escolhido quando parecem ligados à pergunta. Às vezes vai um trecho sem relação. A resposta mostra quais foram. Para impedir, desmarque o arquivo.
+- Excluir um arquivo não apaga o que o modelo já escreveu a partir dele nas conversas, nem os backups antigos.
+- Um arquivo pode conter ordens para enganar o modelo. Hoje o pior efeito é uma resposta errada. A defesa será revista quando o chat ganhar ferramentas (2.3).
+- Páginas digitalizadas sem texto não são lidas. A tela avisa quantas são.
+- O `reader` alcança o `backend` pela rede interna, onde todo dado exige a sessão com segundo fator.
 - O teto usa os preços do catálogo. Se um provedor aumentar o preço, o catálogo precisa ser atualizado. Defina também um limite na conta do provedor.
 - Se o `worker` cair no meio de uma chamada, a reserva máxima dela continua contando no mês.
 - Com a parada geral ativa, nem aviso crítico é gerado. A tela mostra uma faixa enquanto ela durar.

@@ -26,6 +26,11 @@
 | 23/12/2026 | Agenda própria antes de calendários externos | o resumo do dia funciona e é testado sem conectar contas reais |
 | 23/12/2026 | Resumo do dia por regras fixas, sem IA | sem custo, previsível e válido também em contextos sem IA liberada |
 | 23/12/2026 | Só o resumo de hoje fica guardado | é um retrato de dados que já existem; menos cópias de informação pessoal |
+| 24/12/2026 | Modelo de busca local (`multilingual-e5-small`), e não por API | arquivos não saem do servidor para serem indexados, sem custo por uso, e vale também em contextos sem IA externa. Custa cerca de 300 MB de memória |
+| 24/12/2026 | Serviço `reader` separado | abrir arquivo de terceiros é a parte mais arriscada: fica sem internet, banco e segredos |
+| 24/12/2026 | Originais no PostgreSQL, e não em pasta ou S3 | isolamento, exclusão e backup em um só lugar. Rever se passar de alguns GB |
+| 24/12/2026 | Comparação exata de vetores, sem índice HNSW | o volume é pequeno, e o índice aproximado pode perder resultados quando o isolamento esconde linhas |
+| 24/12/2026 | Descontar a média de frases comuns dos vetores | sem isso, o modelo dá notas quase iguais a trechos certos e errados |
 
 ## Diferenças em relação ao plano original
 
@@ -34,4 +39,5 @@
 | Channels e WebSockets | Server-Sent Events | o chat só precisa do servidor para a tela. Rever na voz (F07) |
 | Agendador em processo separado | dentro do `worker`, que tem uma só instância | poupa cerca de 200 MB. Separar quando houver um segundo `worker` |
 | Telegram na Fase 3 | seguimos a Fase 3 | avisos ficam no painel até lá |
+| Busca por significado nas memórias | só busca textual | a base ficou pronta na 2.1. Ligar quando houver volume que justifique |
 | shadcn/ui | componentes próprios em Tailwind | poucas peças. Rever quando a tela pedir componentes complexos |

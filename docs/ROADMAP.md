@@ -8,7 +8,8 @@
 | 1.3 Memória | Registro, revisão, edição, exclusão, exportação | nenhum vazamento entre contextos | pronta em desenvolvimento; falta avaliar as sugestões com um modelo real |
 | 1.4 Heartbeat | Coletores de VPS e tarefas, notificações, aprovações, parada geral | 14 critérios do MVP cumpridos na VPS | pronta em desenvolvimento; falta conferir os critérios em um servidor real |
 | 1.6 Resumo do dia | Agenda própria e F01 básico | critério de aceite do F01 | pronta em desenvolvimento |
-| 2. Inteligência | Busca vetorial, RAG, Skills, executor isolado, automações, F02, F03 e F09 | tentativas de injeção bloqueadas | próxima |
+| 2.1 Arquivos | Leitura isolada, busca por palavras e significado, fontes no chat | nenhum vazamento entre contextos e exclusão completa | pronta em desenvolvimento; falta avaliar as respostas com um provedor real |
+| 2. Inteligência | Skills, executor isolado, automações, F02, F03 e F09 | tentativas de injeção bloqueadas | próxima |
 | 3. Integrações | GitHub, Notion, Telegram, calendários e MCP; F01 com fontes reais, F05 e F06; Outlook e Teams após autorização; ERP da empresa | cada conector com teste e desconexão | |
 | 4. Aplicativo | Flutter com chat, voz (F07), push e aprovações | aprovação remota em aparelho real | |
 | 5. Multiagentes | Developer, Infra e Secretary; F03 ampliado e F08 | ganho comprovado sobre o agente único | |

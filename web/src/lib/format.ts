@@ -30,6 +30,16 @@ export function toInstant(day: string, time: string, plusDays = 0) {
 /** Data sem hora, como "2026-12-31", sem deslocar o dia pelo fuso. */
 export const formatDay = (value: string) => value.split("-").reverse().join("/");
 
+export function formatSize(bytes: number) {
+  const units = ["B", "KB", "MB", "GB"];
+  let step = 0;
+  while (bytes >= 1024 && step < units.length - 1) {
+    bytes /= 1024;
+    step += 1;
+  }
+  return `${bytes.toLocaleString("pt-BR", { maximumFractionDigits: step > 1 ? 1 : 0 })} ${units[step]}`;
+}
+
 export function describeDevice(agent: string) {
   const browser =
     [

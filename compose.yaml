@@ -21,6 +21,8 @@ x-env: &env
   TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-1}
   DB_HOST: postgres
   REDIS_URL: redis://redis:6379/0
+  READER_URL: http://reader:8100
+  DEPHUS_FILES_LIMIT_MB: ${DEPHUS_FILES_LIMIT_MB:-500}
 
 services:
   postgres:
@@ -82,7 +84,7 @@ services:
       DB_USER: dephus_app
       DB_PASSWORD_FILE: /run/secrets/db_app_password
     secrets: [django_secret_key, encryption_keys, db_app_password]
-    networks: [data, edge]
+    networks: [data, edge, reading]
     mem_limit: 512m
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -107,7 +109,7 @@ services:
       DB_PASSWORD_FILE: /run/secrets/db_app_password
     secrets: [django_secret_key, encryption_keys, db_app_password]
     # Único serviço que chama provedores de IA.
-    networks: [data, egress]
+    networks: [data, egress, reading]
     mem_limit: 768m
     stop_grace_period: 60s
     depends_on:
@@ -119,6 +121,27 @@ services:
       retries: 3
       start_period: 40s
       start_interval: 5s
+
+  reader:
+    <<: *app
+    # Abre arquivos de terceiros. Por isso não recebe segredos nem alcança o banco e a internet.
+    # Se parar, os envios esperam e a busca continua por palavras.
+    image: dephus-reader
+    build: ./reader
+    networks: [reading]
+    mem_limit: 768m
+    pids_limit: 64
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://localhost:8100/healthz", timeout=4)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s
 
   web:
     <<: *app
@@ -184,6 +207,8 @@ services:
 
 networks:
   data:
+    internal: true
+  reading:
     internal: true
   edge:
   egress:

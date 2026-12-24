@@ -5,6 +5,7 @@ import {
   Brain,
   CalendarDays,
   CircleCheck,
+  FileText,
   Gauge,
   House,
   Layers,
@@ -40,6 +41,7 @@ const MENU: Item[] = [
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/aprovacoes", label: "Aprovações", icon: CircleCheck, count: "pending" },
+  { href: "/arquivos", label: "Arquivos", icon: FileText },
   { href: "/memorias", label: "Memórias", icon: Brain },
   { href: "/monitoramento", label: "Monitoramento", icon: Activity },
   { href: "/ia", label: "IA e custos", icon: Gauge },
@@ -93,10 +95,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <Link
               key={href}
               href={href}
-              aria-current={path === href ? "page" : undefined}
+              aria-current={(path === href || path.startsWith(`${href}/`)) ? "page" : undefined}
               className={cn(
                 "flex min-h-10 flex-1 items-center justify-center gap-2.5 rounded-lg px-3 text-sm whitespace-nowrap text-muted hover:text-ink md:flex-none md:justify-start md:px-3",
-                path === href && "bg-accent-soft font-medium text-ink",
+                (path === href || path.startsWith(`${href}/`)) && "bg-accent-soft font-medium text-ink",
               )}
             >
               <Icon className="size-4 max-sm:hidden" aria-hidden />

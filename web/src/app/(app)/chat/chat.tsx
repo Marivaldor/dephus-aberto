@@ -231,8 +231,28 @@ function Bubble({
           {[message.status === "stopped" && "Interrompida", label].filter(Boolean).join(", ")}
         </p>
       )}
+      {!waiting && message.files.length > 0 && <UsedFiles files={message.files} />}
       {!waiting && message.memories.length > 0 && <UsedMemories slug={slug} memories={message.memories} />}
     </article>
+  );
+}
+
+function UsedFiles({ files }: { files: Message["files"] }) {
+  return (
+    <details className="text-xs text-muted">
+      <summary className="cursor-pointer">Trechos de arquivos enviados ao modelo: {files.length}</summary>
+      <ul className="mt-2 space-y-1.5 border-l border-line pl-3">
+        {files.map((file) => (
+          <li key={file.number} className="break-words">
+            [{file.number}]{" "}
+            <Link href={`/arquivos/${file.document}#trecho-${file.position}`} className="underline">
+              {file.name}
+              {file.page ? `, página ${file.page}` : `, trecho ${file.position}`}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

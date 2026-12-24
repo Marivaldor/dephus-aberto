@@ -19,6 +19,10 @@ until docker exec dephus-teste-db pg_isready --quiet --host=127.0.0.1 --username
 docker exec dephus-teste-db psql -v ON_ERROR_STOP=1 -qU postgres \
   -c "ALTER ROLE dephus_owner CREATEDB" -c "GRANT dephus_app TO dephus_owner"
 
+# O banco de teste nasce do modelo template1, e só o superusuário cria esta extensão.
+docker exec dephus-teste-db psql -v ON_ERROR_STOP=1 -qU postgres -d template1 \
+  -c "CREATE EXTENSION IF NOT EXISTS vector"
+
 cat >.env.teste <<'ENV'
 export DJANGO_SECRET_KEY=somente-testes
 export DEPHUS_ENCRYPTION_KEYS=kCorGULS78EDfS9c3GBVX2z10omFRFWxMtGj_aMPwpI=

@@ -11,7 +11,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Conferir a documentação oficial antes de usar um endpoint ou permissão de API.
 
 ## Backend
-- Monólito modular em `backend/apps`. Dependência permitida: `accounts → briefing → heartbeat → chat e erp → memory, todo e agenda → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
+- Monólito modular em `backend/apps`. Dependência permitida: `accounts → briefing → heartbeat → chat e erp → memory, knowledge, todo e agenda → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
 - Toda tabela com dados de um contexto herda `ContextScopedModel`, e a migração inclui `enable_context_rls("<tabela>")`.
 - Endpoints herdam `ScopedAPIView`, que exige segundo fator e ativa o isolamento.
 - Código fora de requisição (comandos, tarefas) usa `data_scope(user_id, context_id)`.
@@ -20,6 +20,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Chamada a modelo de IA só por `apps.ai.gateway`, que confere o contexto e reserva o custo antes. Modelo novo entra em `apps/ai/catalog.py`, com preço da página oficial.
 - O plano do ChatGPT (`apps.ai.chatgpt`) só atende ao chat iniciado pelo dono. Tarefa de fundo exige consentimento expresso, pelos termos da OpenAI.
 - Memória só chega a um modelo por `apps.memory.services.recall`, que devolve apenas o que o dono confirmou e ainda vale. O texto de uma memória nunca vai para a auditoria.
+- Arquivo só é aberto pelo serviço `reader`, que não recebe segredo, banco nem internet. Trecho só chega a um modelo por `apps.knowledge.services.recall`. Mudou a receita dos vetores em `reader/embed.py`: mude `NAME` e `EMBEDDING_MODEL` e rode `reader/tests/test_model.py`.
 - Ação autônoma só pelo portão `apps.policy.gate`. Ferramenta nova é registrada em `apps/policy/tools.py` e só altera o banco. Efeito externo exige antes um estado "em execução" e chave de idempotência.
 - Ferramenta que apaga ou não pode ser desfeita usa `destructive=True`. Tarefa autônoma nova confere `gate.is_stopped`.
 - Coletor novo entra em `apps/heartbeat/collectors.py`, só lê e devolve `Observation`. Quem decide é o motor.

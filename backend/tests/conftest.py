@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from allauth.mfa.totp.internal import auth as totp
 from django.contrib.auth import get_user_model
@@ -75,6 +77,9 @@ class Browser:
         return self.send("post", f"{API}/account/authenticators/totp", {"code": self.code()})
 
     def code(self):
+        left = 30 - time.time() % 30
+        if left < 1:  # o código venceria antes de chegar ao servidor
+            time.sleep(left)
         counter = next(iter(totp.yield_hotp_counters_from_time()))
         value = totp.hotp_value(self.secret, counter)
         return totp.format_hotp_value(value)

@@ -17,6 +17,8 @@ from apps.github.models import Status as SubmissionStatus
 from apps.github.models import Submission
 from apps.knowledge.models import Document
 from apps.knowledge.models import Status as FileStatus
+from apps.mcp.models import Call as McpCall
+from apps.mcp.models import Status as McpStatus
 from apps.notion.models import Status as PageStatus
 from apps.notion.models import Submission as PageSubmission
 from apps.policy.models import ActionRequest
@@ -325,6 +327,33 @@ def _page_submission(row: PageSubmission) -> Work:
     )
 
 
+MCP_STATES = {
+    McpStatus.DONE: DONE,
+    McpStatus.REFUSED: FAILED,
+    McpStatus.UNCERTAIN: FAILED,
+    McpStatus.FAILED: FAILED,
+    McpStatus.CANCELLED: CANCELLED,
+}
+
+
+def _mcp_call(row: McpCall) -> Work:
+    return Work(
+        "mcp",
+        row.pk,
+        f"{row.tool} em {row.server_name}",
+        row.context,
+        "mcp",
+        MCP_STATES.get(row.status, ACTIVE),
+        row.get_status_display(),
+        row.created_at,
+        row.finished_at,
+        step=f"Tentativa {row.attempts}" if row.attempts > 1 else "",
+        result=row.error,
+        can=["cancelar"] if row.status == McpStatus.QUEUED else [],
+        href="/mcp",
+    )
+
+
 def _submission(row: Submission) -> Work:
     return Work(
         "github",
@@ -410,6 +439,13 @@ READERS = {
         "notion",
         lambda: PageSubmission.objects.select_related("context"),
         _page_submission,
+        "created_at",
+    ),
+    "mcp": Reader(
+        "Usos de servidores MCP",
+        "mcp",
+        lambda: McpCall.objects.select_related("context"),
+        _mcp_call,
         "created_at",
     ),
     "github": Reader(

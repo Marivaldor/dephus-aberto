@@ -29,6 +29,8 @@ from apps.core.db import data_scope
 from apps.gcalendar import services as gcalendar
 from apps.github import services as github
 from apps.knowledge import services as knowledge
+from apps.mcp import services as mcp
+from apps.mcp.models import Mode, ServerTool
 from apps.notion import content as notion_text
 from apps.notion import services as notion
 from apps.policy import gate
@@ -352,6 +354,29 @@ def _comment(reply: Message, args: NewComment) -> Outcome:
     )
 
 
+def _mcp_results(reply: Message, args) -> Outcome:
+    parts = [
+        f"{timezone.localtime(item.created_at):%d/%m/%Y %H:%M}, {item.tool} em {item.server_name}: "
+        f"{item.get_status_display()}. {item.error}\n{item.result[:3000]}".strip()
+        for item in mcp.results(reply.context)
+    ]
+    return Outcome("\n\n".join(parts), f"Resultados enviados: {len(parts)}.")
+
+
+def _propose_mcp(reply: Message, tool: ServerTool, arguments: dict) -> Outcome:
+    return _propose(
+        reply,
+        mcp.USE,
+        {"ferramenta": str(tool.pk), "definicao": tool.fingerprint, "argumentos": arguments},
+        f"Usar {tool} em {tool.server}",
+        [
+            f"Servidor MCP: {tool.server.url}",
+            f"Ferramenta: {tool.name}",
+            *mcp.argument_lines(arguments),
+        ],
+    )
+
+
 def _has_projects(context: Context) -> bool:
     return github.repositories().filter(context=context).exists()
 
@@ -430,6 +455,14 @@ TOOLS = {
         proposes=True,
         available=_has_notion,
     ),
+    "ver_usos_mcp": ChatTool(
+        "Ver usos de servidores MCP",
+        "Mostra a situação e o resultado dos últimos usos de servidores externos aprovados pelo "
+        "dono neste contexto.",
+        NoArguments,
+        _mcp_results,
+        available=mcp.has_results,
+    ),
     "consultar_github": ChatTool(
         "Consultar GitHub",
         "Lista issues e pull requests em aberto e os resultados dos testes nos repositórios deste "
@@ -458,6 +491,17 @@ TOOLS = {
 }
 
 
+def _external(tool: ServerTool) -> ToolDefinition:
+    notes = [f"Servidor externo {tool.server}.", tool.description]
+    if tool.mode == Mode.ASK:
+        notes.append("O dono aprova cada uso e o resultado chega depois. Só quando ele pedir.")
+    return ToolDefinition(
+        name=mcp.public_name(tool),
+        description=" ".join(filter(None, notes)),
+        parameters_json_schema={k: v for k, v in tool.schema.items() if k != "$schema"},
+    )
+
+
 def _offered(context: Context) -> list[ToolDefinition]:
     found = [
         ToolDefinition(
@@ -469,6 +513,7 @@ def _offered(context: Context) -> list[ToolDefinition]:
         if (not tool.proposes or context.autonomy_level >= AutonomyLevel.COPILOT)
         and tool.available(context)
     ]
+    found += map(_external, mcp.offered(context))
     return found + [
         ToolDefinition(
             name=SKILL_PREFIX + slug.replace("-", "_"),
@@ -512,13 +557,27 @@ def _call(owner_id, context_id, reply_id, name: str, arguments: str, names: set[
             with data_scope(owner_id, context_id):
                 outcome = TOOLS[name].run(reply, args)
                 return _keep(reply, name, label, arguments, True, outcome, started)
+        if name.startswith(mcp.PREFIX):
+            given = mcp.parse(arguments)
+            with data_scope(owner_id, context_id):
+                tool = mcp.find(reply.context, name)
+                if tool is None:
+                    raise Refused("A ferramenta mudou, foi desligada ou está sem conexão.")
+                label = f"{tool} em {tool.server}"
+                if tool.mode != Mode.FREE:
+                    outcome = _propose_mcp(reply, tool, given)
+                    return _keep(reply, name, label, arguments, True, outcome, started)
+            # Fora da transação: o servidor pode demorar.
+            text, ok = mcp.use(tool, given)
+            with data_scope(owner_id, context_id):
+                return _keep(reply, name, label, arguments, ok, Outcome(text), started)
         slug = name.removeprefix(SKILL_PREFIX).replace("_", "-")
         label = f"Skill {slug}"
         # Fora da transação: o script pode levar vários segundos.
         outcome = Outcome(skills.use(owner_id, reply.context, slug, json.loads(arguments or "{}")))
     except ValidationError as exc:
         ok, outcome = False, Outcome(f"Argumentos recusados: {manifest.explain(exc)}")
-    except (Refused, skills.Invalid) as exc:
+    except (Refused, skills.Invalid, mcp.Refused) as exc:
         ok, outcome = False, Outcome(str(exc))
     except ValueError:
         ok, outcome = False, Outcome("Os argumentos não estão em JSON válido.")

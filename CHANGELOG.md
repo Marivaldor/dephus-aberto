@@ -4,6 +4,17 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.15.0 (24/12/2026)
+
+Entrega 3.5: servidores MCP.
+
+- Tela Servidores MCP: adicionar servidores por contexto, ler o que cada ferramenta declara e escolher entre desligada, perguntar a cada uso e usar sem perguntar.
+- O chat usa as ferramentas ligadas. As que podem alterar algo sempre pedem aprovação, com os dados exatos na tela.
+- Ferramenta que muda depois de liberada é pausada, com aviso e comparação.
+- Uso sem confirmação não se repete. O resultado aparece na tela, na Operação e no chat, quando pedido.
+- Endereços da rede interna são recusados, salvo os listados em `DEPHUS_MCP_PRIVATE_HOSTS`.
+- Servidores fictícios para testes, e conferência com o servidor do pacote oficial.
+
 ## 0.14.0 (24/12/2026)
 
 Entrega 3.4: Notion.

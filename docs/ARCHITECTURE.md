@@ -13,6 +13,7 @@ flowchart LR
   Q --> H[GitHub]
   Q --> G[Google Agenda]
   Q --> O[Notion]
+  Q --> M[Servidores MCP]
   Q --> T[Tavily<br/>busca na internet]
   B --> L[reader<br/>arquivos e modelo de busca]
   Q --> L
@@ -29,7 +30,7 @@ flowchart LR
 - O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
 - `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
 - `runner` roda scripts de Skills em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, só as Skills com script falham.
-- Só o `worker` chama provedores de IA, o serviço de busca, o GitHub, o Google Agenda e o Notion. Ele não recebe conexões e não alcança as telas.
+- Só o `worker` chama provedores de IA, o serviço de busca, o GitHub, o Google Agenda, o Notion e os servidores MCP. Ele não recebe conexões e não alcança as telas.
 - `telegram` busca as mensagens no Telegram e envia as respostas. Não recebe conexões. Se parar, o painel segue normal. Usou cerca de 115 MB nos testes; o limite é 256 MB.
 
 ## Módulos do backend
@@ -49,6 +50,7 @@ flowchart LR
 | `github` | conta, repositórios por contexto, cópia local e envios aprovados |
 | `gcalendar` | Google Agenda: conta de serviço, leitura dos calendários e envios aprovados |
 | `notion` | Notion: conexão interna, leitura das páginas e envios aprovados |
+| `mcp` | servidores MCP: leitura das ferramentas, liberação e usos aprovados |
 | `planning` | planos, versões, previsão de atraso e blocos de trabalho |
 | `skills` | Skills: formato, versões, testes, ativação e execução |
 | `research` | pesquisas: buscas aprovadas, leitura, relatório e exportação |
@@ -61,7 +63,7 @@ flowchart LR
 | `operations` | central de operação: lê os outros módulos e repassa comandos |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
-Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `gcalendar` e `notion`, nem `skills` e `research`, nem `memory`, `knowledge`, `todo`, `agenda` e `github`. O `import-linter` impede o contrário.
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `gcalendar`, `notion` e `mcp`, nem `skills` e `research`, nem `memory`, `knowledge`, `todo`, `agenda` e `github`. O `import-linter` impede o contrário.
 
 ## Caminho de uma requisição
 
@@ -164,7 +166,7 @@ Todas as ações de hoje alteram apenas o banco. Uma ação externa (e-mail, ERP
 4. O script roda em um Python compilado para WebAssembly, em um processo novo a cada vez. Não existe pasta, rede, variável de ambiente ou outro processo para ele alcançar. Há limite de cálculo, memória, tempo e tamanho da resposta.
 5. Os testes usam só os dados escritos neles. Se o `worker` ou o `runner` cair, a varredura de cada minuto retoma os que ficaram esperando.
 
-O modelo não cria nem altera Skills. Sugerir Skills a partir do uso é a F04, na Fase 6. MCP fica para a Fase 3.
+O modelo não cria nem altera Skills. Sugerir Skills a partir do uso é a F04, na Fase 6. Uma Skill não alcança servidores MCP.
 
 ## Planejamento
 
@@ -228,6 +230,17 @@ Segue o desenho do GitHub: uma rodada por minuto no `worker`, com trava, sem cha
 2. **Leitura.** Uma janela de ontem até dois meses à frente, inteira uma vez por hora e só as mudanças nos intervalos. O Google expande as séries em compromissos separados. A descrição e os convidados nem são pedidos.
 3. **Onde fica.** Os compromissos entram na tabela da `agenda`, ligados ao calendário de origem. Resumo, avisos, automações, planejamento, Skills e chat já liam a agenda e passam a vê-los sem saber de onde vieram. Outro provedor pode usar o mesmo caminho.
 4. **Envios.** O código do compromisso no Google é escolhido pelo Dephus antes do envio. Sem confirmação, ele é procurado por esse código, e uma repetição usa o mesmo.
+
+## Servidores MCP
+
+O Dephus é só cliente: usa ferramentas de fora e não oferece as suas. O cliente (`mcp/client.py`) é próprio e pequeno, sem a biblioteca oficial em produção. Ela entra nos testes, como servidor.
+
+1. **Descoberta.** Uma vez por hora o `worker` combina a versão do protocolo e lê a lista de ferramentas. Fala a versão 2026-07-28, sem sessão, e as três anteriores, com sessão.
+2. **Liberação.** Toda ferramenta nasce desligada. O dono lê a definição e liga. O que ele leu vira uma impressão digital: se a definição mudar, a ferramenta para até nova leitura.
+3. **Uso com pergunta.** É o padrão. O pedido passa pelo portão, com os dados exatos, e vai para a fila. "Executando" é gravado antes da chamada.
+4. **Uso sem pergunta.** Só para ferramenta que o servidor declara de consulta, e só se o dono escolher. Roda durante a resposta do chat, fora de transação.
+5. **Sem repetição.** O protocolo não tem como perguntar se um pedido chegou. Se a confirmação se perder, o uso termina "Sem confirmação". Só há nova tentativa quando é certo que nada foi feito.
+6. **Endereço.** O nome é resolvido uma vez, todos os endereços são conferidos e a conexão vai para o endereço conferido. Redirecionamento não é seguido.
 
 ## Agendador
 

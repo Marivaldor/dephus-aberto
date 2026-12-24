@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.github",
     "apps.gcalendar",
     "apps.notion",
+    "apps.mcp",
     "apps.agenda",
     "apps.knowledge",
     "apps.planning",
@@ -148,6 +149,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60,
         "options": {"expires": 50},
     },
+    "mcp": {
+        "task": "apps.mcp.tasks.tick",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
     "github": {
         "task": "apps.github.tasks.tick",
         "schedule": 60,
@@ -188,6 +194,8 @@ AI_SIMULATED = env_bool("DEPHUS_SIMULATED_AI")
 TELEGRAM_URL = "https://api.telegram.org"
 GITHUB_URL = "https://api.github.com"
 NOTION_URL = "https://api.notion.com"
+# Servidores MCP da própria rede, como "192.168.0.10:8000". Os demais só por https e na internet.
+MCP_PRIVATE_HOSTS = env("DEPHUS_MCP_PRIVATE_HOSTS", "").replace(",", " ").split()
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105
 GOOGLE_CALENDAR_URL = "https://www.googleapis.com/calendar/v3"
 

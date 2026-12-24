@@ -15,7 +15,8 @@
 - [x] Entrega 3.2: GitHub, com servidor simulado
 - [x] Entrega 3.3: Google Agenda, com servidor simulado
 - [x] Entrega 3.4: Notion, com servidor simulado
-- [ ] Demais entregas da Fase 3: MCP, F05 e F06. Outlook, Microsoft Calendar e Teams esperam autorização formal
+- [x] Entrega 3.5: servidores MCP, com servidores simulados
+- [ ] Demais entregas da Fase 3: F05 e F06. Outlook, Microsoft Calendar e Teams esperam autorização formal
 
 ## Funcionalidades
 
@@ -87,6 +88,17 @@ Aceite da 3.4, coberto por `test_notion.py` e pelo teste de navegador:
 - [x] Desconectar apaga token, cópias, trechos e fila, e mantém os arquivos enviados pelo dono
 - [ ] Repetir com uma conexão interna e uma página de teste reais, inclusive os formatos de texto mais usados
 
+Aceite da 3.5, coberto por `test_mcp.py`, `test_mcp_oficial.py` e pelo teste de navegador:
+
+- [x] Nenhuma ferramenta funciona antes de ser lida e ligada
+- [x] Definição trocada pausa a ferramenta e não aproveita aprovação antiga
+- [x] Ferramenta que altera algo sempre pergunta, mesmo que um resultado mande usá-la
+- [x] Confirmação perdida ou queda não gera uso em dobro
+- [x] Endereço que leva à rede interna é recusado
+- [x] Remover o servidor apaga token e ferramentas e cancela a fila
+- [x] O cliente conversa com o servidor do pacote oficial, na versão atual e na anterior
+- [ ] Repetir com um serviço MCP real, com token de acesso mínimo
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação
@@ -98,6 +110,7 @@ Aceite da 3.4, coberto por `test_notion.py` e pelo teste de navegador:
 - [ ] Automações com dados do ERP e dos chamados, quando os conectores existirem (Fase 3)
 - [ ] Avaliar os rascunhos de automação com um modelo real
 - [ ] Enviar o relatório completo de uma automação pelo Telegram ou e-mail. Hoje vai só o aviso
+- [ ] MCP: login por OAuth, quando houver um servidor real que o exija
 - [ ] Notion: atualizar uma página existente, sempre com aprovação, e avisar mudanças em páginas escolhidas
 - [ ] Google Agenda: mudar e cancelar compromissos, sempre com aprovação, e criar direto pela tela da agenda
 - [ ] GitHub: reconhecer revisão pedida a um time e ler resultados de serviços fora do Actions

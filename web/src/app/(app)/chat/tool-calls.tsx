@@ -80,7 +80,7 @@ function Proposal({ action, reload }: { action: ActionRequest; reload: () => Pro
           </ul>
           {action.external && (
             <Notice tone="warn">
-              Sai do Dephus: será publicado em seu nome e outras pessoas podem ver.
+              Sai do Dephus: estes dados vão para outro sistema, em seu nome, e outras pessoas podem ver.
             </Notice>
           )}
           <div className="flex gap-2">

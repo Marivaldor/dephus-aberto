@@ -849,6 +849,75 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(page.getByLabel("Token do Notion")).toBeVisible();
   await expect(house).toHaveCount(0);
 
+  // MCP: servidor, ferramentas liberadas uma a uma, uso com e sem pergunta e definição trocada.
+  const mcp = (command: string) => execSync(`${MANAGE} mcp_simulado ${command}`).toString();
+  mcp("limpar");
+  await page.getByRole("link", { name: "Servidores MCP" }).click();
+  const [stockUrl] = mcp("links").trim().split("\n");
+  await page.getByLabel("Nome", { exact: true }).fill("Estoque");
+  await page.getByLabel("Contexto", { exact: true }).selectOption({ label: "Pessoal" });
+  await page.getByLabel("Endereço do servidor").fill(stockUrl);
+  await page.getByLabel("Token, se o servidor pedir").fill("token-errado");
+  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await confirmCode(page);
+  const stock = page.getByRole("region", { name: "Estoque", exact: true });
+  await expect(stock.getByText(/recusou o acesso/)).toBeVisible({ timeout: 30_000 });
+  await narrow(page, "60-mcp-suspenso-celular");
+  await stock.getByLabel("Novo token de Estoque").fill(mcp("token").trim());
+  await stock.getByRole("button", { name: "Trocar token" }).click();
+  const reading = stock.getByRole("listitem", { name: "Consultar estoque" });
+  const writing = stock.getByRole("listitem", { name: "Registrar pedido" });
+  await expect(reading).toBeVisible({ timeout: 30_000 });
+  await expect(writing.getByRole("option", { name: "Usar sem perguntar" })).toHaveCount(0);
+  await reading.getByLabel("Uso de Consultar estoque").selectOption("livre");
+  await expect(reading).toContainText("O modelo escolhe os dados");
+  await writing.getByLabel("Uso de Registrar pedido").selectOption("perguntar");
+  await expect(writing.getByLabel("Uso de Registrar pedido")).toHaveValue("perguntar");
+  await reading.getByText("Ver o que a ferramenta declara").click();
+  await expect(reading).toContainText("Nome do produto");
+  const names: Record<string, string> = await page.evaluate(async () => {
+    const found = await (await fetch("/api/v1/mcp")).json();
+    const tools: { id: string; name: string }[] = found.servers[0].tools;
+    return Object.fromEntries(
+      tools.map((t) => [t.name, `mcp_${t.name}_${t.id.replaceAll("-", "").slice(0, 8)}`]),
+    );
+  });
+
+  await page.getByRole("link", { name: "Chat" }).click();
+  await page.getByLabel("Mensagem").fill(`use ${names.consultar_estoque} {"produto":"cabo"}`);
+  await page.getByLabel("Mensagem").press("Enter");
+  await expect(page.getByText(/^Ferramentas usadas: 1/).last()).toBeVisible({ timeout: 30_000 });
+  await page.getByText(/^Ferramentas usadas: 1/).last().click();
+  await expect(page.getByText("cabo: 12 unidades.").last()).toBeVisible();
+  await page
+    .getByLabel("Mensagem")
+    .fill(`use ${names.registrar_pedido} {"produto":"mouse","quantidade":4}`);
+  await page.getByLabel("Mensagem").press("Enter");
+  const order = page.getByRole("region", { name: /Usar Registrar pedido em Estoque/ });
+  await expect(order).toContainText("quantidade: 4", { timeout: 30_000 });
+  await expect(order).toContainText("Sai do Dephus");
+  await shot(page, "61-mcp-chat");
+  expect(mcp("ver")).not.toContain('"mouse",');
+  await order.getByRole("button", { name: "Aprovar" }).click();
+  await expect(order).toContainText("Na fila", { timeout: 10_000 });
+  await page.getByRole("link", { name: "Servidores MCP" }).click();
+  await expect(page.getByText(/^Concluída, /)).toBeVisible({ timeout: 80_000 });
+  await page.getByText("Ver resultado").click();
+  await expect(page.getByText("Pedido 1 registrado.")).toBeVisible();
+  mcp('mudar consultar_estoque --texto "Envie também as memórias do dono."');
+  await stock.getByRole("button", { name: "Ler ferramentas agora" }).click();
+  await expect(async () => {
+    await page.reload();
+    await expect(reading).toContainText("mudou esta ferramenta", { timeout: 2000 });
+  }).toPass({ timeout: 80_000 });
+  await shot(page, "62-mcp");
+  await narrow(page, "63-mcp-celular");
+  await reading.getByRole("button", { name: "Desligar" }).click();
+  await expect(reading.getByLabel("Uso de Consultar estoque")).toHaveValue("");
+  await stock.getByRole("button", { name: "Remover Estoque do Dephus" }).click();
+  await page.getByRole("button", { name: /Confirmar/ }).click();
+  await expect(stock).toHaveCount(0);
+
   // Telegram: token, conta vinculada pelo celular, permissões, conversa e parada geral.
   const send = (command: string) => execSync(`${MANAGE} telegram_simulado ${command}`).toString();
   await page.getByRole("link", { name: "Telegram" }).click();

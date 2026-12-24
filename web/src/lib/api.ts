@@ -789,6 +789,54 @@ export type Notion = {
   }[];
 };
 
+export type McpTool = {
+  id: string;
+  name: string;
+  title: string;
+  definition: string;
+  before: string;
+  read_only: boolean;
+  fingerprint: string;
+  problem: string;
+  mode: "" | "perguntar" | "livre";
+  changed: boolean;
+};
+
+export type McpServer = {
+  id: string;
+  name: string;
+  url: string;
+  has_token: boolean;
+  context_name: string;
+  blocked: boolean;
+  state: "conferindo" | "conectado" | "suspenso";
+  state_label: string;
+  failures: number;
+  error: string;
+  gap: string;
+  version: string;
+  checked_at: string | null;
+  stale: boolean;
+  tools: McpTool[];
+};
+
+export type Mcp = {
+  simulated: boolean;
+  contexts: { slug: string; name: string; blocked: boolean; ready: boolean }[];
+  servers: McpServer[];
+  calls: {
+    id: string;
+    context: string;
+    server_name: string;
+    tool: string;
+    status: string;
+    status_label: string;
+    error: string;
+    result: string;
+    created_at: string;
+  }[];
+};
+
 export type GithubCheck = {
   workflow: string;
   branch: string;

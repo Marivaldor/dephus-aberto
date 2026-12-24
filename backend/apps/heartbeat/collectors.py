@@ -19,6 +19,8 @@ from apps.gcalendar.models import State as GoogleState
 from apps.github import services as github
 from apps.github.models import Connection, Kind, Repository
 from apps.github.models import State as GithubState
+from apps.mcp import services as mcp
+from apps.mcp.models import State as McpState
 from apps.notion import services as notion
 from apps.notion.models import Connection as NotionConnection
 from apps.notion.models import State as NotionState
@@ -265,6 +267,20 @@ def notion_connection(context, threshold, previous):
     )
 
 
+def mcp_servers(context, threshold, previous):
+    for server in mcp.late(context.owner_id):
+        blocked = server.state == McpState.BLOCKED
+        yield Observation(
+            subject=str(server.pk),
+            title=f"Servidor MCP {'suspenso' if blocked else 'com falha'}: {server.name}",
+            detail=server.error or "Sem leitura recente.",
+            level=2 if blocked else 1,
+            urgency=3,
+            impact=3,
+            link="/mcp",
+        )
+
+
 def schedule_conflicts(context, threshold, previous):
     """Só dentro do contexto. O que envolve dois deles aparece no resumo do dia, sem os nomes."""
     now = timezone.now()
@@ -456,6 +472,13 @@ COLLECTORS = {
             "Conexão com o Notion",
             "Avisa quando o token deixa de valer ou a leitura das páginas falha.",
             notion_connection,
+            system=True,
+        ),
+        Collector(
+            "mcp-conexao",
+            "Servidores MCP",
+            "Avisa quando um servidor recusa o acesso ou para de responder.",
+            mcp_servers,
             system=True,
         ),
         Collector(

@@ -109,6 +109,14 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/notion/sources` | acompanha uma página ou base: `link` e `context` | confirmação nos últimos 5 minutos |
 | `PATCH /api/v1/notion/sources/{id}` | muda `can_write` ou `use_in_chat` | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/notion/sources/{id}` | remove a página de entrada e as cópias | segundo fator |
+| `GET /api/v1/mcp` | servidores, ferramentas e últimos usos. Nunca traz o token | segundo fator |
+| `POST /api/v1/mcp` | adiciona um servidor: `name`, `url`, `token` e `context` | confirmação nos últimos 5 minutos |
+| `PATCH /api/v1/mcp/servers/{id}` | troca o `token` | confirmação nos últimos 5 minutos |
+| `DELETE /api/v1/mcp/servers/{id}` | remove o servidor, o token e as ferramentas, e cancela a fila | segundo fator |
+| `POST /api/v1/mcp/servers/{id}/refresh` | antecipa a leitura das ferramentas | segundo fator |
+| `POST /api/v1/mcp/servers/{id}/retry` | tenta de novo um servidor suspenso | confirmação nos últimos 5 minutos |
+| `PATCH /api/v1/mcp/tools/{id}` | muda o uso: `mode` e o `fingerprint` que estava na tela | confirmação nos últimos 5 minutos |
+| `DELETE /api/v1/mcp/tools/{id}` | desliga a ferramenta | segundo fator |
 | `GET /api/v1/telegram` | situação, permissões por contexto e últimos envios. Nunca traz o token | segundo fator |
 | `PUT, PATCH /api/v1/telegram` | grava o token ou, com `can_approve`, liga a aprovação pelo celular | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/telegram` | desconecta e apaga token, vínculo e permissões | segundo fator |

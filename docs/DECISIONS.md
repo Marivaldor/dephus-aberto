@@ -72,6 +72,11 @@
 | 24/12/2026 | Versão 2026-03-11 da API do Notion | é a indicada como atual na referência. O formato do Markdown já é o da seguinte, então a mudança será pequena |
 | 24/12/2026 | Só criar páginas, sem mudar nem apagar | é o que causa menor dano. O resto pode vir depois do uso real |
 | 24/12/2026 | Agenda do `worker` na memória, com vigia | em um teste de queda, o arquivo da agenda falhou (`locking protocol`) e tudo o que é periódico parou com o serviço ainda saudável. O arquivo já se perdia a cada troca do serviço |
+| 24/12/2026 | Cliente MCP próprio, com o pacote oficial só nos testes | o oficial traz servidor web e outras dependências. Só ferramentas por HTTP são necessárias, e o servidor oficial confere o cliente a cada teste |
+| 24/12/2026 | Só servidores MCP por HTTP | os iniciados por comando rodariam código de terceiros ao lado das credenciais do `worker` |
+| 24/12/2026 | Perguntar a cada uso como padrão no MCP | todo uso envia dados para fora. "Usar sem perguntar" é escolha do dono, por ferramenta, e só para consulta |
+| 24/12/2026 | Uso de MCP sem confirmação não se repete | o protocolo não descreve uma chave contra repetição nem um modo de perguntar se o pedido chegou |
+| 24/12/2026 | Token fixo no MCP, sem OAuth por enquanto | OAuth pede um endereço de retorno e cadastro em cada serviço. Entra quando houver um servidor real que o exija |
 
 ## Diferenças em relação ao plano original
 
@@ -80,5 +85,5 @@
 | Channels e WebSockets | Server-Sent Events | o chat só precisa do servidor para a tela. Rever na voz (F07) |
 | Agendador em processo separado | dentro do `worker`, que tem uma só instância | poupa cerca de 200 MB. Separar quando houver um segundo `worker` |
 | Busca por significado nas memórias | só busca textual | a base ficou pronta na 2.1. Ligar quando houver volume que justifique |
-| MCP dentro das Skills | Skills só leem tarefas e agenda do contexto | conectores são da Fase 3 |
+| MCP dentro das Skills | Skills só leem tarefas e agenda do contexto | uma Skill não alcança servidores MCP: quem usa ferramenta externa é o chat, com o portão |
 | shadcn/ui | componentes próprios em Tailwind | poucas peças. Rever quando a tela pedir componentes complexos |

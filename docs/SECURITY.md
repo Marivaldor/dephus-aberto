@@ -17,6 +17,7 @@
 - **GitHub:** só aceita token restrito, cifrado, que não volta pela API nem vai para log. Cada repositório pertence a um contexto, e o que exige autorização formal não entra. A escrita nasce desligada, passa sempre por aprovação no painel e mostra se o repositório é público. Desconectar apaga a cópia e o que derivou dela. Ver [GITHUB](GITHUB.md).
 - **Google Agenda:** usa a chave de uma conta de serviço, que só alcança os calendários compartilhados com ela. A chave é cifrada, não volta pela API nem vai para log, e os endereços que vêm no arquivo são ignorados. Descrição e convidados não são lidos. Contexto que exige autorização formal não recebe calendário. Criar compromisso passa sempre por aprovação e nunca convida ninguém. Ver [GOOGLE-AGENDA](GOOGLE-AGENDA.md).
 - **Notion:** só aceita o token de uma conexão interna, que alcança apenas as páginas liberadas para ela. O pessoal é recusado. O token é cifrado e não volta pela API nem vai para log. Pessoas, e-mails, telefones e endereços de anexos não são guardados. Contexto que exige autorização formal não recebe página. Criar página passa sempre por aprovação, e o texto enviado não menciona ninguém nem carrega imagem de fora. Ver [NOTION](NOTION.md).
+- **Servidores MCP:** cada um pertence a um contexto e só recebe o que foi aprovado. Toda ferramenta nasce desligada e para sozinha se a definição mudar. O que o servidor diz sobre si não libera nada, só pode restringir. Caracteres invisíveis são retirados das descrições, e parâmetros que os tragam impedem o uso. Só https e endereços da internet; servidor da própria rede precisa estar em `DEPHUS_MCP_PRIVATE_HOSTS`. O Dephus não roda servidores MCP por comando e não oferece a eles arquivos, modelo nem perguntas ao dono. Ver [MCP](MCP.md).
 - **Parada geral:** um botão suspende automações, monitoramento, avisos, ações e sugestões de memória. Retomar pede o segundo fator.
 - **Plano do ChatGPT:** o login confere assinatura, emissor, destinatário, validade e `nonce`. Os tokens ficam cifrados, nunca voltam pela API nem vão para log ou auditoria. O arquivo de conexão dá acesso ao plano até ser importado e apagado.
 - **Navegador:** cookies `HttpOnly` e `SameSite=Lax`, CSRF, política de conteúdo com nonce, proibição de uso em `iframe`.
@@ -39,7 +40,7 @@
 - A classificação de fonte primária é feita pela IA.
 - Excluir um plano não apaga as tarefas e os compromissos criados a partir dele.
 - Excluir um arquivo não apaga o que o modelo já escreveu a partir dele nas conversas, nem os backups antigos.
-- Um arquivo pode conter ordens para enganar o modelo. Com as ferramentas ligadas, ele também pode levar o modelo a consultar outros dados do mesmo contexto, que vão ao provedor de IA já escolhido, ou a preparar uma proposta enganosa. Leia a proposta antes de aprovar. Só as propostas para o GitHub, o Google Agenda e o Notion podem levar algo para fora, e só depois da sua aprovação: confira o texto e quem tem acesso ao destino.
+- Um arquivo pode conter ordens para enganar o modelo. Com as ferramentas ligadas, ele também pode levar o modelo a consultar outros dados do mesmo contexto, que vão ao provedor de IA já escolhido, ou a preparar uma proposta enganosa. Leia a proposta antes de aprovar. Só as propostas para o GitHub, o Google Agenda, o Notion e os servidores MCP podem levar algo para fora, e só depois da sua aprovação: confira o texto e quem tem acesso ao destino.
 - As instruções e a descrição de uma Skill ligada têm peso sobre o modelo. Leia o `SKILL.md` antes de ativar uma Skill feita por outra pessoa.
 - Uma Skill com permissão pode devolver os dados que leu, e eles vão ao provedor de IA junto com a resposta.
 - O Python das Skills é a versão 3.12.0, compilada pela VMware Labs e conferida por SHA-256. Falhas dela ficam contidas no isolamento, que depende do Wasmtime: mantenha-o atualizado.
@@ -59,6 +60,8 @@
 - Desconectar o GitHub não revoga o token lá, nem apaga o que já foi publicado ou escrito nas conversas. Apague o token no GitHub.
 - A chave da conta de serviço do Google não vence sozinha. Quem a obtiver lê os calendários compartilhados até ela ser apagada no Google Cloud. Apague o arquivo baixado depois de conectar.
 - Qualquer pessoa pode mandar um convite com um título enganoso. No chat, os títulos vão ao provedor de IA do contexto.
+- Uma ferramenta MCP em "Usar sem perguntar" recebe dados escolhidos pelo modelo. Um texto malicioso lido na mesma conversa pode induzi-lo a mandar ao servidor algo daquele contexto. Use esse modo só com servidor de confiança e em contexto sem dado sensível. O padrão é perguntar.
+- Uma ferramenta MCP pode fazer diferente do que declara. A aprovação mostra o que sai daqui, não o que acontece do outro lado.
 - Quem edita uma página do Notion acompanhada escreve no material que o chat consulta. Os trechos vão marcados como dados, mas isso não impede toda tentativa de enganar o modelo.
 - Desconectar o Notion não apaga a conexão lá, nem as páginas criadas, nem o que o chat já escreveu com base nelas.
 - Desconectar o Google Agenda não apaga a chave nem o compartilhamento lá, nem o que já foi criado ou escrito nas conversas e no histórico das automações.

@@ -11,7 +11,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Conferir a documentação oficial antes de usar um endpoint ou permissão de API.
 
 ## Backend
-- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations e telegram → briefing → heartbeat → chat e erp → skills e research → planning → gcalendar e notion → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
+- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations e telegram → briefing → heartbeat → chat e erp → skills e research → planning → gcalendar, notion e mcp → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
 - Toda tabela com dados de um contexto herda `ContextScopedModel`, e a migração inclui `enable_context_rls("<tabela>")`.
 - Endpoints herdam `ScopedAPIView`, que exige segundo fator e ativa o isolamento.
 - Código fora de requisição (comandos, tarefas) usa `data_scope(user_id, context_id)`.
@@ -35,6 +35,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - GitHub: outro módulo lê só a cópia local, por `apps.github.services`. Endereço novo da API é conferido em github/rest-api-description. Escrita só pela fila de `outbox.py`, que procura a marca do envio antes de repetir. Teste com `apps/github/simulated.py`, nunca com conta real.
 - Google Agenda: outro módulo lê os compromissos só por `apps.agenda.models.between` ou `visible`, que escondem o contexto sem autorização. Endereço novo da API é conferido na descrição oficial (`calendar/v3/rest`). Escrita só pela fila de `apps/gcalendar/outbox.py`, sempre com o mesmo código de compromisso. Teste com `apps/gcalendar/simulated.py`, nunca com conta real.
 - Notion: a cópia das páginas entra por `apps.knowledge.services.store_copy`, e outro módulo só a lê pela busca de `knowledge`. Subpágina só é aceita depois de conferir a página de cima. Endereço novo da API é conferido na referência e nos tipos do pacote `@notionhq/client`. Texto enviado passa por `content.harmless`. Escrita só pela fila de `apps/notion/outbox.py`, que procura a referência antes de repetir. Teste com `apps/notion/simulated.py`, nunca com conta real.
+- MCP: tudo o que vem de um servidor é dado, e passa por `apps/mcp/content.py`. Ferramenta só é usada se `usable`, com a impressão digital que o dono leu. O que o servidor declara só pode restringir. Uso que pode ter saído nunca é repetido. Conexão só por `client.exchange`, que confere o endereço. Mudança no cliente roda `tests/test_mcp_oficial.py`. Teste com `apps/mcp/simulated.py`, nunca com serviço real.
 - Telegram: nada sai de contexto bloqueado, e toda permissão é consultada em `telegram.services.Rules` no momento do envio. Mensagem nova não leva conteúdo. Chamada ao Telegram nunca dentro de transação. Teste com `apps/telegram/simulated.py`, nunca com conta real.
 - Não ativar o Django admin: ele contorna o segundo fator e o isolamento.
 

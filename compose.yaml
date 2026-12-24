@@ -23,6 +23,7 @@ x-env: &env
   REDIS_URL: redis://redis:6379/0
   READER_URL: http://reader:8100
   RUNNER_URL: http://runner:8200
+  DEPHUS_MCP_PRIVATE_HOSTS: ${DEPHUS_MCP_PRIVATE_HOSTS:-}
   DEPHUS_FILES_LIMIT_MB: ${DEPHUS_FILES_LIMIT_MB:-500}
 
 services:
@@ -110,7 +111,7 @@ services:
       DB_USER: dephus_app
       DB_PASSWORD_FILE: /run/secrets/db_app_password
     secrets: [django_secret_key, encryption_keys, db_app_password]
-    # Único serviço que chama provedores de IA, a busca, o GitHub, o Google Agenda e o Notion.
+    # Único serviço que chama provedores de IA, a busca, o GitHub, o Google Agenda, o Notion e os servidores MCP.
     networks: [data, egress, reading, running]
     mem_limit: 768m
     stop_grace_period: 60s

@@ -6,7 +6,7 @@ class TodoConfig(AppConfig):
 
     def ready(self):
         from apps.policy.tools import Tool, register
-        from apps.todo.services import RESCHEDULE, reschedule
+        from apps.todo.services import CREATE, RESCHEDULE, create, reschedule
 
         register(
             Tool(
@@ -14,5 +14,13 @@ class TodoConfig(AppConfig):
                 label="Reagendar tarefas atrasadas",
                 description="Muda o prazo das tarefas listadas. Pode ser desfeito à mão.",
                 run=reschedule,
+            )
+        )
+        register(
+            Tool(
+                key=CREATE,
+                label="Criar tarefas",
+                description="Cria a tarefa descrita no pedido. Pode ser excluída à mão.",
+                run=create,
             )
         )

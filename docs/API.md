@@ -34,6 +34,14 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `PATCH, DELETE /api/v1/events/{id}` | edita ou exclui | segundo fator |
 | `GET, POST /api/v1/briefing` | resumo de hoje e configuração; `POST` gera ou atualiza | segundo fator |
 | `PATCH /api/v1/briefing/settings` | liga o automático e define horários | segundo fator |
+| `GET /api/v1/automations` | automações, últimas 30 execuções e opções do editor | segundo fator |
+| `POST /api/v1/contexts/{slug}/automations` | cria, sempre desligada | segundo fator |
+| `POST /api/v1/contexts/{slug}/automations/simulate` | mostra o que aconteceria agora, sem gravar | segundo fator |
+| `POST /api/v1/contexts/{slug}/automations/draft` | pede à IA um rascunho a partir de `{"text": "..."}`; devolve o `id` | segundo fator |
+| `GET /api/v1/automations/drafts/{id}` | `status` pendente, pronto (com `definition`) ou falhou (com `error`) | segundo fator |
+| `PUT, DELETE /api/v1/automations/{id}` | edita ou exclui | segundo fator |
+| `POST /api/v1/automations/{id}/switch` | liga ou pausa com `{"enabled": true}` | segundo fator |
+| `GET, DELETE /api/v1/automations/runs/{id}` | consulta uma execução ou desiste da nova tentativa | segundo fator |
 | `GET /api/v1/status` | avisos não lidos, aprovações pendentes e parada geral | segundo fator |
 | `GET /api/v1/notifications` | últimos 100 avisos entregues | segundo fator |
 | `POST /api/v1/notifications/read` | marca todos como lidos | segundo fator |
@@ -54,7 +62,19 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `PUT, DELETE /api/v1/ai/budgets` | teto por agente e tarefa | confirmação nos últimos 5 minutos |
 | `GET /api/v1/empresa/{recurso}` | `estoque`, `pedidos`, `clientes`, `compras`, `fornecedores`, `documentos-fiscais` | segundo fator |
 
-Exemplo:
+Exemplo de automação, com sexta como dia 4 (segunda é 0):
+
+```http
+POST /api/v1/contexts/pessoal/automations
+{
+  "name": "Fechamento da semana",
+  "trigger": {"type": "horario", "time": "16:00", "weekdays": [4], "month_day": null},
+  "conditions": [{"measure": "tarefas-abertas", "operator": "minimo", "value": 1}],
+  "actions": [{"type": "relatorio", "report": "fechamento"}]
+}
+```
+
+Exemplo de contexto:
 
 ```http
 PATCH /api/v1/contexts/empresa

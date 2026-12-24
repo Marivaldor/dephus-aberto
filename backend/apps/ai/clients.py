@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 
 from openai import AsyncOpenAI
 from pydantic_ai.exceptions import ModelHTTPError
@@ -75,6 +76,26 @@ def _simulated_memories(prompt: str) -> str:
     return json.dumps({"memorias": [item]}, ensure_ascii=False)
 
 
+def _simulated_automation(prompt: str) -> str:
+    """Entende só o suficiente para exercitar o caminho do rascunho."""
+    _, _, text = prompt.partition("Pedido do dono:\n")
+    if "whatsapp" in text.lower():
+        return '{"impossivel": "o envio por WhatsApp ainda não existe."}'
+    clock = re.search(r"\b([01]?\d|2[0-3])h", text)
+    automation = {
+        "name": text.strip()[:60],
+        "trigger": {
+            "type": "horario",
+            "time": f"{int(clock.group(1)) if clock else 9:02d}:00",
+            "weekdays": [2],
+            "month_day": None,
+        },
+        "conditions": [],
+        "actions": [{"type": "aviso", "title": text.strip()[:60], "body": ""}],
+    }
+    return json.dumps(automation, ensure_ascii=False)
+
+
 async def _fluent(messages, info):
     prompt = next(
         part.content
@@ -82,6 +103,9 @@ async def _fluent(messages, info):
         if isinstance(messages[-1], ModelRequest) and isinstance(part, UserPromptPart)
     )
     system = _system(messages)
+    if "em uma automação" in system:
+        yield _simulated_automation(prompt)
+        return
     if "Responda somente com JSON" in system:
         yield _simulated_memories(prompt)
         return

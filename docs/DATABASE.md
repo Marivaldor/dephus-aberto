@@ -46,6 +46,8 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`heartbeat_signal`** e **`heartbeat_decision`**: situação em aberto e cada decisão tomada sobre ela, com pontuação e motivo. Só há um sinal aberto por contexto, coletor e assunto. **`heartbeat_collectorrule`** e **`heartbeat_heartbeatrun`** guardam limites e as rodadas dos últimos 7 dias, por dono.
 
+**`automations_automation`**: gatilho, condições e ações em JSON, conferidos pelo código, situação (ligada ou não) e próximo horário. **`automations_run`**: cada execução, com o que a causou, resultado, relatório, tentativas e uma chave única por automação. Fica por 90 dias. Os textos livres enviados à IA para rascunho não vão para o banco: ficam no Redis por até 15 minutos.
+
 **`notifications_notification`**: avisos, com motivo de retenção, entrega, grupo, leitura e retorno do dono. **`notifications_notificationsettings`**: silêncio e limite diário.
 
 **`policy_actionrequest`**: ação com argumentos fixos, impressão digital, situação e validade. O banco permite um só pedido aberto por impressão digital. Em ações destrutivas, o texto mostrado ao dono é apagado ao final. **`policy_toolauthorization`**: autorizações permanentes por contexto. **`policy_policystate`**: parada geral.

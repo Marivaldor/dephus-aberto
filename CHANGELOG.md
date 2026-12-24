@@ -4,6 +4,17 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.8.0 (24/12/2026)
+
+Entrega 2.2: automações.
+
+- Tela Automações: um gatilho, condições e até três ações, com editor, simulação sem efeitos, histórico, pausa e exclusão.
+- Gatilhos: horário de Brasília (dias da semana ou dia do mês), situação do Monitoramento e antes de um compromisso.
+- Ações: montar um relatório, avisar no painel ou propor uma tarefa, que segue o nível de autonomia do contexto.
+- Modelos prontos para usar. Os que dependem de GitHub, chamados ou do ERP aparecem como ainda não disponíveis.
+- Toda automação nasce desligada. Cada fato dispara uma única execução, mesmo com reinício do servidor. Uma falha é desfeita e tentada de novo em 1, 5 e 15 minutos.
+- Descrição em texto livre: a IA preenche o editor e o dono confere antes de salvar.
+
 ## 0.7.0 (24/12/2026)
 
 Entrega 2.1: arquivos e busca por significado.

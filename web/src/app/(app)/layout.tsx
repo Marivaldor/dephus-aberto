@@ -16,6 +16,7 @@ import {
   MonitorSmartphone,
   ScrollText,
   Store,
+  Workflow,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -41,6 +42,7 @@ const MENU: Item[] = [
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/aprovacoes", label: "Aprovações", icon: CircleCheck, count: "pending" },
+  { href: "/automacoes", label: "Automações", icon: Workflow },
   { href: "/arquivos", label: "Arquivos", icon: FileText },
   { href: "/memorias", label: "Memórias", icon: Brain },
   { href: "/monitoramento", label: "Monitoramento", icon: Activity },

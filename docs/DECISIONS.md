@@ -31,6 +31,11 @@
 | 24/12/2026 | Originais no PostgreSQL, e não em pasta ou S3 | isolamento, exclusão e backup em um só lugar. Rever se passar de alguns GB |
 | 24/12/2026 | Comparação exata de vetores, sem índice HNSW | o volume é pequeno, e o índice aproximado pode perder resultados quando o isolamento esconde linhas |
 | 24/12/2026 | Descontar a média de frases comuns dos vetores | sem isso, o modelo dá notas quase iguais a trechos certos e errados |
+| 24/12/2026 | Automações com gatilhos, condições e ações de listas fechadas, em JSON conferido pelo código | cobre os modelos previstos sem abrir espaço para comando ou código livre |
+| 24/12/2026 | Efeitos e registro da execução na mesma transação, com chave única por fato | garante execução única sem fila própria. Vale enquanto as ações só alterarem o banco |
+| 24/12/2026 | Só o último horário perdido é executado, com até 6 horas de atraso | evita uma rajada de execuções antigas quando o servidor volta |
+| 24/12/2026 | Resumo do dia e alerta de disco continuam onde estavam, e as automações se ligam a eles | um só lugar decide cada aviso, sem duplicar |
+| 24/12/2026 | Editor em formulário (Quando, Se, Então), e não em diagrama | funciona no celular e basta para fluxos de um caminho. Rever se surgirem ramificações |
 
 ## Diferenças em relação ao plano original
 

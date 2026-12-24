@@ -40,6 +40,11 @@ def _hold(settings, moment, critical, defer) -> Hold:
     return Hold.LIMIT if sent.count() >= settings.daily_limit else Hold.NONE
 
 
+def hold_now(owner_id) -> Hold:
+    """O que aconteceria com um aviso comum enviado agora. Chame no escopo do dono."""
+    return _hold(get_settings(owner_id), timezone.localtime(), False, False)
+
+
 def notify(context, *, kind, title, source, body="", link="", reference=None, **options):
     """Entrega agora ou retém para o próximo resumo.
 

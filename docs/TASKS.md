@@ -8,7 +8,7 @@
 - [x] Entrega 1.4: monitoramento, avisos, aprovações e parada geral
 - [x] Entrega 1.6: resumo do dia (F01 básico), com agenda própria
 - [x] Entrega 2.1: arquivos no contexto e busca por significado (RAG), com fontes à vista
-- [ ] Entrega 2.2: automações editáveis, com modelos que nascem desligados
+- [x] Entrega 2.2: automações editáveis, com modelos que nascem desligados
 - [ ] Entrega 2.3: ferramentas no chat e Skills, com executor isolado
 - [ ] Entrega 2.4: F09 Planejamento, F03 Mission Control e F02 Deep Research
 
@@ -35,6 +35,9 @@ Aceite do F01 básico, coberto por `backend/tests/test_briefing.py` e pelo teste
 - [x] Repetir a execução atualiza o mesmo resumo do dia
 
 ## Melhorias
+- [ ] Automações com dados do ERP, do GitHub e dos chamados, quando os conectores existirem (Fase 3)
+- [ ] Avaliar os rascunhos de automação com um modelo real
+- [ ] Enviar relatórios de automações por Telegram ou e-mail (Fase 3)
 - [ ] Adiar um aviso ou item do resumo
 - [ ] Preparar o resumo antes de uma reunião próxima, e não só no horário fixo
 - [ ] Limite de gasto por execução e por dia, além do mensal

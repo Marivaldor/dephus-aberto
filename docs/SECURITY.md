@@ -10,7 +10,8 @@
 - **Memória:** só o que o dono confirma é usado, e apenas no contexto em que nasceu. A auditoria registra o identificador da memória, nunca o texto.
 - **Arquivos:** abertos em um serviço sem internet, sem banco e sem segredos, em processo descartável com limites. O nome e o texto nunca vão para a auditoria ou os logs. O texto de um arquivo chega ao modelo como dado, e o modelo não tem ferramentas. O download sai sempre como anexo.
 - **Ações autônomas:** um portão único, em código, decide o que pode rodar. A aprovação vale uma vez, expira em 48 horas e só serve para os argumentos exibidos. Ação destrutiva sempre pede aprovação e segundo fator recente. O modelo de IA não participa.
-- **Parada geral:** um botão suspende monitoramento, avisos, ações e sugestões de memória. Retomar pede o segundo fator.
+- **Automações:** nascem desligadas e só usam ações de uma lista fechada, sem comando, código ou endereço externo. Cada uma lê apenas o próprio contexto. Tarefas propostas passam pelo portão. A IA só escreve rascunhos, que não são salvos nem ligados sem o dono.
+- **Parada geral:** um botão suspende automações, monitoramento, avisos, ações e sugestões de memória. Retomar pede o segundo fator.
 - **Plano do ChatGPT:** o login confere assinatura, emissor, destinatário, validade e `nonce`. Os tokens ficam cifrados, nunca voltam pela API nem vão para log ou auditoria. O arquivo de conexão dá acesso ao plano até ser importado e apagado.
 - **Navegador:** cookies `HttpOnly` e `SameSite=Lax`, CSRF, política de conteúdo com nonce, proibição de uso em `iframe`.
 - **Contêineres:** aplicação e telas sem root; backup com o usuário do dono da pasta. Os três sem capacidades do Linux e com disco somente leitura. Banco sem acesso à internet.
@@ -32,6 +33,8 @@
 - O `reader` alcança o `backend` pela rede interna, onde todo dado exige a sessão com segundo fator.
 - O teto usa os preços do catálogo. Se um provedor aumentar o preço, o catálogo precisa ser atualizado. Defina também um limite na conta do provedor.
 - Se o `worker` cair no meio de uma chamada, a reserva máxima dela continua contando no mês.
+- Lembretes de compromisso respeitam o silêncio e o limite diário de avisos. Um lembrete retido pode chegar depois da hora: a simulação mostra se isso aconteceria agora.
+- O pedido de rascunho em texto livre vai para o provedor de IA escolhido e gera custo. Não exige aprovação além do clique.
 - Com a parada geral ativa, nem aviso crítico é gerado. A tela mostra uma faixa enquanto ela durar.
 - Os avisos só aparecem no painel aberto. Ainda não há Telegram nem notificação no celular.
 - O monitoramento roda no próprio servidor: se ele cair inteiro, ninguém avisa. Use também um monitor externo.

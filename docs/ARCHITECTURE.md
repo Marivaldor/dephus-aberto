@@ -40,6 +40,7 @@ flowchart LR
 | `erp` | contrato de leitura do ERP da empresa e conector fictício |
 | `heartbeat` | coletores, sinais e decisões |
 | `briefing` | resumo do dia, só leitura |
+| `automations` | automações do dono: gatilhos, condições, ações e histórico |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
 Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `memory`, `knowledge`, `todo` e `agenda`. O `import-linter` impede o contrário.
@@ -112,6 +113,20 @@ flowchart LR
 4. Um conflito entre dois contextos gera um item em cada um, sem o nome do compromisso do outro.
 5. Itens, marca de envio e aviso são gravados na mesma transação, com trava por dia. Repetir a execução atualiza o mesmo resumo e não avisa de novo.
 6. A geração automática respeita parada geral, silêncio e limite de avisos. A pedido do dono, funciona sempre, porque só lê.
+
+## Automações
+
+1. Uma automação tem um gatilho, até cinco condições e até três ações, sempre de listas fechadas (`definition.py`). O formato é conferido ao gravar e de novo a cada execução. Não há campo para comando, código ou endereço.
+2. O agendador confere a cada minuto as que estão ligadas. Cada uma roda em sua própria transação, com trava: uma com defeito não segura as outras.
+3. Todo disparo tem uma chave: o horário, a decisão do monitoramento ou o compromisso com sua hora. O banco aceita uma só execução por chave.
+4. Os efeitos e o registro da execução são confirmados juntos. Se o `worker` cair no meio, nada fica pela metade, e a varredura seguinte refaz.
+5. Um erro desfaz os efeitos e agenda nova tentativa em 1, 5 e 15 minutos. Depois disso, a execução é dada como falha e o dono recebe um aviso.
+6. Se o servidor esteve parado, só o último horário vencido é executado, e com até 6 horas de atraso. Além disso, ele aparece como perdido.
+7. Cada leitura enxerga só o contexto da automação, também no banco. Propor tarefa passa pelo portão: sugestão no nível Assistente, aprovação no Copiloto e execução direta só no Executor com autorização permanente.
+8. A simulação usa o mesmo código de leitura da execução e para antes de gravar.
+9. No texto livre, a IA devolve um rascunho que passa pela mesma conferência e só preenche o editor.
+
+Todas as ações de hoje alteram apenas o banco. Uma ação externa (Telegram, e-mail, ERP) exigirá um estado "em execução", chave de idempotência aceita pelo destino e conferência antes de repetir.
 
 ## Ainda fora
 

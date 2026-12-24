@@ -5,6 +5,7 @@ from django.utils import timezone
 from apps.todo.models import Task
 
 RESCHEDULE = "tarefas.reagendar"
+CREATE = "tarefas.criar"
 
 
 def overdue():
@@ -26,3 +27,15 @@ def reschedule(context, arguments) -> str:
     count = changed.update(due_date=due, updated_at=timezone.now())
     noun = "tarefa reagendada" if count == 1 else "tarefas reagendadas"
     return f"{count} {noun} para {due:%d/%m/%Y}."
+
+
+def create(context, arguments) -> str:
+    due = arguments["prazo"]
+    task = Task.objects.create(
+        owner_id=context.owner_id,
+        context=context,
+        title=arguments["titulo"],
+        notes=arguments["notas"],
+        due_date=due and date.fromisoformat(due),
+    )
+    return f"Tarefa criada: {task.title}."

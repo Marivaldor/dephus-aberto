@@ -383,3 +383,81 @@ export type Heartbeat = {
   resolved: Signal[];
   collectors: Collector[];
 };
+
+export type AutomationTrigger =
+  | { type: "horario"; time: string; weekdays: number[]; month_day: number | null }
+  | { type: "situacao"; collector: string }
+  | { type: "compromisso"; minutes: number };
+
+export type AutomationAction =
+  | { type: "relatorio"; report: string }
+  | { type: "aviso"; title: string; body: string }
+  | { type: "tarefa"; title: string; notes: string; due_in_days: number | null };
+
+export type AutomationDefinition = {
+  name: string;
+  trigger: AutomationTrigger;
+  conditions: { measure: string; operator: "minimo" | "maximo"; value: number }[];
+  actions: AutomationAction[];
+};
+
+export type ReportSection = { title: string; items: string[] };
+
+export type AutomationRun = {
+  id: string;
+  automation: string;
+  automation_name: string;
+  context_name: string;
+  cause: string;
+  due_at: string;
+  finished_at: string;
+  status: string;
+  status_label: string;
+  attempts: number;
+  next_try_at: string | null;
+  lines: string[];
+  report: ReportSection[];
+};
+
+export type Automation = AutomationDefinition & {
+  id: string;
+  context: string;
+  context_name: string;
+  enabled: boolean;
+  trigger_text: string;
+  next: string[];
+  last_run: AutomationRun | null;
+};
+
+export type AutomationTemplate = {
+  key: string;
+  label: string;
+  description: string;
+  context: string;
+  definition: AutomationDefinition | null;
+  link: string;
+  blocked: string;
+};
+
+export type AutomationOptions = {
+  templates: AutomationTemplate[];
+  situations: { key: string; label: string; system: boolean }[];
+  reports: { key: string; label: string; description: string; system: boolean }[];
+  measures: { key: string; label: string }[];
+};
+
+export type Automations = {
+  automations: Automation[];
+  runs: AutomationRun[];
+  options: AutomationOptions;
+};
+
+export type Simulation = {
+  trigger: string;
+  next: string[];
+  situations: string[];
+  conditions: { text: string; ok: boolean }[];
+  would_run: boolean;
+  actions: { text: string; report: ReportSection[] }[];
+  hold: string;
+};

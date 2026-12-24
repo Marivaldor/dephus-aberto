@@ -424,6 +424,60 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(replies.last()).toContainText("O primeiro é este [1].");
   await expect(replies.last()).not.toContainText("Trechos de arquivos enviados ao modelo");
 
+  // Automações: o modelo abre preenchido, nasce desligado e só executa depois de ligado.
+  await page.getByRole("link", { name: "Automações" }).click();
+  await expect(page.getByText("Nenhuma ainda.")).toBeVisible();
+  await expect(page.getByText("Depende do acesso ao ERP")).toBeVisible();
+  await shot(page, "27-automacoes-modelos");
+  await page.getByRole("button", { name: "Usar o modelo Disco do servidor cheio" }).click();
+  await expect(page.getByLabel("Contexto")).toHaveValue("infraestrutura");
+  await page.getByRole("button", { name: "Simular agora" }).click();
+  await expect(page.getByText(/Ao ligar, a automação executa uma vez/)).toBeVisible();
+  await expect(page.getByText(/% em uso/)).toBeVisible();
+  await shot(page, "28-automacao-simulacao");
+  await page.getByRole("button", { name: "Salvar desligada" }).click();
+  const flow = page.getByLabel("Ligar Disco do servidor cheio");
+  await expect(flow).not.toBeChecked();
+  await expect(page.getByRole("region", { name: "Histórico" })).toHaveCount(0);
+  await flow.click();
+  await expect(flow).toBeChecked();
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByText("Relatório pronto: Diagnóstico do servidor.")).toHaveCount(1, {
+      timeout: 3000,
+    });
+  }).toPass({ timeout: 90_000 });
+  await shot(page, "29-automacao-historico");
+  await page.getByRole("link", { name: /^Início/ }).click();
+  await page.getByRole("link", { name: "Disco do servidor cheio" }).click();
+  await expect(page.getByRole("heading", { name: "Banco do Dephus" }).first()).toBeVisible();
+
+  // Rascunho por texto livre: preenche o editor e não grava nada sozinho.
+  await page.getByRole("button", { name: "Nova automação" }).click();
+  await page.getByLabel("Descrição da automação").fill("Toda quarta às 9h, conferir o backup");
+  await page.getByRole("button", { name: "Preparar rascunho" }).click();
+  await expect(page.getByText("Rascunho pronto.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel("Horário de Brasília")).toHaveValue("09:00");
+  await expect(page.getByLabel("Quarta")).toBeChecked();
+  await page.getByRole("button", { name: "Adicionar condição" }).click();
+  await page.getByLabel("Medida").selectOption("tarefas-abertas");
+  await page.getByLabel("Valor").fill("500");
+  await page.getByRole("button", { name: "Simular agora" }).click();
+  await expect(page.getByText("a automação não faria nada")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(400);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await shot(page, "30-automacao-celular");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: "Salvar desligada" }).click();
+  await page.getByRole("button", { name: "Excluir Toda quarta" }).click();
+  await page.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(page.getByLabel(/^Ligar /)).toHaveCount(1);
+
   // Parada geral: um clique para parar, segundo fator para retomar.
   await page.getByRole("button", { name: "Parar tudo" }).click();
   await page.getByRole("button", { name: "Confirmar parada" }).click();

@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.erp",
     "apps.heartbeat",
     "apps.briefing",
+    "apps.automations",
     "apps.accounts",
 ]
 
@@ -105,6 +106,11 @@ HEARTBEAT_SECONDS = int(env("DEPHUS_HEARTBEAT_SECONDS", "300"))
 CELERY_BEAT_SCHEDULE = {
     "resumo-diario": {
         "task": "apps.briefing.tasks.daily",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
+    "automacoes": {
+        "task": "apps.automations.tasks.tick",
         "schedule": 60,
         "options": {"expires": 50},
     },

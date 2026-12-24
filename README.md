@@ -2,7 +2,7 @@
 
 Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 
-**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia) e 2.1 (arquivos) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. O modelo de IA ainda não tem ferramentas: as ações autônomas de hoje partem de regras fixas.
+**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos) e 2.2 (automações) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. O modelo de IA ainda não tem ferramentas: as ações autônomas de hoje partem de regras fixas.
 
 | Funciona hoje | Como foi verificado |
 | --- | --- |
@@ -18,6 +18,7 @@ Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 | Reserva quando o saldo ou o teto acaba, inclusive pelo plano do ChatGPT | testes do backend com servidor local; sem conta real |
 | Agenda própria e resumo do dia, com conflitos, intervalos livres, pendências e fontes indisponíveis | testes do backend e do navegador, e reinício do `worker`. Sem calendário externo |
 | Arquivos por contexto: leitura isolada, busca por palavras e por significado, citação no chat | testes do backend, do leitor com o modelo real e do navegador; queda forçada do `worker` e do `reader` |
+| Automações por horário, situação ou compromisso, que nascem desligadas | testes do backend e do navegador, e queda forçada do `worker`. O rascunho por texto livre só foi testado com o provedor simulado |
 | Tarefas por contexto, com aviso de atraso e de falta de atualização | testes do backend e do navegador |
 | Monitoramento de disco, memória, gasto de IA, tarefas e retenção de conversas | testes do backend e medição real na instalação completa |
 | Avisos com silêncio, agrupamento, limite diário e seu retorno | testes do backend e do navegador |

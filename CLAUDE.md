@@ -11,7 +11,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Conferir a documentação oficial antes de usar um endpoint ou permissão de API.
 
 ## Backend
-- Monólito modular em `backend/apps`. Dependência permitida: `accounts → automations → briefing → heartbeat → chat e erp → skills → memory, knowledge, todo e agenda → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
+- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations → briefing → heartbeat → chat e erp → skills e research → planning → memory, knowledge, todo e agenda → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
 - Toda tabela com dados de um contexto herda `ContextScopedModel`, e a migração inclui `enable_context_rls("<tabela>")`.
 - Endpoints herdam `ScopedAPIView`, que exige segundo fator e ativa o isolamento.
 - Código fora de requisição (comandos, tarefas) usa `data_scope(user_id, context_id)`.
@@ -28,6 +28,9 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Script de Skill só roda pelo serviço `runner`, que não recebe segredo, banco, pasta nem rede. Permissão nova de Skill entra em `apps/skills/data.py`, só para leitura. Versão nunca é alterada, e só a testada pode ser ativada.
 - O resumo do dia (`apps.briefing`) só lê. Fonte nova entra em `READERS`. Texto de um contexto nunca aparece em item de outro.
 - Automação (`apps.automations`) nasce desligada e só usa gatilhos, medidas, relatórios e ações das listas do módulo. `plan` só lê e serve à simulação; `apply` só altera o banco. Ação externa exige antes o estado "em execução" e chave de idempotência.
+- Plano: `planning/forecast.py` só calcula, sem IA e sem banco. Mudança proposta é recalculada no servidor ao aplicar. Versão nunca é alterada. Dado desconhecido fica em aberto.
+- Pesquisa: só texto aprovado em `research.services.approve` vai ao serviço de busca. O servidor nunca abre endereço externo. Cada passo grava por `_Job.write`, e nenhuma consulta ao banco roda durante a leitura da resposta da IA.
+- Trabalho novo em segundo plano ganha um leitor em `operations/readers.py`, que só lê. Comando novo entra em `COMMANDS` e chama o serviço do módulo de origem.
 - ERP novo implementa `apps/erp/contract.py` e entra em `CONNECTORS` no teste de contrato. Usar só dados fictícios em testes.
 - Não ativar o Django admin: ele contorna o segundo fator e o isolamento.
 

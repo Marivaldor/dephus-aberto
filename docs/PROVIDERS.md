@@ -65,6 +65,18 @@ Além do plano do ChatGPT, todos cobram por uso, com saldo separado das assinatu
 - GPT-6 Luna: preço conferido no OpenRouter, que lista a OpenAI como fornecedora, e não na página da OpenAI.
 - Claude: preços da referência da Anthropic de 10/12/2026.
 
+## Busca na internet
+
+As pesquisas usam a [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search), com chave própria em IA e custos.
+
+- São 1.000 créditos grátis por mês, sem cartão. Depois, US$ 0,008 por crédito ([fonte](https://docs.tavily.com/documentation/api-credits)). Uma busca simples usa 1 crédito, e a leitura de até 5 páginas indicadas, mais 1.
+- O Dephus conta todo crédito como pago, então o gasto mostrado pode ser maior que o real.
+- A Tavily recebe o texto das buscas aprovadas, os sites do filtro e os endereços indicados. Não recebe a pergunta nem o escopo.
+- A página da Tavily cita retenção zero de dados como vantagem. As condições exatas não foram confirmadas: não aprove buscas com dados pessoais ou internos.
+- A alternativa avaliada foi a [Brave](https://api-dashboard.search.brave.com/documentation/pricing). Ela não devolve o texto completo das páginas, e o Dephus teria de abrir endereços externos.
+
+Testado só com páginas fictícias e um servidor local que imita o protocolo.
+
 ## Quando o saldo acaba
 
 A DeepSeek responde com o erro 402 quando falta saldo ([fonte](https://api-docs.deepseek.com/quick_start/error_codes/)). O Dephus passa para o modelo reserva na mesma resposta, registra a troca na auditoria e avisa no painel em até 5 minutos. A cada nova mensagem ele tenta de novo o principal, então volta sozinho após a recarga. O mesmo vale quando a chamada passaria do teto.
@@ -75,4 +87,4 @@ Uma troca com 3.000 tokens de entrada e 800 de saída no DeepSeek Flash custa ce
 
 ## Ainda não verificado
 
-Nenhuma chamada real foi feita, nem login real no ChatGPT. O fluxo do ChatGPT foi testado com um servidor local que segue a documentação. O protocolo do DeepSeek e do OpenCode Zen foi testado com um servidor local. OpenAI API e Claude API usam os clientes oficiais, sem teste de ponta a ponta.
+Nenhuma chamada real foi feita à IA ou à busca, nem login real no ChatGPT. O fluxo do ChatGPT foi testado com um servidor local que segue a documentação. O protocolo do DeepSeek e do OpenCode Zen foi testado com um servidor local. OpenAI API e Claude API usam os clientes oficiais, sem teste de ponta a ponta.

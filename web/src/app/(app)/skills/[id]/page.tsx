@@ -3,14 +3,14 @@
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useSensitiveAction } from "@/components/confirm-code";
 import { Button, Loading, Notice, PageHeader } from "@/components/ui";
 import { Section } from "@/components/ui/section";
 import { api, type Skill, type SkillVersion } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import { useLoad } from "@/lib/use-load";
+import { useLoad, usePolling } from "@/lib/use-load";
 
 import { Editor } from "../editor";
 
@@ -25,11 +25,7 @@ export default function SkillPage() {
   const [asking, setAsking] = useState(false);
   const testing = data?.versions.some((version) => version.status === "testando");
 
-  useEffect(() => {
-    if (!testing) return;
-    const timer = setInterval(() => !document.hidden && void reload(), 2000);
-    return () => clearInterval(timer);
-  }, [testing, reload]);
+  usePolling(testing, reload);
 
   if (!data) return error ? <Notice>{error}</Notice> : <Loading />;
   if (editing) {

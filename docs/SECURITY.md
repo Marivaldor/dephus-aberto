@@ -29,6 +29,11 @@
 - A sugestão de memórias envia de novo a mensagem do dono e as memórias ativas ao provedor escolhido. O filtro de senhas e chaves procura padrões comuns e pode falhar: não escreva segredos no chat.
 - Excluir uma memória não apaga o que foi dito nas conversas. Dentro da mesma conversa, o histórico continua sendo enviado ao modelo. Para remover tudo, exclua também a conversa. Backups antigos guardam o dado até vencerem.
 - Trechos de arquivos com "Usar no chat" marcado vão para o provedor escolhido quando parecem ligados à pergunta. Às vezes vai um trecho sem relação. A resposta mostra quais foram. Para impedir, desmarque o arquivo.
+- As buscas aprovadas saem para a Tavily. A tela pede para conferir nomes e dados internos, mas não os detecta: leia cada texto antes de aprovar.
+- A pergunta e o escopo de uma pesquisa, e o texto das páginas, vão para o provedor de IA.
+- Uma página pode mentir ou conter ordens para o modelo. Ela não consegue gerar buscas nem ações, mas pode influenciar a síntese. O trecho citado foi conferido na página, e isso não prova que esteja certo.
+- A classificação de fonte primária é feita pela IA.
+- Excluir um plano não apaga as tarefas e os compromissos criados a partir dele.
 - Excluir um arquivo não apaga o que o modelo já escreveu a partir dele nas conversas, nem os backups antigos.
 - Um arquivo pode conter ordens para enganar o modelo. Com as ferramentas ligadas, ele também pode levar o modelo a consultar outros dados do mesmo contexto, que vão ao provedor de IA já escolhido, ou a preparar uma proposta enganosa. Leia a proposta antes de aprovar. Não há ferramenta que envie dados a terceiros.
 - As instruções e a descrição de uma Skill ligada têm peso sobre o modelo. Leia o `SKILL.md` antes de ativar uma Skill feita por outra pessoa.

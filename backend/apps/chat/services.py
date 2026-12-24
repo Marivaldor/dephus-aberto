@@ -44,7 +44,7 @@ def fail_if_lost(message: Message) -> Message:
     ):
         error = "A geração foi interrompida no servidor. Envie a mensagem de novo."
         if Message.objects.filter(pk=message.pk, status__in=ACTIVE).update(
-            status=Status.FAILED, error=error
+            status=Status.FAILED, error=error, finished_at=timezone.now()
         ):
             message.status, message.error = Status.FAILED, error
     return message

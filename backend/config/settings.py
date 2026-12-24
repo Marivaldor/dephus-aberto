@@ -38,12 +38,15 @@ INSTALLED_APPS = [
     "apps.todo",
     "apps.agenda",
     "apps.knowledge",
+    "apps.planning",
+    "apps.research",
     "apps.skills",
     "apps.chat",
     "apps.erp",
     "apps.heartbeat",
     "apps.briefing",
     "apps.automations",
+    "apps.operations",
     "apps.accounts",
 ]
 
@@ -122,6 +125,16 @@ CELERY_BEAT_SCHEDULE = {
     },
     "testes-de-skills": {
         "task": "apps.skills.tasks.sweep",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
+    "pesquisas": {
+        "task": "apps.research.tasks.sweep",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
+    "sinal-do-worker": {
+        "task": "apps.operations.tasks.pulse",
         "schedule": 60,
         "options": {"expires": 50},
     },

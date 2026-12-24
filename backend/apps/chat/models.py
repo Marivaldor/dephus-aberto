@@ -45,6 +45,7 @@ class Message(ContextScopedModel):
     model = models.CharField(max_length=120, blank=True)
     error = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True)
 
     class Meta:
         ordering = ["created_at"]

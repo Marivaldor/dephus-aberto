@@ -45,6 +45,12 @@ dialog::backdrop {
   background: rgb(0 0 0 / 0.45);
 }
 
+@media print {
+  :root {
+    color-scheme: light;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

@@ -5,6 +5,7 @@ import json
 import logging
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
@@ -30,6 +31,16 @@ class _Stopped(Exception):
 
 def is_stopped(owner_id) -> bool:
     return PolicyState.objects.filter(owner_id=owner_id, stopped_at__isnull=False).exists()
+
+
+def _signal(owner_id) -> str:
+    return f"parada-geral:{owner_id}"
+
+
+def stop_signal(owner_id) -> bool:
+    """Aviso rápido da parada, para interromper uma chamada em curso, onde não dá para consultar o
+    banco. Quem decide continua sendo `is_stopped`."""
+    return cache.get(_signal(owner_id)) is not None
 
 
 def fingerprint(tool: str, arguments: dict, preview: list) -> str:
@@ -200,6 +211,7 @@ def execute(owner_id, context_id, request_id) -> None:
 def stop(owner_id, http=None) -> None:
     PolicyState.objects.update_or_create(owner_id=owner_id, defaults={"stopped_at": timezone.now()})
     record("parada_geral.ativada", request=http, user_id=owner_id)
+    transaction.on_commit(lambda: cache.set(_signal(owner_id), "1", 3600))
 
 
 def cancel_queue(owner_id) -> None:
@@ -215,6 +227,7 @@ def cancel_queue(owner_id) -> None:
 def resume(owner_id, http=None) -> None:
     if PolicyState.objects.filter(owner_id=owner_id).update(stopped_at=None):
         record("parada_geral.encerrada", request=http, user_id=owner_id)
+        transaction.on_commit(lambda: cache.delete(_signal(owner_id)))
 
 
 def sweep() -> None:

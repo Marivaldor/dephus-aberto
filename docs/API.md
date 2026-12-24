@@ -42,6 +42,23 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `PUT, DELETE /api/v1/automations/{id}` | edita ou exclui | segundo fator |
 | `POST /api/v1/automations/{id}/switch` | liga ou pausa com `{"enabled": true}` | segundo fator |
 | `GET, DELETE /api/v1/automations/runs/{id}` | consulta uma execução ou desiste da nova tentativa | segundo fator |
+| `GET, POST /api/v1/contexts/{slug}/plans` | planos do contexto, ou cria um com `title` e `document` | segundo fator |
+| `POST /api/v1/contexts/{slug}/plans/draft` | pede um rascunho à IA a partir de `text`; responde 202 com o `id` | segundo fator |
+| `GET /api/v1/plans/drafts/{id}` | situação do rascunho, guardado por 30 minutos | segundo fator |
+| `GET, PUT, DELETE /api/v1/plans/{id}` | detalhe, nova versão (exige a `version` que estava na tela) ou exclusão | segundo fator |
+| `GET /api/v1/plans/{id}/versions/{n}` | documento de uma versão | segundo fator |
+| `POST /api/v1/plans/{id}/progress` | situação de uma atividade: `a-fazer`, `fazendo` ou `feita` | segundo fator |
+| `POST /api/v1/plans/{id}/delay` | sem `apply`, mostra a proposta; com `apply`, grava só os ids indicados | segundo fator |
+| `POST /api/v1/plans/{id}/tasks` | cria tarefas das atividades escolhidas | segundo fator |
+| `GET, POST /api/v1/plans/{id}/blocks` | propõe horários livres, ou reserva os escolhidos | segundo fator |
+| `GET, POST /api/v1/contexts/{slug}/researches` | pesquisas do contexto, ou cria uma | segundo fator |
+| `GET, DELETE /api/v1/researches/{id}` | detalhe com buscas, fontes, relatório e histórico, ou exclusão | segundo fator |
+| `POST /api/v1/researches/{id}/approve` | aprova os textos de `searches`, os únicos que saem | segundo fator |
+| `POST /api/v1/researches/{id}/pause`, `resume`, `cancel` | pedem pausa ou cancelamento, ou retomam com novo limite; respondem 202 | segundo fator |
+| `GET /api/v1/researches/{id}/markdown` | baixa o relatório | segundo fator |
+| `GET /api/v1/operations` | trabalhos, com filtros `context`, `kind`, `project`, `state` e `days` | segundo fator |
+| `GET /api/v1/operations/{kind}/{id}` | etapas, histórico e chamadas de um trabalho | segundo fator |
+| `POST /api/v1/operations/{kind}/{id}/{comando}` | `pausar`, `retomar`, `tentar` ou `cancelar`; responde 202 | segundo fator |
 | `GET /api/v1/contexts/{slug}/skills` | Skills do contexto, modelos e se as ferramentas do chat estão ligadas | segundo fator |
 | `POST /api/v1/contexts/{slug}/skills` | cria uma Skill ou uma versão nova, com `document`, `script` e `tests` | segundo fator |
 | `POST /api/v1/contexts/{slug}/skills/import` | o mesmo, a partir de um pacote .zip no campo `file` | segundo fator |
@@ -99,6 +116,7 @@ O corpo traz `detail` e `code`. Erros de validação trazem o nome do campo.
 | 403 | `second_factor_required` | cadastrar ou confirmar o segundo fator |
 | 403 | `reauthentication_required` | confirmar o código em `/_allauth/browser/v1/auth/2fa/reauthenticate` e repetir |
 | 409 | `reply_in_progress` | aguardar ou interromper a resposta atual |
+| 409 | `plan_changed` | o plano ou a agenda mudou: ler de novo antes de gravar |
 | 503 | `erp_unavailable` | tentar mais tarde |
 
 ## Autenticação

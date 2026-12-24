@@ -4,6 +4,18 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.10.0 (24/12/2026)
+
+Entrega 2.4: planejamento, pesquisas e central de operação.
+
+- Tela Planejamento: objetivo, etapas, atividades, dependências, riscos e critérios, em lista, quadro e linha do tempo. A IA pode preparar o rascunho, e o que não foi dito fica em aberto.
+- Adiar uma etapa ou atividade mostra as afetadas e a nova previsão. Só o que ficar marcado é aplicado, e a versão anterior é guardada.
+- O plano cria tarefas e reserva horários livres na agenda, sempre com confirmação. Compromissos existentes nunca mudam.
+- Tela Pesquisas: a IA sugere as buscas, o dono aprova cada texto, e só eles saem para a internet. Orçamento e prazo por pesquisa, com pausa, retomada e cancelamento.
+- O relatório traz fontes, trechos conferidos na página, divergências, incertezas e lacunas. Sai em Markdown ou PDF, pela impressão do navegador. Se o orçamento ou o prazo acabar, o que foi encontrado é salvo como relatório parcial.
+- Tela Operação: respostas, pesquisas, automações, ações, testes de Skills e leitura de arquivos em um só lugar, com filtros, custos, histórico e comandos. Diferencia cancelamento pedido, cancelamento confirmado e o que já tinha sido feito.
+- Tavily entra como serviço de busca, com chave própria em IA e custos.
+
 ## 0.9.0 (24/12/2026)
 
 Entrega 2.3: ferramentas no chat e Skills.

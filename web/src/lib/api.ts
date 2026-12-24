@@ -509,3 +509,157 @@ export type Simulation = {
   actions: { text: string; report: ReportSection[] }[];
   hold: string;
 };
+
+export type PlanItem = {
+  id: string;
+  stage: string;
+  title: string;
+  responsible: string;
+  hours: number | null;
+  start: string | null;
+  due: string | null;
+  priority: "alta" | "media" | "baixa";
+  after: string[];
+  criterion: string;
+};
+
+export type PlanDocument = {
+  goal: string;
+  criteria: string[];
+  capacity: number;
+  stages: { id: string; title: string; deliverable: string }[];
+  items: PlanItem[];
+  risks: { title: string; response: string }[];
+};
+
+export type PlanSummary = {
+  id: string;
+  context: string;
+  title: string;
+  version: number;
+  updated_at: string;
+  items: number;
+  done: number;
+  due: string | null;
+};
+
+export type PlanStatus = "a-fazer" | "fazendo" | "feita";
+
+export type Plan = PlanSummary & {
+  document: PlanDocument;
+  progress: Record<string, PlanStatus>;
+  tasks: string[];
+  problems: string[];
+  versions: { number: number; reason: string; created_at: string }[];
+};
+
+type PlanLine = { id: string; title: string; stage: string; responsible: string };
+type Change = { from: string | null; to: string | null };
+
+export type PlanDelay = {
+  changes: (PlanLine & { start: Change; due: Change; cause: string })[];
+  unknown: (PlanLine & { cause: string })[];
+  finish: Change;
+};
+
+export type PlanBlocks = {
+  blocks: (PlanLine & { starts_at: string; ends_at: string })[];
+  no_estimate: string[];
+  late: string[];
+  unplaced: string[];
+};
+
+export type Research = {
+  id: string;
+  context: string;
+  question: string;
+  scope: string;
+  domains: string[];
+  links: string[];
+  plan: string | null;
+  budget_usd: string;
+  minutes: number;
+  status: string;
+  status_label: string;
+  reason: string;
+  created_at: string;
+  started_at: string | null;
+  deadline_at: string | null;
+  finished_at: string | null;
+  spent_usd: string;
+  can: { pause: boolean; resume: boolean; cancel: boolean };
+};
+
+export type ResearchList = {
+  items: Research[];
+  search: "ausente" | "conectada" | "simulada";
+  external_ai_allowed: boolean;
+  plans: { id: string; title: string }[];
+};
+
+export type ResearchReport = {
+  summary: { text: string; sources: number[] }[];
+  divergences: { topic: string; positions: { text: string; source: number }[]; open: string }[];
+  uncertainties: string[];
+  next_steps: string[];
+  gaps: string[];
+};
+
+export type ResearchDetail = Research & {
+  searches: { text: string; status: string; found: number; attempts: number }[];
+  findings: { claim: string; quote: string; source: number }[];
+  report: ResearchReport | null;
+  sources: {
+    number: number;
+    url: string;
+    title: string;
+    published: string;
+    primary: boolean | null;
+    read: boolean;
+    retrieved_at: string;
+  }[];
+  events: { id: string; text: string; created_at: string }[];
+};
+
+export type Operation = {
+  kind: string;
+  kind_label: string;
+  id: string;
+  title: string;
+  context: string;
+  context_name: string;
+  agent: string;
+  project: { id: string; title: string } | null;
+  state: "ativa" | "aguardando" | "parando" | "pausada" | "concluida" | "falhou" | "cancelada";
+  status: string;
+  step: string;
+  result: string;
+  started_at: string;
+  finished_at: string | null;
+  seconds: number | null;
+  cost_usd: string;
+  calls: number;
+  can: ("pausar" | "retomar" | "tentar" | "cancelar")[];
+  href: string;
+};
+
+export type OperationDetail = Operation & {
+  steps: { text: string; status: string }[];
+  events: { at: string; text: string; audit: boolean }[];
+  ai_calls: {
+    at: string;
+    task: string;
+    model: string;
+    tokens: number;
+    cost_usd: string;
+    failure: string;
+  }[];
+};
+
+export type Operations = {
+  items: Operation[];
+  health: { stopped: boolean; queue: number | null; worker_seen: string | null };
+  kinds: { key: string; label: string }[];
+  contexts: { slug: string; name: string }[];
+  projects: { id: string; title: string }[];
+};

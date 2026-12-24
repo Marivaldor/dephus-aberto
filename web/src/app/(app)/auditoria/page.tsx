@@ -4,67 +4,8 @@ import { useEffect, useState } from "react";
 
 import { Button, Loading, Notice, PageHeader } from "@/components/ui";
 import { api, type AuditEvent } from "@/lib/api";
+import { ACTIONS } from "@/lib/actions";
 import { formatDate } from "@/lib/format";
-
-const LABELS: Record<string, string> = {
-  "conta.criada": "Conta criada",
-  "login.sucesso": "Entrada na conta",
-  "login.falha": "Tentativa de entrada recusada",
-  "login.saida": "Saída da conta",
-  "segundo_fator.ativado": "Segundo fator ativado",
-  "segundo_fator.removido": "Segundo fator removido",
-  "segundo_fator.confirmado": "Segundo fator confirmado",
-  "segundo_fator.falha": "Código do segundo fator recusado",
-  "segundo_fator.codigos_renovados": "Códigos de recuperação renovados",
-  "senha.alterada": "Senha alterada",
-  "sessao.ip_alterado": "Sessão mudou de endereço IP",
-  "sessao.encerrada": "Sessão encerrada",
-  "contexto.alterado": "Contexto alterado",
-  "ia.configuracao_alterada": "Configuração de IA alterada",
-  "ia.chave_gravada": "Chave de provedor gravada",
-  "ia.chave_removida": "Chave de provedor removida",
-  "ia.chatgpt_conectado": "Plano do ChatGPT conectado",
-  "ia.chatgpt_modelo": "Modelo do plano do ChatGPT alterado",
-  "ia.chatgpt_desconectado": "Plano do ChatGPT desconectado",
-  "ia.teto_definido": "Teto de gasto definido",
-  "ia.teto_removido": "Teto de gasto removido",
-  "ia.troca_de_modelo": "Modelo reserva acionado",
-  "arquivo.excluido": "Arquivo excluído",
-  "chat.falha": "Resposta do chat falhou",
-  "chat.conversa_excluida": "Conversa excluída",
-  "memoria.criada": "Memória criada",
-  "memoria.confirmada": "Memória confirmada",
-  "memoria.recusada": "Sugestão de memória recusada",
-  "memoria.editada": "Memória editada",
-  "memoria.excluida": "Memória excluída",
-  "memoria.exportada": "Memórias exportadas",
-  "memoria.importada": "Memórias importadas",
-  "avisos.configuracao_alterada": "Silêncio e limite de avisos alterados",
-  "monitoramento.regra_alterada": "Regra de monitoramento alterada",
-  "acao.preparada": "Ação preparada",
-  "acao.aprovada": "Ação aprovada",
-  "acao.recusada": "Ação recusada",
-  "acao.expirada": "Ação expirou sem resposta",
-  "acao.cancelada": "Ação cancelada",
-  "acao.executada": "Ação executada",
-  "acao.falhou": "Ação falhou",
-  "chat.ferramenta": "Ferramenta usada no chat",
-  "skill.criada": "Skill criada",
-  "skill.versao_criada": "Versão de Skill criada",
-  "skill.ativada": "Skill ativada",
-  "skill.desligada": "Skill desligada",
-  "skill.excluida": "Skill excluída",
-  "automacao.criada": "Automação criada",
-  "automacao.alterada": "Automação alterada",
-  "automacao.ligada": "Automação ligada",
-  "automacao.pausada": "Automação pausada",
-  "automacao.excluida": "Automação excluída",
-  "automacao.falhou": "Automação falhou",
-  "autorizacao.concedida": "Autorização permanente concedida",
-  "autorizacao.retirada": "Autorização permanente retirada",
-  "parada_geral.ativada": "Parada geral ativada",
-  "parada_geral.encerrada": "Parada geral encerrada",
-};
 
 const FIELDS: Record<string, string> = {
   autonomy_level: "autonomia",
@@ -143,7 +84,7 @@ export default function AuditPage() {
                     {formatDate(event.created_at)}
                   </td>
                   <td className="py-3 pr-4">
-                    {LABELS[event.action] ?? event.action}
+                    {ACTIONS[event.action] ?? event.action}
                     {describe(event) && <p className="text-muted">{describe(event)}</p>}
                   </td>
                   <td className="py-3 font-mono text-xs leading-5">{event.ip ?? ""}</td>

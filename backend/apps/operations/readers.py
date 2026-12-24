@@ -1,0 +1,282 @@
+"""Uma visão única dos trabalhos de cada módulo. Só lê: nada é copiado para outra tabela, então
+a central mostra sempre o mesmo que a tela de origem, em qualquer aparelho."""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from apps.automations.models import Run, RunStatus
+from apps.chat import stream
+from apps.chat.models import ACTIVE as CHAT_ACTIVE
+from apps.chat.models import Message, Role
+from apps.chat.models import Status as ChatStatus
+from apps.chat.services import fail_if_lost
+from apps.knowledge.models import Document
+from apps.knowledge.models import Status as FileStatus
+from apps.policy.models import ActionRequest
+from apps.policy.models import Status as ActionStatus
+from apps.research.models import ACTIVE as RESEARCH_ACTIVE
+from apps.research.models import RESUMABLE, Research
+from apps.research.models import Status as ResearchStatus
+from apps.skills.models import SkillVersion
+from apps.skills.models import Status as SkillStatus
+
+LIMIT = 60  # por tipo de trabalho
+
+ACTIVE, WAITING, STOPPING, PAUSED = "ativa", "aguardando", "parando", "pausada"
+DONE, FAILED, CANCELLED = "concluida", "falhou", "cancelada"
+
+
+@dataclass
+class Work:
+    kind: str
+    id: object
+    title: str
+    context: object
+    agent: str
+    state: str
+    status: str  # a situação nas palavras da tela de origem
+    started_at: datetime
+    finished_at: datetime | None = None
+    step: str = ""
+    result: str = ""  # por que parou, o que falhou ou o que já foi feito
+    project: object = None
+    can: list[str] = field(default_factory=list)
+    href: str = ""
+    steps: list[dict] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Reader:
+    label: str
+    agent: str
+    rows: Callable  # consulta já com o que a leitura precisa
+    read: Callable[[object], Work]
+    since: str  # campo de data usado no filtro de período
+
+
+RESEARCH_STATES = {
+    ResearchStatus.REVIEW: WAITING,
+    ResearchStatus.PAUSING: STOPPING,
+    ResearchStatus.CANCELLING: STOPPING,
+    ResearchStatus.PAUSED: PAUSED,
+    ResearchStatus.CANCELLED: CANCELLED,
+    ResearchStatus.DONE: DONE,
+    ResearchStatus.PARTIAL: DONE,
+    ResearchStatus.FAILED: FAILED,
+}
+
+
+def _research(row: Research) -> Work:
+    can = []
+    if row.status in (ResearchStatus.QUEUED, ResearchStatus.RUNNING):
+        can.append("pausar")
+    if row.status in RESUMABLE:
+        can.append("tentar" if row.status == ResearchStatus.FAILED else "retomar")
+    ended = (ResearchStatus.CANCELLING, ResearchStatus.PARTIAL)
+    if row.status in {*RESEARCH_ACTIVE, *RESUMABLE, ResearchStatus.REVIEW}.difference(ended):
+        can.append("cancelar")
+    done = sum(item["status"] == "feita" for item in row.searches)
+    return Work(
+        "pesquisa",
+        row.pk,
+        row.question,
+        row.context,
+        "pesquisa",
+        RESEARCH_STATES.get(row.status, ACTIVE),
+        row.get_status_display(),
+        row.created_at,
+        row.finished_at,
+        step=f"{done} de {len(row.searches)} buscas feitas" if row.searches else "",
+        result=row.reason,
+        project=row.plan,
+        can=can,
+        href=f"/pesquisas/{row.pk}",
+        steps=[
+            {"text": item["text"] or "Abrir as páginas indicadas", "status": item["status"]}
+            for item in row.searches
+        ],
+    )
+
+
+CHAT_STATES = {
+    ChatStatus.DONE: DONE,
+    ChatStatus.STOPPED: CANCELLED,
+    ChatStatus.FAILED: FAILED,
+}
+
+
+def _reply(row: Message) -> Work:
+    row = fail_if_lost(row)
+    state, status, can = CHAT_STATES.get(row.status, ACTIVE), row.get_status_display(), []
+    if row.status in CHAT_ACTIVE:
+        if stream.stop_requested(row.pk):
+            state, status = STOPPING, "Interrupção solicitada"
+        else:
+            can = ["cancelar"]
+    calls = list(row.tool_calls.all())
+    proposals = sum(call.action_id is not None for call in calls)
+    result = row.error
+    if state == CANCELLED and proposals:
+        result = f"Antes disso, {proposals} proposta(s) já tinham sido preparadas."
+    return Work(
+        "chat",
+        row.pk,
+        row.conversation.title,
+        row.context,
+        "assistente",
+        state,
+        status,
+        row.created_at,
+        row.finished_at,
+        step=f"{len(calls)} ferramenta(s) usada(s)" if calls else "",
+        result=result,
+        can=can,
+        href=f"/chat?conversa={row.conversation_id}&contexto={row.context.slug}",
+        steps=[{"text": call.label, "status": "feita" if call.ok else "falhou"} for call in calls],
+    )
+
+
+RUN_STATES = {
+    RunStatus.DONE: DONE,
+    RunStatus.SKIPPED: DONE,
+    RunStatus.RETRY: WAITING,
+    RunStatus.FAILED: FAILED,
+    RunStatus.MISSED: FAILED,
+    RunStatus.CANCELLED: CANCELLED,
+}
+
+
+def _run(row: Run) -> Work:
+    return Work(
+        "automacao",
+        row.pk,
+        row.automation.name,
+        row.context,
+        "automacoes",
+        RUN_STATES[row.status],
+        row.get_status_display(),
+        row.due_at,
+        None if row.status == RunStatus.RETRY else row.finished_at,
+        step=f"Tentativa {row.attempts}" if row.attempts > 1 else "",
+        result=" ".join(row.lines)[:500],
+        can=["cancelar"] if row.status == RunStatus.RETRY else [],
+        href="/automacoes",
+    )
+
+
+ACTION_STATES = {
+    ActionStatus.PENDING: WAITING,
+    ActionStatus.APPROVED: ACTIVE,
+    ActionStatus.DONE: DONE,
+    ActionStatus.REJECTED: CANCELLED,
+    ActionStatus.EXPIRED: CANCELLED,
+    ActionStatus.CANCELLED: CANCELLED,
+    ActionStatus.FAILED: FAILED,
+}
+
+
+def _action(row: ActionRequest) -> Work:
+    return Work(
+        "acao",
+        row.pk,
+        row.summary,
+        row.context,
+        "portao",
+        ACTION_STATES[row.status],
+        row.get_status_display(),
+        row.created_at,
+        row.finished_at,
+        result=row.result,
+        can=["cancelar"] if row.status == ActionStatus.PENDING else [],
+        href="/aprovacoes",
+    )
+
+
+def _skill(row: SkillVersion) -> Work:
+    states = {SkillStatus.TESTING: ACTIVE, SkillStatus.APPROVED: DONE}
+    return Work(
+        "teste-de-skill",
+        row.pk,
+        f"{row.skill.slug}, versão {row.number}",
+        row.context,
+        "skills",
+        states.get(row.status, FAILED),
+        row.get_status_display(),
+        row.queued_at,
+        can=["tentar"] if row.status == SkillStatus.REJECTED else [],
+        href=f"/skills/{row.skill_id}",
+        steps=[
+            {"text": line["name"], "status": "feita" if line["ok"] else "falhou"}
+            for line in row.report
+        ],
+    )
+
+
+def _file(row: Document) -> Work:
+    states = {FileStatus.READY: DONE, FileStatus.FAILED: FAILED}
+    state = states.get(row.status, ACTIVE)
+    return Work(
+        "arquivo",
+        row.pk,
+        row.name,
+        row.context,
+        "arquivos",
+        state,
+        row.get_status_display(),
+        row.created_at,
+        None if state == ACTIVE else row.changed_at,
+        result=row.error,
+        href=f"/arquivos?contexto={row.context.slug}",
+    )
+
+
+READERS = {
+    "pesquisa": Reader(
+        "Pesquisas",
+        "pesquisa",
+        lambda: Research.objects.select_related("context", "plan").defer("findings", "report"),
+        _research,
+        "created_at",
+    ),
+    "chat": Reader(
+        "Respostas do chat",
+        "assistente",
+        lambda: (
+            Message.objects.filter(role=Role.ASSISTANT)
+            .select_related("context", "conversation")
+            .prefetch_related("tool_calls")
+            .defer("content")
+        ),
+        _reply,
+        "created_at",
+    ),
+    "automacao": Reader(
+        "Automações",
+        "automacoes",
+        lambda: Run.objects.select_related("context", "automation"),
+        _run,
+        "finished_at",
+    ),
+    "acao": Reader(
+        "Ações",
+        "portao",
+        lambda: ActionRequest.objects.select_related("context"),
+        _action,
+        "created_at",
+    ),
+    "teste-de-skill": Reader(
+        "Testes de Skills",
+        "skills",
+        lambda: SkillVersion.objects.exclude(script="").select_related("context", "skill"),
+        _skill,
+        "queued_at",
+    ),
+    "arquivo": Reader(
+        "Leitura de arquivos",
+        "arquivos",
+        lambda: Document.objects.select_related("context"),
+        _file,
+        "created_at",
+    ),
+}

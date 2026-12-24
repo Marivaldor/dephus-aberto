@@ -9,6 +9,7 @@ import logging
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from decimal import Decimal
 from time import monotonic
 
 from pydantic_ai.direct import model_request_stream
@@ -125,6 +126,7 @@ def stream_reply(
     reference=None,
     max_output: int = MAX_OUTPUT_TOKENS,
     toolbox: Toolbox | None = None,
+    job_limit: Decimal | None = None,
 ) -> Reply:
     """Gera a resposta. Se o modelo principal falhar, recomeça com o reserva.
 
@@ -155,7 +157,7 @@ def stream_reply(
                 else:
                     api_key = _api_key(owner_id, model.provider)
                 usage_id = costs.reserve(
-                    owner_id, context_id, agent, task, model, size, max_output, reference
+                    owner_id, context_id, agent, task, model, size, max_output, reference, job_limit
                 )
             except AIError as exc:
                 # Sem credencial ou sem teto para este modelo: o próximo ainda pode atender.

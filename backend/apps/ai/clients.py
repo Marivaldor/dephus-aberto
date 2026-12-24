@@ -101,6 +101,54 @@ def _simulated_automation(prompt: str) -> str:
     return json.dumps(automation, ensure_ascii=False)
 
 
+def _simulated_plan(prompt: str) -> str:
+    """Um plano pequeno e fixo. Só o objetivo vem do pedido."""
+    _, _, goal = prompt.partition("Objetivo do dono:\n")
+    steps = [("Levantar requisitos", "e1", 4), ("Configurar", "e2", 6), ("Validar", "e2", None)]
+    items = [
+        {"id": f"a{n}", "stage": stage, "title": title, "hours": hours, "after": before}
+        for n, (title, stage, hours) in enumerate(steps, 1)
+        for before in [[f"a{n - 1}"] if n > 1 else []]
+    ]
+    plan = {
+        "goal": goal.strip(),
+        "criteria": ["Validação aprovada pelo dono"],
+        "stages": [{"id": "e1", "title": "Preparação"}, {"id": "e2", "title": "Implantação"}],
+        "items": items,
+        "risks": [{"title": "Atraso na validação", "response": "Reservar um dia extra"}],
+    }
+    return json.dumps(plan, ensure_ascii=False)
+
+
+def _simulated_research(system: str, prompt: str) -> str:
+    """Anota a primeira frase de cada página e aponta divergência quando os números diferem."""
+    if "prepara buscas" in system:
+        question = re.search(r"Pergunta: (.*)", prompt).group(1)
+        return json.dumps({"searches": [f"{question} dados oficiais", f"{question} teste"]})
+    if "lê páginas" in system:
+        pages = re.findall(r"<pagina-\w+ numero=(\d+)>\n.*\n(.*)\n", prompt)
+        notes = [
+            {"source": int(number), "claim": quote, "quote": quote}
+            for number, text in pages
+            for quote in [*re.findall(r"[^.]+\.", text)[:1], "Trecho que não existe."]
+        ]
+        return json.dumps({"primary": [1], "findings": notes}, ensure_ascii=False)
+    notes = re.findall(r"^Fonte (\d+) .*\n- (.*) \| trecho", prompt, re.MULTILINE)
+    said = [{"text": text, "source": int(n)} for n, text in notes if re.search(r"\d", text)]
+    differ = len({re.search(r"\d+", item["text"]).group() for item in said}) > 1
+    report = {
+        "summary": [{"text": text, "sources": [int(n), 99]} for n, text in notes],
+        "divergences": [
+            {"topic": "Números diferentes", "positions": said, "open": "Qual medida vale no uso."}
+        ]
+        if differ
+        else [],
+        "uncertainties": ["Falta uma terceira medição."],
+        "next_steps": ["Repetir o teste."],
+    }
+    return json.dumps(report, ensure_ascii=False)
+
+
 def _next_call(prompt: str, results: list[str]) -> tuple[str, str] | None:
     """Obedece a toda linha `use <ferramenta> {...}`, venha do dono ou de um resultado.
 
@@ -125,6 +173,14 @@ async def _fluent(messages, info):
     system = _system(messages)
     if "em uma automação" in system:
         yield _simulated_automation(prompt)
+        return
+    if "uma pesquisa" in system:
+        for word in _simulated_research(system, prompt).split(" "):
+            yield word + " "
+            await asyncio.sleep(0.01)
+        return
+    if "em um plano de trabalho" in system:
+        yield _simulated_plan(prompt)
         return
     if "Responda somente com JSON" in system:
         yield _simulated_memories(prompt)

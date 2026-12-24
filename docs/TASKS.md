@@ -10,21 +10,21 @@
 - [x] Entrega 2.1: arquivos no contexto e busca por significado (RAG), com fontes à vista
 - [x] Entrega 2.2: automações editáveis, com modelos que nascem desligados
 - [x] Entrega 2.3: ferramentas no chat e Skills, com executor isolado
-- [ ] Entrega 2.4: F09 Planejamento, F03 Mission Control e F02 Deep Research
+- [x] Entrega 2.4: F09 Planejamento, F03 Mission Control e F02 Deep Research
 
 ## Funcionalidades
 
 | Código | Nome | Fase | Situação |
 | --- | --- | --- | --- |
 | F01 | Daily Briefing | 1 e 3 | básico pronto em desenvolvimento; calendários e projetos reais na Fase 3 |
-| F02 | Deep Research | 2 | não iniciado |
-| F03 | Mission Control | 2 e 5 | não iniciado; monitoramento e aprovações já dão a base |
+| F02 | Deep Research | 2 | pronto em desenvolvimento, com busca e IA simuladas; falta o teste real |
+| F03 | Mission Control | 2 e 5 | pronto em desenvolvimento para os trabalhos de hoje; multiagentes na Fase 5 |
 | F04 | Auto Skills | 6 | não iniciado |
 | F05 | Modo Reunião | 3 | não iniciado |
 | F06 | Modo Desenvolvedor | 3 | não iniciado |
 | F07 | Modo Voz | 4 | não iniciado |
 | F08 | Mapa de Conhecimento | 5 | não iniciado |
-| F09 | Modo Planejamento | 2 | não iniciado |
+| F09 | Modo Planejamento | 2 | pronto em desenvolvimento; rascunho pela IA só com o simulador |
 
 Aceite do F01 básico, coberto por `backend/tests/test_briefing.py` e pelo teste de navegador:
 
@@ -34,7 +34,21 @@ Aceite do F01 básico, coberto por `backend/tests/test_briefing.py` e pelo teste
 - [x] Nenhum compromisso é criado
 - [x] Repetir a execução atualiza o mesmo resumo do dia
 
+Aceite da 2.4, coberto por `test_planning.py`, `test_research.py`, `test_operations.py` e pelo teste de navegador:
+
+- [x] F09: adiar uma etapa mostra as atividades afetadas e a nova previsão como proposta
+- [x] F09: responsáveis e prazos desconhecidos continuam em aberto
+- [x] F09: só as mudanças selecionadas são aplicadas
+- [x] F02: duas fontes divergentes são citadas, com o que permanece incerto (IA e páginas simuladas)
+- [x] F02: ao fim do orçamento, o relatório parcial é salvo com as lacunas e nenhuma chamada nova é feita
+- [x] F03: estado e histórico iguais em duas janelas, depois de interromper
+- [x] F03: cancelamento pedido, confirmado e efeitos já feitos aparecem separados
+
 ## Melhorias
+- [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
+- [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação
+- [ ] Salvar o relatório de uma pesquisa em Arquivos
+- [ ] Considerar feriados e horário de trabalho configurável no planejamento
 - [ ] Avaliar as ferramentas do chat e as Skills com um modelo real
 - [ ] Experimentar uma Skill com dados próprios antes de ativar
 - [ ] Usar Skills em automações

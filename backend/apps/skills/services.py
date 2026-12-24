@@ -90,6 +90,15 @@ def schedule(version: SkillVersion) -> None:
     transaction.on_commit(lambda: test_version.delay(*args))
 
 
+def test_again(version: SkillVersion) -> bool:
+    if version.status != Status.REJECTED:
+        return False
+    version.status, version.report, version.queued_at = Status.TESTING, [], timezone.now()
+    version.save()
+    schedule(version)
+    return True
+
+
 def activate(version: SkillVersion, http=None) -> None:
     """Também serve para voltar a uma versão anterior."""
     if version.status != Status.APPROVED:

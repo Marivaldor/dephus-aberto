@@ -1,6 +1,5 @@
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework import exceptions, serializers
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
@@ -166,10 +165,7 @@ class ActivateView(ScopedAPIView):
 
 class TestView(ScopedAPIView):
     def post(self, request, pk):
-        version = get_object_or_404(SkillVersion, pk=pk, status=Status.REJECTED)
-        version.status, version.report, version.queued_at = Status.TESTING, [], timezone.now()
-        version.save()
-        services.schedule(version)
+        services.test_again(get_object_or_404(SkillVersion, pk=pk, status=Status.REJECTED))
         return Response(status=202)
 
 

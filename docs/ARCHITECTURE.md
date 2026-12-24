@@ -10,6 +10,7 @@ flowchart LR
   R --> Q[worker<br/>Celery]
   Q --> P
   Q --> I[Provedores de IA]
+  Q --> T[Tavily<br/>busca na internet]
   B --> L[reader<br/>arquivos e modelo de busca]
   Q --> L
   Q --> S[runner<br/>scripts de Skills]
@@ -22,7 +23,7 @@ flowchart LR
 - O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
 - `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
 - `runner` roda scripts de Skills em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, só as Skills com script falham.
-- Só o `worker` chama provedores de IA. Ele não recebe conexões e não alcança as telas.
+- Só o `worker` chama provedores de IA e o serviço de busca. Ele não recebe conexões e não alcança as telas.
 
 ## Módulos do backend
 
@@ -38,15 +39,18 @@ flowchart LR
 | `knowledge` | arquivos, trechos e busca |
 | `todo` | tarefas |
 | `agenda` | compromissos escritos pelo dono |
+| `planning` | planos, versões, previsão de atraso e blocos de trabalho |
 | `skills` | Skills: formato, versões, testes, ativação e execução |
+| `research` | pesquisas: buscas aprovadas, leitura, relatório e exportação |
 | `chat` | conversas, geração, ferramentas do modelo e eventos em tempo real |
 | `erp` | contrato de leitura do ERP da empresa e conector fictício |
 | `heartbeat` | coletores, sinais e decisões |
 | `briefing` | resumo do dia, só leitura |
 | `automations` | automações do dono: gatilhos, condições, ações e histórico |
+| `operations` | central de operação: lê os outros módulos e repassa comandos |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
-Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `memory`, `knowledge`, `todo` e `agenda`. O `import-linter` impede o contrário.
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `skills` e `research`, nem `memory`, `knowledge`, `todo` e `agenda`. O `import-linter` impede o contrário.
 
 ## Caminho de uma requisição
 
@@ -150,6 +154,37 @@ Todas as ações de hoje alteram apenas o banco. Uma ação externa (Telegram, e
 5. Os testes usam só os dados escritos neles. Se o `worker` ou o `runner` cair, a varredura de cada minuto retoma os que ficaram esperando.
 
 O modelo não cria nem altera Skills. Sugerir Skills a partir do uso é a F04, na Fase 6. MCP fica para a Fase 3.
+
+## Planejamento
+
+1. Um plano é um documento conferido pelo código (`planning/document.py`): etapas, atividades, dependências sem ciclo, riscos e critérios. Cada gravação cria uma versão, que nunca muda.
+2. A situação de cada atividade fica fora do documento. Marcar como feita não cria versão. Com tarefa criada, vale a conclusão da tarefa, dos dois lados.
+3. O adiamento é uma conta fixa em dias úteis, sem IA (`planning/forecast.py`). Datas e responsáveis em branco continuam em branco, e a tela lista o que pode ser afetado sem data conhecida.
+4. Ao aplicar, o servidor refaz a conta e só aceita linhas que estavam na proposta. Se o plano mudou com a tela aberta, responde 409.
+5. Os blocos usam os horários livres de todos os contextos, sem expor títulos, e são conferidos de novo ao reservar. Só criam compromissos novos.
+
+## Pesquisas
+
+```mermaid
+flowchart LR
+  P[Pergunta] --> S[IA sugere buscas] --> A{Dono aprova}
+  A --> B[Busca na Tavily] --> L[IA lê e anota trechos] --> R[IA escreve o relatório]
+  B -. orçamento ou prazo acabou .-> X[Relatório parcial]
+  L -. idem .-> X
+```
+
+1. Depois da aprovação, nenhum texto novo sai para o serviço de busca: o modelo não tem como criar buscas. Uma página com ordens escondidas não consegue mandar nada para fora.
+2. A Tavily busca e devolve o texto das páginas. O Dephus nunca abre um endereço externo.
+3. Um trecho só entra se existir, palavra por palavra, no texto da página. O relatório só pode citar fontes que tenham trecho aceito.
+4. O trabalho anda em passos curtos, e cada um grava antes do seguinte. Um passo tem um dono por vez, com sinal renovado. Se o `worker` cair, a varredura retoma em cerca de dois minutos e repete no máximo a chamada que estava em curso.
+5. Cada chamada reserva o custo antes, dentro do orçamento da pesquisa e do teto do mês. Sem saldo, a pesquisa termina com o que já tem e lista as lacunas.
+6. Pausar e cancelar primeiro viram um pedido. Só o processo que faz o trabalho confirma, e informa o que já tinha sido feito. A parada geral pausa todas.
+
+## Central de operação
+
+A central não guarda nada: lê as tabelas de cada módulo na hora (`operations/readers.py`), então mostra o mesmo em qualquer aparelho. A tela relê a cada 4 segundos. Os comandos chamam o serviço do módulo de origem, com as mesmas regras. Só aparece o comando que cabe na situação atual.
+
+O `worker` envia um sinal por minuto. Sem sinal por três minutos, a tela avisa.
 
 ## Ainda fora
 

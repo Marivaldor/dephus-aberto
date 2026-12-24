@@ -52,6 +52,19 @@ async function confirmCode(page: Page) {
   }
 }
 
+/** Confere e fotografa a tela atual em um celular, no tema escuro. */
+async function narrow(page: Page, name: string) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(400);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await shot(page, name);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
 async function secondDevice(browser: Browser) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -287,15 +300,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.getByRole("link", { name: "Início" }).click();
   await expect(page.getByText(/Disco do servidor em/)).toHaveCount(1); // sem repetir o aviso
   await shot(page, "18-inicio");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.waitForTimeout(400);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
-  await shot(page, "18-inicio-celular");
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.emulateMedia({ colorScheme: "light" });
+  await narrow(page, "18-inicio-celular");
 
   // Resumo do dia: aponta o conflito, mantém a pendência e avisa uma única vez.
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -398,15 +403,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(hits.first()).toContainText("receita.md");
   await expect(hits.first()).toContainText("Encontrado pelo significado");
   await shot(page, "24-arquivos");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.waitForTimeout(400);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
-  await shot(page, "24-arquivos-celular");
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.emulateMedia({ colorScheme: "light" });
+  await narrow(page, "24-arquivos-celular");
   await page.getByRole("link", { name: "Chat", exact: true }).click();
   await page.getByRole("button", { name: "Nova conversa" }).click();
   await expect(replies).toHaveCount(0);
@@ -473,15 +470,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.getByLabel("Valor").fill("500");
   await page.getByRole("button", { name: "Simular agora" }).click();
   await expect(page.getByText("a automação não faria nada")).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.waitForTimeout(400);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
-  await shot(page, "30-automacao-celular");
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.emulateMedia({ colorScheme: "light" });
+  await narrow(page, "30-automacao-celular");
   await page.getByRole("button", { name: "Salvar desligada" }).click();
   await page.getByRole("button", { name: "Excluir Toda quarta" }).click();
   await page.getByRole("button", { name: "Confirmar exclusão" }).click();
@@ -545,17 +534,121 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await replies.last().getByText("Ferramentas usadas: 3").click();
   await expect(replies.last()).toContainText('"preco": 100.0');
   await shot(page, "33-chat-ferramentas");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.waitForTimeout(400);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
-  await shot(page, "34-chat-ferramentas-celular");
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.emulateMedia({ colorScheme: "light" });
+  await narrow(page, "34-chat-ferramentas-celular");
   await offer.getByRole("button", { name: "Aprovar" }).click();
   await expect(offer).toContainText("Tarefa criada: Comprar etiquetas.", { timeout: 10_000 });
+
+  // Planejamento: rascunho da IA, datas, adiamento com escolha e horários na agenda.
+  await page.getByRole("link", { name: "Planejamento" }).click();
+  await page.getByRole("textbox", { name: "Objetivo" }).fill("Implantar o controle de estoque na loja");
+  await page.getByRole("button", { name: "Preparar rascunho" }).click();
+  const editor = page.getByRole("form", { name: "Plano" });
+  await expect(editor.getByLabel("Etapa 2", { exact: true })).toHaveValue("Implantação", { timeout: 20_000 });
+  await editor.getByLabel("Nome do plano").fill("Controle de estoque");
+  for (const [name, start, due] of [
+    ["Levantar requisitos", "2027-03-01", "2027-03-03"],
+    ["Configurar", "2027-03-04", "2027-03-10"],
+  ]) {
+    await editor.locator("summary", { hasText: name }).click();
+    const item = editor.getByRole("group", { name, exact: true }).first();
+    await item.getByLabel("Início").fill(start);
+    await item.getByLabel("Prazo").fill(due);
+  }
+  await shot(page, "35-plano-editor");
+  await editor.getByRole("button", { name: "Salvar plano" }).click();
+  await expect(page.getByRole("heading", { name: "Controle de estoque" })).toBeVisible();
+  await page.getByRole("button", { name: "Adiar" }).click();
+  await page.getByLabel("O que vai atrasar").selectOption({ label: "Levantar requisitos" });
+  await page.getByLabel("Dias úteis").fill("3");
+  await page.getByRole("button", { name: "Ver o que muda" }).click();
+  await expect(page.getByText(/Prazo de 03\/03\/2027 para 08\/03\/2027/)).toBeVisible();
+  await expect(page.getByText("Validar (depende de Configurar)")).toBeVisible();
+  await shot(page, "36-plano-adiamento");
+  await page.getByRole("checkbox", { name: /^Configurar/ }).click();
+  await page.getByRole("button", { name: "Aplicar selecionadas (1)" }).click();
+  await expect(page.getByText(/1 mudança\(s\) aplicada/)).toBeVisible();
+  await expect(page.getByText(/Configurar começa antes de/)).toBeVisible();
+  await page.getByRole("button", { name: "Voltar à versão 1" }).click();
+  await expect(page.getByText("Volta à versão 1.")).toBeVisible();
+  await page.getByRole("button", { name: "Criar tarefas" }).click();
+  await page.getByRole("button", { name: "Criar tarefas (3)" }).click();
+  await expect(page.getByText("3 tarefa(s) criada(s).")).toBeVisible();
+  await page.getByLabel("Situação de Levantar requisitos").selectOption("feita");
+  await expect(page.getByText("1 de 3 atividades feitas.")).toBeVisible();
+  await page.getByRole("button", { name: "Quadro" }).click();
+  await expect(page.getByRole("region", { name: "Feita" })).toContainText("Levantar requisitos");
+  await shot(page, "37-plano-quadro");
+  await page.getByRole("button", { name: "Linha do tempo" }).click();
+  await expect(page.getByText("Sem data: Validar.")).toBeVisible();
+  await shot(page, "38-plano-linha-do-tempo");
+  await narrow(page, "39-plano-celular");
+  await page.getByRole("button", { name: "Reservar horários" }).click();
+  await expect(page.getByText("Sem estimativa de horas:")).toBeVisible();
+
+  // Pesquisa: só o que o dono aprova sai, e as fontes que divergem aparecem com o que falta saber.
+  await page.getByRole("link", { name: "Pesquisas" }).click();
+  await expect(page.getByText(/Busca simulada/)).toBeVisible();
+  await page.getByLabel("Pergunta").fill("Quanto dura a bateria do Produto Alfa?");
+  await page.getByText("Escopo, sites e plano (opcional)").click();
+  await page.getByLabel("Ligada ao plano").selectOption({ label: "Controle de estoque" });
+  await page.getByRole("button", { name: "Preparar buscas" }).click();
+  await expect(page.getByLabel("Busca 2", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel("Incluir a busca 2").click();
+  await page.getByLabel("Busca 1", { exact: true }).fill("bateria Produto Alfa duração");
+  await shot(page, "40-pesquisa-buscas");
+  await page.getByRole("button", { name: "Aprovar e pesquisar" }).click();
+  await expect(page.getByRole("region", { name: "Divergências" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByRole("region", { name: "Divergências" })).toContainText(
+    "O que permanece incerto",
+  );
+  await expect(page.getByRole("region", { name: "Buscas" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByText("Trecho que não existe.")).toHaveCount(0);
+  await shot(page, "41-pesquisa-relatorio");
+  const reportFile = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Baixar em Markdown" }).click();
+  const text = readFileSync(await (await reportFile).path(), "utf8");
+  expect(text).toContain("## Divergências");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("navigation", { name: "Principal" })).toBeHidden();
+  await expect(page.getByRole("region", { name: "Fontes" })).toBeVisible();
+  if (SHOTS) await page.pdf({ path: `${SHOTS}/pesquisa.pdf`, format: "A4" });
+  await page.emulateMedia({ media: "screen" });
+  await narrow(page, "42-pesquisa-celular");
+
+  // Operação: uma pesquisa parada para conferência é cancelada por outro aparelho.
+  await page.getByRole("link", { name: "Pesquisas", exact: true }).click();
+  await page.getByLabel("Pergunta").fill("Qual é o peso do Produto Alfa?");
+  await page.getByRole("button", { name: "Preparar buscas" }).click();
+  await expect(page.getByRole("button", { name: "Aprovar e pesquisar" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.getByRole("link", { name: "Operação" }).click();
+  const work = page.getByRole("listitem", { name: "Qual é o peso do Produto Alfa?" });
+  await expect(work).toContainText("Aguardando você conferir as buscas");
+  await expect(page.getByText("Processo de trabalho em funcionamento.")).toBeVisible();
+  const other = await page.context().newPage();
+  await other.goto("/operacao?kind=pesquisa");
+  await expect(other.getByRole("listitem", { name: /peso do Produto Alfa/ })).toBeVisible();
+  await expect(other.getByRole("listitem", { name: /Respostas do chat/ })).toHaveCount(0);
+  await work.getByRole("button", { name: /^Cancelar/ }).click();
+  await work.getByRole("button", { name: /^Cancelar/ }).click();
+  await expect(work).toContainText("Cancelada por você.");
+  await expect(other.getByRole("listitem", { name: /peso do Produto Alfa/ })).toContainText(
+    "Cancelada por você.",
+    { timeout: 15_000 },
+  );
+  await other.close();
+  const finished = page.getByRole("listitem", { name: /dura a bateria/ });
+  await finished.getByRole("button", { name: /^Detalhes/ }).click();
+  await expect(finished).toContainText("Chamadas à IA e à busca");
+  await expect(finished).toContainText("Você aprovou 1 busca(s).");
+  await shot(page, "43-operacao");
+  await narrow(page, "44-operacao-celular");
+  await page.getByLabel("Plano").selectOption({ label: "Controle de estoque" });
+  await expect(page.getByRole("listitem", { name: /dura a bateria/ })).toBeVisible();
+  await expect(work).toHaveCount(0);
 
   // Parada geral: um clique para parar, segundo fator para retomar.
   await page.getByRole("button", { name: "Parar tudo" }).click();

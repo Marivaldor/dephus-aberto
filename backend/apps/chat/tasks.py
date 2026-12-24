@@ -1,6 +1,7 @@
 import logging
 
 from celery import shared_task
+from django.utils import timezone
 
 from apps.ai.errors import AIError
 from apps.ai.gateway import estimate_tokens, stream_reply
@@ -77,7 +78,7 @@ def generate_reply(owner_id: str, message_id: str) -> None:
             "error": "Erro interno ao gerar a resposta. O detalhe está no registro do servidor.",
         }
     with data_scope(owner_id, context_id):
-        Message.objects.filter(pk=message_id).update(**changes)
+        Message.objects.filter(pk=message_id).update(**changes, finished_at=timezone.now())
     stream.publish(message_id, "done")
     if changes["status"] == Status.DONE and reply.context.suggest_memories:
         suggest_memories.delay(owner_id, message_id)

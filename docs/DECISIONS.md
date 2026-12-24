@@ -42,6 +42,13 @@
 | 24/12/2026 | Ferramentas no chat desligadas por padrão, por contexto | tarefas e agenda passam a ir ao provedor de IA. É uma escolha do dono |
 | 24/12/2026 | Com ferramentas, a DeepSeek responde sem o modo de raciocínio | a API exige devolver o raciocínio de toda a conversa, que o Dephus não guarda. Rever se a qualidade cair |
 | 24/12/2026 | OpenCode Zen responde sem ferramentas | a documentação não confirma o funcionamento nesta rota para os modelos do catálogo |
+| 24/12/2026 | Tavily como serviço de busca | busca e devolve o texto das páginas, com cota grátis. O servidor não precisa abrir endereços externos, o que elimina uma classe de ataque |
+| 24/12/2026 | O dono aprova o texto de cada busca, e o modelo não cria outras depois | é a única barreira que não depende do modelo para impedir a saída de dados privados. O custo: uma pesquisa não se aprofunda sozinha |
+| 24/12/2026 | Pesquisa em passos curtos, um por tarefa da fila | uma queda perde no máximo uma chamada, e pausa e cancelamento têm resposta rápida |
+| 24/12/2026 | Previsão de atraso e blocos de trabalho sem IA | a conta precisa ser conferível e igual a cada vez |
+| 24/12/2026 | A central de operação lê as tabelas de origem, sem tabela própria | uma cópia do estado poderia divergir entre telas |
+| 24/12/2026 | Atualização da Operação e das pesquisas por consulta periódica | basta para um usuário. Rever com multiagentes na Fase 5 |
+| 24/12/2026 | PDF pela impressão do navegador | dispensa um gerador de PDF no servidor |
 | 24/12/2026 | Skill sem dependências externas | instalar pacotes traria código de terceiros e internet para o executor |
 
 ## Diferenças em relação ao plano original

@@ -16,6 +16,7 @@ import {
   type Simulation,
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { requestDraft } from "@/lib/draft";
 import { formatDate } from "@/lib/format";
 
 import { Report } from "./report";
@@ -23,8 +24,6 @@ import { Report } from "./report";
 const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const DAY_NAMES = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 const SYSTEM = "infraestrutura";
-
-const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 
 /** Só os campos do formato: a lista de automações traz outros junto. */
 const only = ({ name, trigger, conditions, actions }: AutomationDefinition) => ({
@@ -196,24 +195,13 @@ function Describe({
     setError("");
     setReady(false);
     try {
-      const path = `/api/v1/contexts/${context}/automations/draft`;
-      const { id } = await api<{ id: string }>(path, "POST", { text });
-      const deadline = Date.now() + 180_000;
-      while (true) {
-        await pause(1500);
-        const state = await api<{
-          status: "pendente" | "pronto" | "falhou";
-          error?: string;
-          definition?: AutomationDefinition;
-        }>(`/api/v1/automations/drafts/${id}`);
-        if (state.definition) {
-          onReady(state.definition);
-          setReady(true);
-          break;
-        }
-        if (state.error) throw new Error(state.error);
-        if (Date.now() > deadline) throw new Error("A IA demorou demais. Tente de novo.");
-      }
+      const { definition } = await requestDraft<{ definition: AutomationDefinition }>(
+        `/api/v1/contexts/${context}/automations/draft`,
+        "/api/v1/automations/drafts",
+        text,
+      );
+      onReady(definition);
+      setReady(true);
     } catch (cause) {
       setError((cause as Error).message);
     }

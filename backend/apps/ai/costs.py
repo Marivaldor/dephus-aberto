@@ -33,8 +33,26 @@ def get_settings(owner_id) -> AISettings:
     return AISettings.objects.filter(owner_id=owner_id).first() or AISettings(owner_id=owner_id)
 
 
-def reserve(owner_id, context_id, agent, task, model: Model, tokens_in, tokens_out, reference):
-    """Reserva o custo máximo possível da chamada ou recusa com `budget_exceeded`."""
+def total(reference) -> Decimal:
+    """Tudo o que um trabalho já gastou ou reservou, sem limite de mês."""
+    rows = UsageRecord.objects.filter(reference=reference)
+    return rows.aggregate(total=Sum("cost_usd"))["total"] or ZERO
+
+
+def reserve(
+    owner_id,
+    context_id,
+    agent,
+    task,
+    model: Model,
+    tokens_in,
+    tokens_out,
+    reference,
+    job_limit: Decimal | None = None,
+):
+    """Reserva o custo máximo possível da chamada ou recusa com `budget_exceeded`.
+
+    `job_limit` é o orçamento próprio do trabalho identificado por `reference`."""
     estimate = model.cost(tokens_in, 0, tokens_out)
     with data_scope(owner_id):
         with connection.cursor() as cursor:
@@ -53,6 +71,11 @@ def reserve(owner_id, context_id, agent, task, model: Model, tokens_in, tokens_o
                     "budget_exceeded",
                     f"A chamada passaria {name} (US$ {limit:.2f}). Nada foi enviado ao provedor.",
                 )
+        if job_limit is not None and total(reference) + estimate > job_limit:
+            raise AIError(
+                "budget_exceeded",
+                f"A próxima chamada passaria o orçamento deste trabalho (US$ {job_limit:.2f}).",
+            )
         return UsageRecord.objects.create(
             owner_id=owner_id,
             context_id=context_id,

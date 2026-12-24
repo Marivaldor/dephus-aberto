@@ -24,7 +24,7 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`ai_usagerecord`**: contexto, agente, tarefa, modelo, tokens e custo de cada chamada. `status` é `reservado`, `informado` ou `estimado`. Excluir uma conversa não apaga o gasto.
 
-**`chat_conversation`** e **`chat_message`**: isoladas por contexto. Uma restrição do banco permite só uma resposta em andamento por conversa.
+**`chat_conversation`** e **`chat_message`**: isoladas por contexto. Uma restrição do banco permite só uma resposta em andamento por conversa. `finished_at` guarda quando a resposta terminou; as anteriores à 0.10.0 ficam sem essa data.
 
 **`memory_memoryitem`**: tipo, texto, situação (`sugerida`, `ativa`, `substituida`), fato ou dedução, confiança, importância, validade, origem, memória que contradiz e memória que a substituiu. Guarda só o identificador da conversa de origem, para sobreviver à exclusão dela.
 
@@ -39,6 +39,10 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 **`chat_toolcall`**: cada ferramenta pedida pelo modelo em uma resposta, com argumentos, resultado, duração e a proposta gerada. Some junto com a resposta. Da busca em arquivos, guarda só a quantidade de trechos.
 
 **`skills_skill`** e **`skills_skillversion`**: nome, versão ativa e situação; e cada versão, com o `SKILL.md`, o script, os testes e o resultado deles. O conteúdo de uma versão não é alterado pela aplicação. Isoladas por contexto.
+
+**`planning_plan`** e **`planning_planversion`**: título, versão atual, situação das atividades e ligações com tarefas e compromissos; e cada versão do documento, com o motivo da mudança. Uma versão não é alterada pela aplicação. Isoladas por contexto.
+
+**`research_research`**, **`research_source`** e **`research_event`**: a pesquisa, com buscas, trechos aceitos, relatório, orçamento e prazo; as páginas encontradas, com o texto recebido; e o histórico em frases curtas. Excluir a pesquisa apaga as três. Isoladas por contexto.
 
 **`ai_chatgptconnection`**: conexão com o plano do ChatGPT, por dono. Tokens cifrados, registro e identificador deste servidor.
 

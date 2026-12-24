@@ -66,3 +66,10 @@ export function formatUsd(value: string | number) {
   const digits = amount > 0 && amount < 0.1 ? 4 : 2;
   return `US$ ${amount.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
+
+export function formatDuration(seconds: number) {
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+  const hours = Math.floor(seconds / 3600);
+  return hours < 48 ? `${hours} h ${Math.floor((seconds % 3600) / 60)} min` : `${Math.floor(hours / 24)} dias`;
+}

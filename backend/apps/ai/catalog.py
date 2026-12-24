@@ -58,6 +58,10 @@ _PROVIDERS = [
     Provider("openai", "OpenAI API", "https://platform.openai.com/api-keys"),
     Provider("anthropic", "Claude API", "https://platform.claude.com/"),
 ]
+# Busca na internet, usada só pela pesquisa. Cada crédito vale uma busca básica e entra no teto
+# pelo preço cheio, mesmo dentro da franquia grátis: https://docs.tavily.com/documentation/api-credits
+SEARCH_PROVIDER = Provider("tavily", "Tavily (busca na internet)", "https://app.tavily.com/")
+SEARCH = Model("tavily", "busca", "Busca Tavily", Decimal(8000), Decimal(8000), Decimal(0))
 _MODELS = [
     _model("deepseek", "deepseek-flash", "DeepSeek Flash", "0.30", "0.006", "1.20"),
     _model("deepseek", "deepseek-v4-pro", "DeepSeek V4 Pro", "1.32", "0.044", "3.96"),
@@ -79,7 +83,12 @@ _SIMULATED_MODELS = [
 
 def providers() -> dict[str, Provider]:
     plan = [_PLAN_PROVIDER] if settings.CHATGPT_PLAN else []
-    items = [*_PROVIDERS, *plan, *([_SIMULATED_PROVIDER] if settings.AI_SIMULATED else [])]
+    items = [
+        *_PROVIDERS,
+        SEARCH_PROVIDER,
+        *plan,
+        *([_SIMULATED_PROVIDER] if settings.AI_SIMULATED else []),
+    ]
     return {p.slug: p for p in items}
 
 

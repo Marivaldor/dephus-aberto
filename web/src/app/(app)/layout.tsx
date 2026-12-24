@@ -4,6 +4,7 @@ import {
   Activity,
   Brain,
   CalendarDays,
+  ChartGantt,
   CircleCheck,
   FileText,
   Gauge,
@@ -15,8 +16,10 @@ import {
   MessageSquare,
   MonitorSmartphone,
   Puzzle,
+  Radar,
   ScrollText,
   Store,
+  Telescope,
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -42,11 +45,14 @@ const MENU: Item[] = [
   { href: "/chat", label: "Chat", icon: MessageSquare },
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
+  { href: "/planejamento", label: "Planejamento", icon: ChartGantt },
+  { href: "/pesquisas", label: "Pesquisas", icon: Telescope },
   { href: "/aprovacoes", label: "Aprovações", icon: CircleCheck, count: "pending" },
   { href: "/automacoes", label: "Automações", icon: Workflow },
   { href: "/skills", label: "Skills", icon: Puzzle },
   { href: "/arquivos", label: "Arquivos", icon: FileText },
   { href: "/memorias", label: "Memórias", icon: Brain },
+  { href: "/operacao", label: "Operação", icon: Radar },
   { href: "/monitoramento", label: "Monitoramento", icon: Activity },
   { href: "/ia", label: "IA e custos", icon: Gauge },
   { href: "/empresa", label: "Empresa", icon: Store },
@@ -88,8 +94,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl md:grid md:grid-cols-[13rem_1fr]">
-      <aside className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line px-5 py-4 md:sticky md:top-0 md:h-dvh md:flex-col md:flex-nowrap md:items-stretch md:justify-start md:border-r md:border-b-0 md:py-7">
+    <div className="mx-auto max-w-6xl md:grid md:grid-cols-[13rem_1fr] print:block">
+      <aside className="print:hidden flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line px-5 py-4 md:sticky md:top-0 md:h-dvh md:flex-col md:flex-nowrap md:items-stretch md:justify-start md:border-r md:border-b-0 md:py-7">
         <Logo />
         <nav
           aria-label="Principal"
@@ -101,7 +107,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               href={href}
               aria-current={(path === href || path.startsWith(`${href}/`)) ? "page" : undefined}
               className={cn(
-                "flex min-h-10 flex-1 items-center justify-center gap-2.5 rounded-lg px-3 text-sm whitespace-nowrap text-muted hover:text-ink md:flex-none md:justify-start md:px-3",
+                "flex min-h-10 flex-1 items-center justify-center gap-2.5 rounded-lg px-3 text-sm whitespace-nowrap text-muted hover:text-ink md:min-h-9 md:flex-none md:justify-start",
                 (path === href || path.startsWith(`${href}/`)) && "bg-accent-soft font-medium text-ink",
               )}
             >

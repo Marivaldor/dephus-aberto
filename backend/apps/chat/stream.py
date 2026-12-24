@@ -36,6 +36,10 @@ def request_stop(message_id) -> None:
     client().set(_key("stop", message_id), "1", ex=EVENTS_TTL)
 
 
+def stop_requested(message_id) -> bool:
+    return bool(client().exists(_key("stop", message_id)))
+
+
 def beat(message_id) -> bool:
     """Avisa que a geração segue viva e devolve False se o dono pediu para parar."""
     pipe = client().pipeline()

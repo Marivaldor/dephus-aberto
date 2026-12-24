@@ -44,3 +44,12 @@ export function useLoad<T>(path: string) {
 
   return { data: loaded?.path === path ? loaded.data : null, error, reload, act };
 }
+
+/** Relê enquanto `active`, com a aba visível. */
+export function usePolling(active: boolean | undefined, reload: () => unknown, time = 2000) {
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => !document.hidden && void reload(), time);
+    return () => clearInterval(timer);
+  }, [active, reload, time]);
+}

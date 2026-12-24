@@ -161,5 +161,10 @@ void main() {
     await state.sync();
     expect(state.copies.containsKey(Paths.tasks('pessoal')), isFalse);
     expect(store.values['copies'], isNot(contains('Restrita')));
+    expect(state.refused[Paths.tasks('pessoal')], isNotEmpty);
+    server.blocked = false;
+    await state.sync();
+    expect(state.tasks('pessoal'), hasLength(1));
+    expect(state.refused, isEmpty);
   });
 }

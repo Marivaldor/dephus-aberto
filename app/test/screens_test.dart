@@ -109,9 +109,9 @@ void main() {
   testWidgets('tarefa sem rede aparece como não enviada', (tester) async {
     server.addTask('Ligar para o contador');
     final state = await open(tester);
+    server.online = false; // a tela de tarefas nunca foi lida: não há cópia dela
     await tester.tap(find.text('Tarefas').last);
     await tester.pumpAndSettle();
-    server.online = false;
     await tester.enterText(find.widgetWithText(TextField, 'Nova tarefa'), 'Comprar papel');
     await tester.tap(find.text('Criar'));
     await tester.pumpAndSettle();

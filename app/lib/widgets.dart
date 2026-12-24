@@ -87,13 +87,22 @@ class Muted extends StatelessWidget {
 
 /// Página que lê um endereço, mostra a cópia sem rede e atualiza ao puxar.
 class CopyPage extends StatelessWidget {
-  const CopyPage({super.key, required this.state, required this.path, required this.children});
+  const CopyPage({
+    super.key,
+    required this.state,
+    required this.path,
+    required this.children,
+    this.always = const [],
+  });
 
   final AppState state;
   final String path;
 
   /// Recebe o conteúdo e se ele veio do servidor agora.
   final List<Widget> Function(dynamic data, bool live) children;
+
+  /// O que aparece mesmo sem cópia, como a fila de envios.
+  final List<Widget> always;
 
   @override
   Widget build(BuildContext context) {
@@ -110,8 +119,11 @@ class CopyPage extends StatelessWidget {
                   ? 'Sem conexão com o Dephus. Ainda não há cópia desta tela no aparelho.'
                   : 'Sem conexão com o Dephus. Cópia de ${formatMoment(copy.at)}.',
             ),
+          ...always,
           if (copy != null)
             ...children(copy.data, copy.live)
+          else if (state.refused[path] case final reason?)
+            Padding(padding: const EdgeInsets.only(top: 16), child: Text(reason))
           else if (!state.offline)
             const Padding(
               padding: EdgeInsets.all(48),

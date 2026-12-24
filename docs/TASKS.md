@@ -130,13 +130,14 @@ Aceite da 3.7, coberto por `test_coding.py`, `runner/tests/test_sandbox.py` e pe
 - [x] Queda do `worker`, do banco ou do `runner` não perde o trabalho
 - [ ] Repetir com um modelo e um token reais
 
-Aceite da 4.1, coberto por `test_app.py`, `app/test` e `app/test_servidor`:
+Aceite da 4.1, coberto por `test_app.py` e, em `app/`, por `test`, `test_servidor` e `integration_test`:
 
 - [x] A senha sozinha não abre nada, e a sessão do aplicativo é encerrada pela web
 - [x] Tarefa criada sem rede sobrevive ao fechamento e chega uma única vez, mesmo com a confirmação perdida
 - [x] Mudança feita em outro lugar não é apagada por um envio atrasado
 - [x] Sem rede, nada é aprovado; ação sem volta pede o código
 - [x] Sessão encerrada ou saída apaga os dados do aparelho
+- [x] O armazenamento cifrado guarda e apaga em um emulador com Android 15
 - [ ] Usar em um Android e em um iPhone reais
 
 ## Melhorias

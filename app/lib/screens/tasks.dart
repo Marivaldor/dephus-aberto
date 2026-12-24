@@ -98,7 +98,8 @@ class _TasksPageState extends State<TasksPage> {
         child: CopyPage(
           state: state,
           path: Paths.tasks(_context),
-          children: (_, _) => [..._waiting(), ..._tasks()],
+          always: _waiting(),
+          children: (_, _) => _tasks(),
         ),
       ),
     ],

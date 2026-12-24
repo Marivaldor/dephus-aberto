@@ -6,7 +6,8 @@ Aplicativo do Dephus para Android e iPhone, em `app/`. Mostra o resumo do dia, a
 
 | Plataforma | Situação |
 | --- | --- |
-| Android | o instalador é gerado pela integração contínua. Ainda não foi aberto em um aparelho |
+| Android 15, em emulador | entra, guarda, reabre sem rede, sincroniza e apaga ao sair, a cada envio de código, com servidor fictício |
+| Android, em aparelho real | ainda não. O instalador é gerado pela integração contínua |
 | iPhone | o projeto existe, mas ainda não foi compilado |
 | Regras e telas | testadas no computador, com o servidor simulado e com uma instalação de verdade, só com dados fictícios |
 
@@ -20,7 +21,7 @@ O celular precisa alcançar o Dephus por um endereço `https` com certificado re
 2. Copie o `app-release.apk` para o celular e abra. O Android pede para permitir a instalação por fora da loja.
 3. Informe o endereço, o e-mail, a senha e o código do autenticador.
 
-O arquivo serve para celulares de 64 bits, a grande maioria dos atuais.
+O arquivo serve para Android 7 ou mais novo, em celulares de 64 bits, a grande maioria dos atuais.
 
 **Assinatura.** Sem uma chave sua, cada arquivo sai com uma chave de teste diferente, e atualizar exige remover o aplicativo antes. Para gerar com a sua chave, no seu computador:
 

@@ -103,6 +103,12 @@ class AppState extends ChangeNotifier {
   final copies = <String, Copy>{};
   List<Pending> queue = [];
 
+  /// O que alguma tela já pediu, mesmo que ainda não tenha sido lido.
+  final _asked = <String>{};
+
+  /// Leitura recusada pelo servidor, com o motivo.
+  final refused = <String, String>{};
+
   Api? _api;
   Future<void>? _syncing;
 
@@ -192,6 +198,8 @@ class AppState extends ChangeNotifier {
     _session++;
     _api = null;
     copies.clear();
+    _asked.clear();
+    refused.clear();
     queue = [];
     offline = false;
     notice = text;
@@ -207,10 +215,12 @@ class AppState extends ChangeNotifier {
   Future<void> load(String path) async {
     final session = _session, api = _api;
     if (api == null) return;
+    _asked.add(path);
     try {
       final data = await api.get(path);
       if (session != _session) return;
       copies[path] = Copy(data, DateTime.now(), live: true);
+      refused.remove(path);
       offline = false;
     } on ApiError catch (error) {
       if (session != _session) return;
@@ -218,6 +228,7 @@ class AppState extends ChangeNotifier {
       if (error.offline || error.status >= 500) {
         _disconnected();
       } else {
+        refused[path] = error.message;
         copies.remove(path); // acesso retirado: a cópia também sai
       }
       notifyListeners();
@@ -280,8 +291,14 @@ class AppState extends ChangeNotifier {
     try {
       await load(Paths.status);
       await _flush();
-      final paths = {Paths.briefing, Paths.notices, Paths.actions, Paths.contexts, ...copies.keys}
-        ..remove(Paths.status);
+      final paths = {
+        Paths.briefing,
+        Paths.notices,
+        Paths.actions,
+        Paths.contexts,
+        ...copies.keys,
+        ..._asked,
+      }..remove(Paths.status);
       for (final path in paths) {
         if (session != _session) return;
         try {

@@ -725,7 +725,12 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.getByRole("link", { name: "Aprovações" }).click();
   await expect(page.getByText(/Renovar o certificado \(era/)).toBeVisible();
   await shot(page, "19-aprovacoes");
-  await page.getByRole("button", { name: "Aprovar" }).click();
+  // Conforme a hora, a preparação de uma reunião também pode estar esperando aprovação.
+  const moved = page
+    .getByRole("listitem")
+    .filter({ hasText: /Renovar o certificado \(era/ })
+    .filter({ has: page.getByRole("button", { name: "Aprovar" }) });
+  await moved.getByRole("button", { name: "Aprovar" }).click();
   await expect(page.getByText(/A parada geral está ativa/)).toBeVisible();
   await page.getByRole("button", { name: "Retomar" }).click();
   await expect(
@@ -733,7 +738,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   ).toBeVisible();
   await confirmCode(page);
   await expect(page.getByText("Parada geral ativa")).toBeHidden();
-  await page.getByRole("button", { name: "Aprovar" }).click();
+  await moved.getByRole("button", { name: "Aprovar" }).click();
   await expect(page.getByText(/1 tarefa reagendada para/)).toBeVisible({ timeout: 10_000 });
   await shot(page, "20-historico");
 

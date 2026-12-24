@@ -26,7 +26,7 @@ export default function FilePage() {
     <>
       <PageHeader title={data.name}>
         {data.origin
-          ? "Cópia do texto que está no Notion"
+          ? `Cópia do texto que está em ${data.origin === "reuniao" ? "Reuniões" : "Notion"}`
           : `Texto lido do arquivo enviado em ${formatDate(data.created_at)}`}
         , dividido em trechos. O final de um trecho pode se repetir no seguinte.
       </PageHeader>
@@ -37,7 +37,12 @@ export default function FilePage() {
         <a href={`/api/v1/documents/${id}/file`} className="underline">
           {data.origin ? "Baixar a cópia" : "Baixar o original"}
         </a>
-        {data.url && (
+        {data.url.startsWith("/") && (
+          <Link href={data.url} className="underline">
+            Abrir a reunião
+          </Link>
+        )}
+        {data.url.startsWith("https://") && (
           <a href={data.url} target="_blank" rel="noreferrer" className="underline">
             Abrir no Notion
           </a>

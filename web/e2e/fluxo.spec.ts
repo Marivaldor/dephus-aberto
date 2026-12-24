@@ -619,6 +619,72 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.emulateMedia({ media: "screen" });
   await narrow(page, "42-pesquisa-celular");
 
+  // Reunião: pauta, transcrição com autorização, ata com trechos, revisão e tarefas.
+  await page.getByRole("link", { name: "Reuniões", exact: true }).click();
+  await page.getByLabel("Assunto").fill("Implantação do AlfaPonto");
+  await page.getByLabel("Dia", { exact: true }).fill("2026-12-23");
+  await page.getByLabel("Hora", { exact: true }).fill("14:00");
+  await page.getByRole("button", { name: "Preparar", exact: true }).click();
+  await expect(page.getByText("Em preparação")).toBeVisible();
+  await page.getByLabel("Ou cole o texto").fill(
+    [
+      "Ana: Bom dia, pessoal.",
+      "Bruno: Precisamos validar a biometria.",
+      "Ana: Fica decidido que o piloto começa pela matriz.",
+      "Bruno: Sugiro trocar o relógio de ponto.",
+      "Carla: Eu envio o relatório até sexta.",
+      "Ana: Quem aprova o orçamento?",
+    ].join("\n"),
+  );
+  await page.getByLabel(/Tenho autorização/).check();
+  await page.getByRole("button", { name: "Importar", exact: true }).click();
+  await page.getByText("Ver as falas").click();
+  await expect(page.getByText("Precisamos validar a biometria.")).toBeVisible();
+  await page.getByRole("button", { name: "Organizar a ata" }).click();
+  await expect(page.getByText("Ata para você revisar")).toBeVisible({ timeout: 30_000 });
+  const loose = page.getByRole("listitem", { name: "Precisamos validar a biometria." });
+  await expect(loose).toContainText("sem responsável, sem prazo");
+  await expect(loose).toContainText("Fala 2");
+  await expect(page.getByRole("region", { name: "Pendências" })).toContainText(
+    "Carla, prazo 25/12/2026 (dito: “até sexta”)",
+  );
+  await expect(page.getByText("Inventada")).toHaveCount(0);
+  await shot(page, "64-reuniao-revisao");
+  await narrow(page, "65-reuniao-celular");
+  await loose.getByRole("button", { name: /^Editar/ }).click();
+  await page.getByLabel("Responsável (opcional)").fill("Bruno");
+  await page.getByRole("button", { name: "Salvar item" }).click();
+  await expect(loose).toContainText("Bruno, sem prazo");
+  await page.getByRole("button", { name: "Aprovar ata" }).click();
+  await expect(page.getByText("Ata aprovada")).toBeVisible();
+  await page.getByRole("checkbox", { name: /Eu envio o relatório/ }).uncheck();
+  await page.getByRole("button", { name: "Criar 1 tarefa" }).click();
+  await expect(page.getByText("(Tarefa criada)")).toHaveCount(1);
+  await page.getByRole("button", { name: "Guardar 1 decisão" }).click();
+  await expect(page.getByText("(Guardada)")).toBeVisible();
+  await page.getByRole("button", { name: "Guardar em Arquivos" }).click();
+  await expect(page.getByText(/A ata está em/)).toBeVisible();
+  await shot(page, "66-reuniao-aprovada");
+  const minutes = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Baixar em Markdown" }).click();
+  expect(readFileSync(await (await minutes).path(), "utf8")).toContain("## Pendências");
+  // A próxima reunião do mesmo assunto já começa com o que ficou.
+  await page.getByRole("link", { name: "Voltar às reuniões" }).click();
+  await page.getByLabel("Assunto").fill("Acompanhamento AlfaPonto");
+  await page.getByLabel("Dia", { exact: true }).fill("2030-01-08");
+  await page.getByLabel("Hora", { exact: true }).fill("10:00");
+  await page.getByRole("button", { name: "Preparar", exact: true }).click();
+  const known = page.getByRole("region", { name: "O que já existe sobre o assunto" });
+  await expect(known).toContainText("o piloto começa pela matriz");
+  await expect(known).toContainText("Precisamos validar a biometria.");
+  await page
+    .getByRole("button", { name: "Incluir na pauta: Rever: Precisamos validar a biometria." })
+    .click();
+  await expect(page.getByLabel("Pauta", { exact: true })).toHaveValue(
+    "Rever: Precisamos validar a biometria.",
+  );
+  await shot(page, "67-reuniao-preparacao");
+
   // Operação: uma pesquisa parada para conferência é cancelada por outro aparelho.
   await page.getByRole("link", { name: "Pesquisas", exact: true }).click();
   await page.getByLabel("Pergunta").fill("Qual é o peso do Produto Alfa?");

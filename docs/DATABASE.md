@@ -66,6 +66,8 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`mcp_server`**: endereço, token cifrado, contexto e versão combinada. **`mcp_servertool`**: cada ferramenta anunciada, o modo de uso e a impressão digital do que o dono leu. **`mcp_call`**: cada uso aprovado e sua situação. Os dados enviados são apagados ao terminar; o resultado e o registro ficam por 30 dias.
 
+**`meetings_meeting`**: assunto, horário, pauta, situação, versão da ata e andamento da leitura. **`meetings_transcript`**: as falas importadas e quando a autorização foi declarada, em tabela separada para as listas não a carregarem. **`meetings_item`**: cada item da ata, com o trecho de origem, e a tarefa ou a memória criada a partir dele. Excluir a reunião apaga os três e a cópia em Arquivos.
+
 **`telegram_connection`**: uma por dono, com token cifrado, conta vinculada, código em hash, posição de leitura e falhas. **`telegram_permission`**: o que cada contexto envia. **`telegram_delivery`**: cada envio e sua situação, sem o texto. Fica por 30 dias. O banco impede dois envios do mesmo aviso ou da mesma resposta.
 
 **`policy_actionrequest`**: ação com argumentos fixos, impressão digital, situação e validade. O banco permite um só pedido aberto por impressão digital. Em ações destrutivas, o texto mostrado ao dono é apagado ao final. **`policy_toolauthorization`**: autorizações permanentes por contexto. **`policy_policystate`**: parada geral.

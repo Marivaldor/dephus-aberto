@@ -229,7 +229,7 @@ export type StoredFile = {
   chunks: number;
   waiting: number;
   use_in_chat: boolean;
-  origin: "" | "notion";
+  origin: "" | "notion" | "reuniao";
   url: string;
   created_at: string;
 };
@@ -276,7 +276,7 @@ export type Memory = {
   confidence: number;
   importance: number;
   valid_until: string | null;
-  origin: "manual" | "chat" | "importacao";
+  origin: "manual" | "chat" | "importacao" | "reuniao";
   origin_conversation: string | null;
   conflicts_with: string | null;
   replaced_by: string | null;
@@ -620,6 +620,73 @@ export type PlanBlocks = {
   late: string[];
   unplaced: string[];
 };
+
+export type Meeting = {
+  id: string;
+  context: string;
+  event: string | null;
+  title: string;
+  starts_at: string;
+  participants: string[];
+  agenda: string[];
+  topics: string[];
+  status: "preparo" | "lendo" | "cancelando" | "revisao" | "aprovada";
+  status_label: string;
+  reason: string;
+  version: number;
+  total_lines: number;
+  read_lines: number;
+  approved_at: string | null;
+};
+
+export type MeetingList = {
+  allowed: boolean;
+  items: Meeting[];
+  events: { id: string; title: string; starts_at: string }[];
+};
+
+export type MeetingKind = "decisao" | "proposta" | "pendencia" | "duvida";
+
+export type MeetingItem = {
+  id: string;
+  kind: MeetingKind;
+  text: string;
+  responsible: string;
+  due_date: string | null;
+  due_words: string;
+  line: number | null;
+  quote: string;
+  edited: boolean;
+  task: string | null;
+  memory: string | null;
+};
+
+export type MeetingDetail = Meeting & {
+  items: MeetingItem[];
+  transcript: { name: string; consent_at: string } | null;
+  coverage: string;
+  budget_usd: string;
+  spent_usd: string;
+  ai: { name: string; allowed: boolean };
+  document: string | null;
+  destinations: { id: string; name: string }[];
+  can: { read: boolean; cancel: boolean };
+};
+
+export type MeetingLine = { speaker: string; time: string; text: string };
+
+export type MeetingReference = {
+  text: string;
+  link: string;
+  date?: string;
+  responsible?: string;
+  due_date?: string | null;
+};
+
+export type MeetingPreparation = Record<
+  "previous" | "decisions" | "pending" | "questions" | "documents" | "projects",
+  MeetingReference[]
+> & { suggested_agenda: string[] };
 
 export type Research = {
   id: string;

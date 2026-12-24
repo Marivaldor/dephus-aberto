@@ -18,6 +18,8 @@ from apps.github.models import Submission
 from apps.github.services import cancel as cancel_submission
 from apps.mcp.models import Call as McpCall
 from apps.mcp.services import cancel as cancel_mcp
+from apps.meetings import services as meetings
+from apps.meetings.models import Meeting
 from apps.notion.models import Submission as PageSubmission
 from apps.notion.services import cancel as cancel_page
 from apps.operations.readers import ACTIVE, LIMIT, PAUSED, READERS, STOPPING, WAITING, Work
@@ -155,6 +157,13 @@ def _research(command):
     return run
 
 
+def _meeting(row: Meeting, http) -> None:
+    try:
+        meetings.cancel(row, http)
+    except meetings.Refused as exc:
+        raise Refused(str(exc)) from exc
+
+
 def _reply(row: Message, http) -> None:
     if row.status not in CHAT_ACTIVE:
         raise Refused("Esta resposta já terminou.")
@@ -209,6 +218,7 @@ COMMANDS = {
     ("pesquisa", "retomar"): _research(lambda row, http: research.resume(row, None, None, http)),
     ("pesquisa", "tentar"): _research(lambda row, http: research.resume(row, None, None, http)),
     ("pesquisa", "cancelar"): _research(research.cancel),
+    ("reuniao", "cancelar"): _meeting,
     ("chat", "cancelar"): _reply,
     ("automacao", "cancelar"): _run,
     ("acao", "cancelar"): _action,

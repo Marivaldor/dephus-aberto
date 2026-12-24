@@ -54,6 +54,7 @@ flowchart LR
 | `planning` | planos, versões, previsão de atraso e blocos de trabalho |
 | `skills` | Skills: formato, versões, testes, ativação e execução |
 | `research` | pesquisas: buscas aprovadas, leitura, relatório e exportação |
+| `meetings` | reuniões: preparação, transcrição importada, ata com trechos e o que fazer com ela |
 | `chat` | conversas, geração, ferramentas do modelo e eventos em tempo real |
 | `erp` | contrato de leitura do ERP da empresa e conector fictício |
 | `heartbeat` | coletores, sinais e decisões |
@@ -63,7 +64,7 @@ flowchart LR
 | `operations` | central de operação: lê os outros módulos e repassa comandos |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
-Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `gcalendar`, `notion` e `mcp`, nem `skills` e `research`, nem `memory`, `knowledge`, `todo`, `agenda` e `github`. O `import-linter` impede o contrário.
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `gcalendar`, `notion` e `mcp`, nem `skills`, `research` e `meetings`, nem `memory`, `knowledge`, `todo`, `agenda` e `github`. O `import-linter` impede o contrário.
 
 ## Caminho de uma requisição
 
@@ -241,6 +242,17 @@ O Dephus é só cliente: usa ferramentas de fora e não oferece as suas. O clien
 4. **Uso sem pergunta.** Só para ferramenta que o servidor declara de consulta, e só se o dono escolher. Roda durante a resposta do chat, fora de transação.
 5. **Sem repetição.** O protocolo não tem como perguntar se um pedido chegou. Se a confirmação se perder, o uso termina "Sem confirmação". Só há nova tentativa quando é certo que nada foi feito.
 6. **Endereço.** O nome é resolvido uma vez, todos os endereços são conferidos e a conexão vai para o endereço conferido. Redirecionamento não é seguido.
+
+## Reuniões
+
+1. **Preparação.** É calculada ao abrir a tela, por regras e sem IA: reuniões, decisões, pendências, dúvidas, arquivos e itens do GitHub ligados por palavras em comum com o assunto, no mesmo contexto. Nada é guardado, então uma exclusão some dali na hora.
+2. **Transcrição.** O texto importado vira uma lista numerada de falas. Exige a declaração de autorização.
+3. **Leitura pela IA.** O `worker` manda as falas em lotes de até cerca de 12 mil letras, com seis falas repetidas entre um lote e outro. Cada lote é gravado antes do seguinte. Se o processo cair, uma varredura retoma do último lote gravado.
+4. **Conferência.** O servidor só aceita um item se o trecho citado existir nas falas indicadas. O responsável precisa ter sido citado ali ou ter assumido ao falar. O prazo é calculado pelo servidor (`meetings/deadlines.py`), e o que for ambíguo fica sem data.
+5. **Revisão.** O dono altera o que quiser e aprova a versão que leu. Se ela mudou em outra janela, a aprovação é recusada.
+6. **Depois da aprovação.** Tarefas, memórias, Arquivos e Notion são pedidos separados. O Notion passa pelo portão, com o texto exato.
+
+O monitoramento avisa uma vez quando uma reunião das próximas 24 horas tem pendência ligada a ela, e propõe um horário livre para preparar. O resumo do dia leva à preparação.
 
 ## Agendador
 

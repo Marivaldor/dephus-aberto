@@ -117,6 +117,18 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/mcp/servers/{id}/retry` | tenta de novo um servidor suspenso | confirmação nos últimos 5 minutos |
 | `PATCH /api/v1/mcp/tools/{id}` | muda o uso: `mode` e o `fingerprint` que estava na tela | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/mcp/tools/{id}` | desliga a ferramenta | segundo fator |
+| `GET /api/v1/contexts/{slug}/meetings` | reuniões do contexto e próximos compromissos sem preparação | segundo fator |
+| `POST /api/v1/contexts/{slug}/meetings` | cria: `title`, `starts_at` e, se quiser, `event`, `participants` e `agenda` | segundo fator |
+| `GET, PATCH, DELETE /api/v1/meetings/{id}` | lê, altera a pauta ou exclui com a transcrição e a ata | segundo fator |
+| `GET /api/v1/meetings/{id}/preparation` | histórico do assunto e sugestões de pauta | segundo fator |
+| `GET, POST, DELETE /api/v1/meetings/{id}/transcript` | lê, importa (`text` ou `file`, com `consent`) ou apaga as falas | segundo fator |
+| `POST /api/v1/meetings/{id}/read` | manda a IA organizar a ata: `budget_usd` | segundo fator |
+| `POST /api/v1/meetings/{id}/cancel` | pede a interrupção | segundo fator |
+| `POST /api/v1/meetings/{id}/items` e `PATCH, DELETE .../items/{item}` | escreve, altera ou tira um item. O trecho de origem não muda | segundo fator |
+| `POST /api/v1/meetings/{id}/approve` e `/reopen` | aprova a `version` lida, ou reabre | segundo fator |
+| `POST /api/v1/meetings/{id}/tasks` e `/decisions` | cria tarefas ou guarda decisões, só dos `items` escolhidos | segundo fator |
+| `POST /api/v1/meetings/{id}/file` e `/notion` | guarda em Arquivos, ou prepara uma página, que espera aprovação | segundo fator |
+| `GET /api/v1/meetings/{id}/markdown` | baixa a ata | segundo fator |
 | `GET /api/v1/telegram` | situação, permissões por contexto e últimos envios. Nunca traz o token | segundo fator |
 | `PUT, PATCH /api/v1/telegram` | grava o token ou, com `can_approve`, liga a aprovação pelo celular | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/telegram` | desconecta e apaga token, vínculo e permissões | segundo fator |

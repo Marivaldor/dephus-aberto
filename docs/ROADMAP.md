@@ -17,7 +17,8 @@
 | 3.3 Google Agenda | Calendários por contexto na agenda, no resumo e nos avisos; propostas de compromisso | nenhum compromisso sem aprovação ou em dobro, e desconexão completa | pronta em desenvolvimento; falta uma conta real |
 | 3.4 Notion | Páginas e bases por contexto na busca e no chat; propostas de página | nenhuma página sem aprovação ou em dobro, e desconexão completa | pronta em desenvolvimento; falta uma conta real |
 | 3.5 Servidores MCP | Lista de servidores e ferramentas liberadas, uso no chat | nada sem liberação, definição trocada pausa, sem uso em dobro | pronta em desenvolvimento; falta um serviço real |
-| 3. Integrações | F01 com fontes reais, F05 e F06; Outlook e Teams após autorização; ERP da empresa | cada conector com teste e desconexão | |
+| 3.6 Modo Reunião | Preparação, transcrição importada, ata com trechos, revisão e tarefas | pendência sem dono fica sem dono, item aponta o trecho, nada enviado | pronta em desenvolvimento; falta um modelo real |
+| 3. Integrações | F01 com fontes reais e F06; Outlook e Teams após autorização; ERP da empresa | cada conector com teste e desconexão | |
 | 4. Aplicativo | Flutter com chat, voz (F07), push e aprovações | aprovação remota em aparelho real | |
 | 5. Multiagentes | Developer, Infra e Secretary; F03 ampliado e F08 | ganho comprovado sobre o agente único | |
 | 6. Evolução | Auto Skills (F04), demais provedores e conectores | definida pelo uso | |

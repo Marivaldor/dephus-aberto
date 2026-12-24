@@ -13,7 +13,12 @@ import { formatDate, formatDay } from "@/lib/format";
 import { ImportPanel } from "./import-panel";
 import { KINDS, MemoryForm, type MemoryInput } from "./memory-form";
 
-const ORIGINS = { manual: "Escrita por você", chat: "Conversa", importacao: "Importada de arquivo" };
+const ORIGINS = {
+  manual: "Escrita por você",
+  chat: "Conversa",
+  importacao: "Importada de arquivo",
+  reuniao: "Ata aprovada",
+};
 
 export function Memories() {
   const router = useRouter();

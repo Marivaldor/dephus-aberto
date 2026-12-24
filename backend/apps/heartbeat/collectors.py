@@ -10,6 +10,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.agenda.models import between, calendars
+from apps.agenda.services import CREATE as CREATE_EVENT
 from apps.agenda.services import conflicts
 from apps.ai import catalog, costs
 from apps.chat.retention import CLEAN, past_retention
@@ -21,6 +22,7 @@ from apps.github.models import Connection, Kind, Repository
 from apps.github.models import State as GithubState
 from apps.mcp import services as mcp
 from apps.mcp.models import State as McpState
+from apps.meetings.preparation import Related, focus_block
 from apps.notion import services as notion
 from apps.notion.models import Connection as NotionConnection
 from apps.notion.models import State as NotionState
@@ -301,6 +303,54 @@ def schedule_conflicts(context, threshold, previous):
         )
 
 
+def upcoming_meetings(context, threshold, previous):
+    """Só avisa quando há algo pendente sobre o assunto. Reunião sem pendência fica na agenda."""
+    now = timezone.now()
+    rows = between(now, now + timedelta(hours=threshold)).filter(
+        context=context, starts_at__gt=now, all_day=False
+    )
+    for event in rows[:20]:
+        related = Related(context, event.title, event.starts_at)
+        pending = related.pending()
+        if not pending:
+            continue
+        decisions = related.decisions()
+        when = timezone.localtime(event.starts_at)
+        parts = [f"Pendente: {'; '.join(_preview([row['text'] for row in pending]))}."]
+        if decisions:
+            parts.append(f"Última decisão: {decisions[0]['text']}.")
+        action = None
+        if block := focus_block(context, event):
+            start, end = block
+            name = f"Preparar: {event.title}"[:200]
+            action = Action(
+                tool=CREATE_EVENT,
+                arguments={
+                    "titulo": name,
+                    "inicio": start.isoformat(),
+                    "fim": end.isoformat(),
+                    "local": "",
+                },
+                summary=f"Reservar {start:%d/%m das %H:%M} às {end:%H:%M} para preparar a reunião",
+                preview=[
+                    name,
+                    f"{start:%d/%m/%Y %H:%M} até {end:%H:%M}",
+                    "Livre na agenda deste contexto. Os outros não foram consultados.",
+                ],
+            )
+        yield Observation(
+            subject=str(event.pk),
+            title=f"{event.title}, {when:%d/%m às %H:%M}, pede preparação",
+            detail=" ".join(parts),
+            items=sorted(row["key"] for row in pending),
+            urgency=4,
+            impact=3,
+            relevance=4,
+            link=f"/reunioes?contexto={context.slug}&compromisso={event.pk}",
+            action=action,
+        )
+
+
 def github_connection(context, threshold, previous):
     connection = Connection.objects.filter(owner_id=context.owner_id).first()
     if connection is None or not connection.token:
@@ -456,6 +506,16 @@ COLLECTORS = {
             "Conflitos de agenda",
             "Avisa quando dois compromissos próximos de um contexto ocupam o mesmo horário.",
             schedule_conflicts,
+            threshold=24,
+            unit="horas",
+            maximum=168,
+        ),
+        Collector(
+            "agenda-reunioes",
+            "Reuniões que pedem preparação",
+            "Avisa quando uma reunião próxima tem pendências ligadas e sugere um horário livre "
+            "para se preparar.",
+            upcoming_meetings,
             threshold=24,
             unit="horas",
             maximum=168,

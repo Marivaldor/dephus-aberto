@@ -1,6 +1,6 @@
 [project]
 name = "dephus-backend"
-version = "0.15.0"
+version = "0.16.0"
 license = "AGPL-3.0-only"
 description = "Backend do Dephus"
 requires-python = ">=3.13,<3.14"
@@ -62,4 +62,4 @@ forbidden_modules = ["apps.accounts", "apps.operations", "apps.audit", "apps.con
 [[tool.importlinter.contracts]]
 name = "Camadas do monólito"
 type = "layers"
-layers = ["apps.accounts", "apps.operations", "apps.automations | apps.telegram", "apps.briefing", "apps.heartbeat", "apps.chat | apps.erp", "apps.skills | apps.research", "apps.planning", "apps.gcalendar | apps.notion | apps.mcp", "apps.memory | apps.todo | apps.agenda | apps.knowledge | apps.github", "apps.policy", "apps.notifications", "apps.ai", "apps.contexts", "apps.audit", "apps.core"]
+layers = ["apps.accounts", "apps.operations", "apps.automations | apps.telegram", "apps.briefing", "apps.heartbeat", "apps.chat | apps.erp", "apps.skills | apps.research | apps.meetings", "apps.planning", "apps.gcalendar | apps.notion | apps.mcp", "apps.memory | apps.todo | apps.agenda | apps.knowledge | apps.github", "apps.policy", "apps.notifications", "apps.ai", "apps.contexts", "apps.audit", "apps.core"]

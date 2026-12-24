@@ -12,6 +12,12 @@ class AutonomyLevel(models.IntegerChoices):
     SUPERVISED = 4, "Autônomo supervisionado"
 
 
+def unblocked(prefix="") -> models.Q:
+    """Contexto que não exige autorização formal, ou que já a tem."""
+    needs, has = f"{prefix}requires_authorization", f"{prefix}authorization_reference"
+    return models.Q(**{needs: False}) | ~models.Q(**{has: ""})
+
+
 class Context(models.Model):
     """Fronteira de dados: pessoal, profissional, empresa, desenvolvimento e infraestrutura."""
 

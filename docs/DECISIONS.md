@@ -77,6 +77,11 @@
 | 24/12/2026 | Perguntar a cada uso como padrão no MCP | todo uso envia dados para fora. "Usar sem perguntar" é escolha do dono, por ferramenta, e só para consulta |
 | 24/12/2026 | Uso de MCP sem confirmação não se repete | o protocolo não descreve uma chave contra repetição nem um modo de perguntar se o pedido chegou |
 | 24/12/2026 | Token fixo no MCP, sem OAuth por enquanto | OAuth pede um endereço de retorno e cadastro em cada serviço. Entra quando houver um servidor real que o exija |
+| 24/12/2026 | Item da ata só entra com trecho conferido pelo servidor | o modelo pode inventar. Sem trecho igual nas falas, o item é descartado |
+| 24/12/2026 | Prazo falado vira data por regra, não pela IA | cálculo de data por modelo erra. "Sexta que vem" é ambíguo e fica sem data |
+| 24/12/2026 | Preparação da reunião sem IA e sem cópia guardada | não custa nada, não manda dados para fora e respeita exclusões na hora |
+| 24/12/2026 | Só transcrição em texto; áudio fica para a F07 | transcrever voz pede um modelo próprio, que o Modo Voz também vai usar |
+| 24/12/2026 | Aprovar a ata não cria nada | tarefas, memórias, Arquivos e Notion são pedidos separados, para o dono escolher item a item |
 
 ## Diferenças em relação ao plano original
 

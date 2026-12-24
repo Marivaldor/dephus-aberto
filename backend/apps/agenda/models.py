@@ -4,6 +4,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from apps.contexts.models import unblocked
 from apps.core.db import ContextScopedModel
 
 STALE = timedelta(minutes=30)
@@ -77,19 +78,13 @@ class Event(ContextScopedModel):
         return self.title
 
 
-def _open(prefix="") -> Q:
-    """Contexto que não exige autorização formal, ou que já a tem."""
-    needs, has = f"{prefix}requires_authorization", f"{prefix}authorization_reference"
-    return Q(**{needs: False}) | ~Q(**{has: ""})
-
-
 def calendars():
-    return Calendar.objects.filter(_open("context__")).select_related("context")
+    return Calendar.objects.filter(unblocked("context__")).select_related("context")
 
 
 def visible():
     """Cópia de contexto que perdeu a autorização não aparece em lugar nenhum."""
-    return Event.objects.filter(Q(calendar=None) | _open("context__"))
+    return Event.objects.filter(Q(calendar=None) | unblocked("context__"))
 
 
 def between(start, end):

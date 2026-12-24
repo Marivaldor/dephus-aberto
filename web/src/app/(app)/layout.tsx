@@ -24,6 +24,7 @@ import {
   Send,
   Store,
   Telescope,
+  Users,
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -49,6 +50,7 @@ const MENU: Item[] = [
   { href: "/chat", label: "Chat", icon: MessageSquare },
   { href: "/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
+  { href: "/reunioes", label: "Reuniões", icon: Users },
   { href: "/planejamento", label: "Planejamento", icon: ChartGantt },
   { href: "/pesquisas", label: "Pesquisas", icon: Telescope },
   { href: "/aprovacoes", label: "Aprovações", icon: CircleCheck, count: "pending" },

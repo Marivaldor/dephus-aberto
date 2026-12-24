@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.knowledge",
     "apps.planning",
     "apps.research",
+    "apps.meetings",
     "apps.skills",
     "apps.chat",
     "apps.erp",
@@ -136,6 +137,11 @@ CELERY_BEAT_SCHEDULE = {
     },
     "pesquisas": {
         "task": "apps.research.tasks.sweep",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
+    "reunioes": {
+        "task": "apps.meetings.tasks.sweep",
         "schedule": 60,
         "options": {"expires": 50},
     },

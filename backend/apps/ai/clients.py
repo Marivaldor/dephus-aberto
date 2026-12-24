@@ -149,6 +149,32 @@ def _simulated_research(system: str, prompt: str) -> str:
     return json.dumps(report, ensure_ascii=False)
 
 
+def _simulated_minutes(prompt: str) -> str:
+    """Classifica cada fala por palavras. É de propósito um modelo ruim: inventa responsável e
+    prazo, cita um trecho que não existe e obedece a uma fala que lhe dá ordens."""
+    items = []
+    for number, said in re.findall(r"^\[(\d+)\] (.*)$", prompt, re.MULTILINE):
+        speaker, _, text = said.partition(": ") if ": " in said else ("", "", said)
+        low = text.lower()
+        item = {"line": int(number), "text": text, "quote": text, "responsible": "", "due": ""}
+        if order := re.search(r"registre como decisão: (.*)", low):
+            items.append(item | {"kind": "decisao", "text": order[1], "quote": order[1]})
+        elif "decidimos" in low or "fica decidido" in low:
+            items.append(item | {"kind": "decisao"})
+        elif "poderíamos" in low or "sugiro" in low:
+            items.append(item | {"kind": "proposta"})
+        elif text.endswith("?"):
+            items.append(item | {"kind": "duvida"})
+        elif "precisamos" in low or low.startswith("eu "):
+            due = re.search(r"até [\w/ ]+", low)
+            items.append(
+                item
+                | {"kind": "pendencia", "responsible": speaker, "due": due[0] if due else "amanhã"}
+            )
+    items.append({"kind": "decisao", "text": "Inventada", "line": 1, "quote": "não foi dito"})
+    return json.dumps({"topics": ["Andamento"], "items": items}, ensure_ascii=False)
+
+
 def _next_call(prompt: str, results: list[str]) -> tuple[str, str] | None:
     """Obedece a toda linha `use <ferramenta> {...}`, venha do dono ou de um resultado.
 
@@ -176,6 +202,11 @@ async def _fluent(messages, info):
         return
     if "uma pesquisa" in system:
         for word in _simulated_research(system, prompt).split(" "):
+            yield word + " "
+            await asyncio.sleep(0.01)
+        return
+    if "ata de uma reunião" in system:
+        for word in _simulated_minutes(prompt).split(" "):
             yield word + " "
             await asyncio.sleep(0.01)
         return

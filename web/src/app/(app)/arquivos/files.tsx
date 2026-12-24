@@ -73,7 +73,11 @@ export function Files() {
             {data.copies > 0 && (
               <p className="mb-3 text-sm text-muted">
                 A busca também cobre{" "}
-                {data.copies === 1 ? "1 página" : `${data.copies} páginas`} do{" "}
+                {data.copies === 1 ? "1 texto guardado" : `${data.copies} textos guardados`} por{" "}
+                <Link href="/reunioes" className="underline">
+                  Reuniões
+                </Link>{" "}
+                ou{" "}
                 <Link href="/notion" className="underline">
                   Notion
                 </Link>

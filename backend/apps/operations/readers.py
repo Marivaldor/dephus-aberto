@@ -19,6 +19,9 @@ from apps.knowledge.models import Document
 from apps.knowledge.models import Status as FileStatus
 from apps.mcp.models import Call as McpCall
 from apps.mcp.models import Status as McpStatus
+from apps.meetings.models import ACTIVE as MEETING_ACTIVE
+from apps.meetings.models import Status as MeetingStatus
+from apps.meetings.models import visible as meetings
 from apps.notion.models import Status as PageStatus
 from apps.notion.models import Submission as PageSubmission
 from apps.policy.models import ActionRequest
@@ -106,6 +109,29 @@ def _research(row: Research) -> Work:
             {"text": item["text"] or "Abrir as páginas indicadas", "status": item["status"]}
             for item in row.searches
         ],
+    )
+
+
+def _meeting(row) -> Work:
+    state = DONE
+    if row.status in MEETING_ACTIVE:
+        state = STOPPING if row.status == MeetingStatus.CANCELLING else ACTIVE
+    elif row.read_lines < row.total_lines:
+        state = PAUSED if row.reason.startswith("Interrompida") else FAILED
+    return Work(
+        "reuniao",
+        row.pk,
+        f"Ata: {row.title}",
+        row.context,
+        "reuniao",
+        state,
+        row.get_status_display(),
+        row.started_at,
+        row.finished_at,
+        step=f"{row.read_lines} de {row.total_lines} falas lidas",
+        result=row.reason,
+        can=["cancelar"] if row.status == MeetingStatus.READING else [],
+        href=f"/reunioes/{row.pk}",
     )
 
 
@@ -379,6 +405,13 @@ READERS = {
         lambda: Research.objects.select_related("context", "plan").defer("findings", "report"),
         _research,
         "created_at",
+    ),
+    "reuniao": Reader(
+        "Atas de reunião",
+        "reuniao",
+        lambda: meetings().exclude(started_at=None),
+        _meeting,
+        "started_at",
     ),
     "chat": Reader(
         "Respostas do chat",

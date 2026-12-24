@@ -2,7 +2,7 @@
 
 Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 
-**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos), 2.2 (automações), 2.3 (ferramentas no chat e Skills), 2.4 (planejamento, pesquisas e central de operação), 3.1 (Telegram), 3.2 (GitHub), 3.3 (Google Agenda), 3.4 (Notion) e 3.5 (servidores MCP) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. As ferramentas do chat nascem desligadas em cada contexto, e nenhuma age sem aprovação.
+**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos), 2.2 (automações), 2.3 (ferramentas no chat e Skills), 2.4 (planejamento, pesquisas e central de operação), 3.1 (Telegram), 3.2 (GitHub), 3.3 (Google Agenda), 3.4 (Notion), 3.5 (servidores MCP) e 3.6 (Modo Reunião) prontas em desenvolvimento, ainda não instaladas na VPS. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. As ferramentas do chat nascem desligadas em cada contexto, e nenhuma age sem aprovação.
 
 | Funciona hoje | Como foi verificado |
 | --- | --- |
@@ -29,6 +29,7 @@ Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 | Google Agenda: calendários por contexto na agenda, no resumo e nos avisos, e propostas de compromisso | testes do backend e do navegador com um Google fictício, e com um servidor local que imita a API; queda forçada do `worker` e do banco durante envios. Sem conta real |
 | Notion: páginas e bases por contexto na busca e no chat, e propostas de página | testes do backend e do navegador com um Notion fictício, e com um servidor local que imita a API; queda forçada do `worker` e do banco durante envios. Sem conta real |
 | Servidores MCP: ferramentas de outros sistemas no chat, liberadas uma a uma | testes do backend e do navegador com servidores fictícios, com um servidor local que se comporta mal e com o servidor do pacote oficial do MCP, nas duas gerações do protocolo. Sem serviço real |
+| Reuniões: pauta com o histórico do assunto e ata com trechos de origem, a partir de uma transcrição | testes do backend e do navegador com transcrições fictícias e IA simulada. Sem modelo real |
 | Tarefas por contexto, com aviso de atraso e de falta de atualização | testes do backend e do navegador |
 | Monitoramento de disco, memória, gasto de IA, tarefas e retenção de conversas | testes do backend e medição real na instalação completa |
 | Avisos com silêncio, agrupamento, limite diário e seu retorno | testes do backend e do navegador |
@@ -88,6 +89,7 @@ O teste de navegador (`pnpm e2e`) percorre uma instalação de pé e recém-cria
 | [GOOGLE-AGENDA](docs/GOOGLE-AGENDA.md) | conectar com conta de serviço, o que é lido, escrita e falhas |
 | [NOTION](docs/NOTION.md) | conectar com conexão interna, o que é lido, escrita e falhas |
 | [MCP](docs/MCP.md) | conectar servidores, liberar ferramentas, limites e falhas |
+| [REUNIOES](docs/REUNIOES.md) | preparar reuniões, importar transcrições e revisar atas |
 | [WINDOWS](docs/WINDOWS.md) | passo a passo para rodar no Windows com Docker |
 | [SKILLS](docs/SKILLS.md) | como escrever, testar e importar uma Skill |
 | [BACKUP](docs/BACKUP.md) | backup, restauração e guarda das chaves |

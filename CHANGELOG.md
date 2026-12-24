@@ -4,6 +4,17 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.16.0 (24/12/2026)
+
+Entrega 3.6: Modo Reunião.
+
+- Tela Reuniões: preparar a partir da agenda, com pendências, decisões, dúvidas, arquivos e reuniões anteriores do mesmo assunto, e sugestões de pauta.
+- Transcrição importada em texto, .vtt ou .srt, com declaração de autorização. Áudio ainda não.
+- A IA organiza a ata em decisões, propostas discutidas, pendências e dúvidas, cada uma com o trecho de origem. Responsável e prazo só entram se foram ditos.
+- Revisão antes de qualquer efeito. Depois da aprovação: criar tarefas, guardar decisões, guardar em Arquivos, propor página no Notion ou baixar.
+- Limite de gasto por reunião. Leitura interrompida vira ata parcial e pode continuar.
+- Aviso novo: reunião próxima com pendência, com proposta de horário para preparar.
+
 ## 0.15.0 (24/12/2026)
 
 Entrega 3.5: servidores MCP.

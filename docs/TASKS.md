@@ -16,7 +16,8 @@
 - [x] Entrega 3.3: Google Agenda, com servidor simulado
 - [x] Entrega 3.4: Notion, com servidor simulado
 - [x] Entrega 3.5: servidores MCP, com servidores simulados
-- [ ] Demais entregas da Fase 3: F05 e F06. Outlook, Microsoft Calendar e Teams esperam autorização formal
+- [x] Entrega 3.6: Modo Reunião, com transcrições fictícias e IA simulada
+- [ ] Demais entregas da Fase 3: F06. Outlook, Microsoft Calendar e Teams esperam autorização formal
 
 ## Funcionalidades
 
@@ -26,7 +27,7 @@
 | F02 | Deep Research | 2 | pronto em desenvolvimento, com busca e IA simuladas; falta o teste real |
 | F03 | Mission Control | 2 e 5 | pronto em desenvolvimento para os trabalhos de hoje; multiagentes na Fase 5 |
 | F04 | Auto Skills | 6 | não iniciado |
-| F05 | Modo Reunião | 3 | não iniciado |
+| F05 | Modo Reunião | 3 | pronto em desenvolvimento, com IA simulada; falta um modelo real. Áudio entra com a F07 |
 | F06 | Modo Desenvolvedor | 3 | não iniciado |
 | F07 | Modo Voz | 4 | não iniciado |
 | F08 | Mapa de Conhecimento | 5 | não iniciado |
@@ -99,6 +100,17 @@ Aceite da 3.5, coberto por `test_mcp.py`, `test_mcp_oficial.py` e pelo teste de 
 - [x] O cliente conversa com o servidor do pacote oficial, na versão atual e na anterior
 - [ ] Repetir com um serviço MCP real, com token de acesso mínimo
 
+Aceite da 3.6, coberto por `test_meetings.py` e pelo teste de navegador:
+
+- [x] "Precisamos validar a biometria" vira pendência sem responsável e sem prazo
+- [x] Cada item da ata aponta a fala correspondente
+- [x] Decisão e proposta discutida aparecem separadas
+- [x] Nenhuma mensagem, tarefa ou página sai sem um pedido depois da aprovação
+- [x] Ordem dita na transcrição não passa da revisão
+- [x] Fim do orçamento ou queda deixa uma ata parcial declarada, que continua de onde parou
+- [x] Sem declaração de autorização, a transcrição não entra
+- [ ] Repetir com um modelo real e uma transcrição real, autorizada
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação
@@ -110,6 +122,9 @@ Aceite da 3.5, coberto por `test_mcp.py`, `test_mcp_oficial.py` e pelo teste de 
 - [ ] Automações com dados do ERP e dos chamados, quando os conectores existirem (Fase 3)
 - [ ] Avaliar os rascunhos de automação com um modelo real
 - [ ] Enviar o relatório completo de uma automação pelo Telegram ou e-mail. Hoje vai só o aviso
+- [ ] Pesquisas: retomar sozinha quando o banco reinicia no meio, como as reuniões já fazem
+- [ ] Reuniões: aceitar .docx e áudio, este com a F07
+- [ ] Reuniões: prazo para apagar transcrições antigas, por contexto
 - [ ] MCP: login por OAuth, quando houver um servidor real que o exija
 - [ ] Notion: atualizar uma página existente, sempre com aprovação, e avisar mudanças em páginas escolhidas
 - [ ] Google Agenda: mudar e cancelar compromissos, sempre com aprovação, e criar direto pela tela da agenda

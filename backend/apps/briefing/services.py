@@ -1,8 +1,6 @@
 """Resumo do dia por regras fixas, sem IA. Só lê: nunca cria compromisso nem muda tarefa."""
 
 import logging
-import re
-import unicodedata
 from datetime import datetime, time, timedelta
 
 from django.conf import settings
@@ -14,6 +12,7 @@ from apps.agenda.services import conflicts
 from apps.briefing.models import Briefing, BriefingItem, BriefingSettings, Nature, Section
 from apps.contexts.models import AutonomyLevel, Context
 from apps.core.db import data_scope
+from apps.core.text import words
 from apps.github import services as github
 from apps.github.models import Item
 from apps.heartbeat.models import HeartbeatRun, Outcome, Signal
@@ -33,7 +32,13 @@ MIN_FREE = timedelta(minutes=30)
 MIN_FOCUS, MAX_FOCUS = timedelta(minutes=60), timedelta(minutes=90)
 FOCUS_BLOCKS = 3
 # Situações que já aparecem, com mais detalhe, em outra seção.
-COVERED = ["agenda-conflitos", "github-testes", "github-revisoes", "github-issues"]
+COVERED = [
+    "agenda-conflitos",
+    "agenda-reunioes",
+    "github-testes",
+    "github-revisoes",
+    "github-issues",
+]
 RECENT = timedelta(days=7)
 SOURCES = {
     "agenda": "Agenda do Dephus",
@@ -43,11 +48,6 @@ SOURCES = {
     "monitoramento": "Monitoramento",
     "github": "GitHub",
 }
-# Palavras comuns demais para ligar uma reunião a uma tarefa.
-COMMON = set(
-    "reuniao alinhamento semanal mensal diaria projeto sobre para com como mais cliente equipe "
-    "time tarefa revisar fazer enviar verificar validar preparar definir hoje amanha".split()
-)
 
 
 def get_settings(owner_id) -> BriefingSettings:
@@ -57,11 +57,6 @@ def get_settings(owner_id) -> BriefingSettings:
 
 def _hour(moment: datetime) -> str:
     return f"{timezone.localtime(moment):%H:%M}"
-
-
-def _words(text: str) -> set[str]:
-    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
-    return {w for w in re.findall(r"\w{4,}", plain) if w not in COMMON}
 
 
 def _count(number: int, one: str, many: str) -> str:
@@ -135,11 +130,11 @@ def _conflicts(day: _Day) -> None:
 
 
 def _related(day: _Day, event) -> list[dict]:
-    words = _words(event.title)
+    subject = words(event.title)
     tasks = [
         {"text": f"Tarefa: {t.title}", "link": f"/tarefas?contexto={event.context.slug}"}
         for t in day.get("tarefas")
-        if t.context_id == event.context_id and words & _words(t.title)
+        if t.context_id == event.context_id and subject & words(t.title)
     ]
     decisions = [
         {
@@ -147,7 +142,7 @@ def _related(day: _Day, event) -> list[dict]:
             "link": f"/memorias?contexto={event.context.slug}",
         }
         for m in day.get("decisoes")
-        if m.context_id == event.context_id and words & _words(m.text)
+        if m.context_id == event.context_id and subject & words(m.text)
     ]
     return tasks[:3] + decisions[:3]
 
@@ -166,7 +161,9 @@ def _meetings(day: _Day) -> None:
             event,
             f"{'Dia inteiro' if event.all_day else hours}: {event.title}",
             detail=", ".join(filter(None, parts))[:500],
-            link="/agenda",
+            link=f"/reunioes?contexto={event.context.slug}&compromisso={event.pk}"
+            if related
+            else "/agenda",
             related=related,
         )
 

@@ -25,6 +25,7 @@ class Origin(models.TextChoices):
     MANUAL = "manual", "Escrita por você"
     CHAT = "chat", "Sugerida em uma conversa"
     IMPORT = "importacao", "Importada de arquivo"
+    MEETING = "reuniao", "Decisão de uma ata aprovada"
 
 
 class MemoryQuerySet(models.QuerySet):

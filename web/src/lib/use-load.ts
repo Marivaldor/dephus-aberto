@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
 
@@ -6,15 +6,21 @@ import { api } from "@/lib/api";
 export function useLoad<T>(path: string) {
   const [loaded, setLoaded] = useState<{ path: string; data: T } | null>(null);
   const [error, setError] = useState("");
+  const asked = useRef(0);
+  const shown = useRef(0);
 
-  const reload = useCallback(
-    () =>
-      api<T>(path).then(
-        (data) => setLoaded({ path, data }),
-        (cause: Error) => setError(cause.message),
-      ),
-    [path],
-  );
+  // Uma leitura mais antiga que responde por último não desfaz na tela o que acabou de mudar.
+  const reload = useCallback(() => {
+    const turn = ++asked.current;
+    return api<T>(path).then(
+      (data) => {
+        if (turn < shown.current) return;
+        shown.current = turn;
+        setLoaded({ path, data });
+      },
+      (cause: Error) => setError(cause.message),
+    );
+  }, [path]);
 
   useEffect(() => {
     let current = true;

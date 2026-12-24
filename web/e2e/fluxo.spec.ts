@@ -1063,9 +1063,11 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   const mine = page.getByRole("listitem", { name: "Pessoal" });
   for (const name of [/Mostrar o texto/, /Conversar/]) {
     await mine.getByRole("checkbox", { name }).click();
+    await confirmCode(page);
     await expect(mine.getByRole("checkbox", { name })).toBeChecked();
   }
   await page.getByRole("checkbox", { name: /Aprovar ações/ }).click();
+  await confirmCode(page);
   await expect(page.getByRole("checkbox", { name: /Aprovar ações/ })).toBeChecked();
   send('enviar "Quais são meus prazos?"');
   await expect.poll(() => send("mensagens"), { timeout: 40_000 }).toContain("Você escreveu: Quais");

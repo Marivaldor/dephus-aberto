@@ -15,6 +15,7 @@ Entrega 4.1: base do aplicativo para Android e iPhone.
 - Os dados ficam cifrados no aparelho e são apagados ao sair ou quando a sessão é encerrada pela web. Contexto sem autorização formal não fica gravado.
 - API: o aplicativo entra pela mesma sessão da web, com o cabeçalho `X-Session-Token`. Tarefas aceitam `client_id` e `seen`.
 - O instalador Android sai da integração contínua a cada envio.
+- Corrigido: em telas que se atualizam sozinhas, uma leitura antiga e lenta podia mostrar por instantes o valor anterior a uma alteração.
 
 ## 0.17.0 (24/12/2026)
 

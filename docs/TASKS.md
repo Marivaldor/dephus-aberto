@@ -1,6 +1,7 @@
 # Tarefas
 
 ## Próximas
+- [x] Gemini como modelo principal, a pedido do dono, com a reserva e o teto de antes
 - [ ] Primeiro teste com provedor real, com teto baixo
 - [x] Retenção por contexto: o Dephus propõe a exclusão e espera aprovação
 - [x] Entrega 1.3: memória com registro, revisão, edição, exclusão, exportação e importação

@@ -4,6 +4,8 @@ import asyncio
 import json
 import re
 
+from google.genai import Client as GoogleClient
+from google.genai.types import HttpOptions
 from openai import AsyncOpenAI
 from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.messages import (
@@ -15,6 +17,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models import Model as ClientModel
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
+from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.models.openai import (
     OpenAIChatModel,
     OpenAIResponsesModel,
@@ -23,12 +26,14 @@ from pydantic_ai.models.openai import (
 from pydantic_ai.profiles.openai import OpenAIModelProfile
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.deepseek import DeepSeekProvider
+from pydantic_ai.providers.google import GoogleProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from apps.ai import chatgpt
 from apps.ai.catalog import Model
 
 OPENCODE_URL = "https://opencode.ai/inference/openai/v1"
+GEMINI_URL = "https://generativelanguage.googleapis.com"
 
 
 def build(model: Model, api_key: str, plan_model: str = "") -> ClientModel:
@@ -42,6 +47,8 @@ def build(model: Model, api_key: str, plan_model: str = "") -> ClientModel:
                 profile=OpenAIModelProfile(openai_system_prompt_role="developer"),
                 settings=OpenAIResponsesModelSettings(openai_store=False),
             )
+        case "gemini":
+            return GoogleModel(model.name, provider=GoogleProvider(client=_google(model, api_key)))
         case "deepseek":
             return OpenAIChatModel(model.name, provider=DeepSeekProvider(api_key=api_key))
         case "opencode":
@@ -59,6 +66,22 @@ def build(model: Model, api_key: str, plan_model: str = "") -> ClientModel:
             stream = _unavailable if model.name == "indisponivel" else _fluent
             return FunctionModel(stream_function=stream, model_name=model.name)
     raise ValueError(f"Provedor sem cliente: {model.provider}")
+
+
+def _google(model: Model, api_key: str) -> GoogleClient:
+    # Sem `store`, um projeto novo guarda cada conversa por até 55 dias nos registros do Google.
+    body: dict = {"store": False}
+    if model.name != "gemini-3.5-flash-lite":
+        # A partir de 12/01/2027, gravar no cache custa 25% a mais nesta geração. A leitura segue.
+        body["cacheControl"] = {"mode": "OFF"}
+    options = HttpOptions(
+        base_url=GEMINI_URL,
+        api_version="v1beta",
+        # Prazo da resposta inteira no servidor. A espera entre trechos é a de `gateway`.
+        timeout=600_000,
+        extra_body=body,
+    )
+    return GoogleClient(vertexai=False, api_key=api_key, http_options=options)
 
 
 def _system(messages) -> str:

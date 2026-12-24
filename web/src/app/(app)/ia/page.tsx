@@ -251,7 +251,12 @@ function ProviderRow({
         </div>
       </div>
       {editing && (
-        <form onSubmit={submit} className="mt-3 flex items-end gap-2">
+        <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-2">
+          {provider.note && (
+            <div className="w-full">
+              <Notice tone="warn">{provider.note}</Notice>
+            </div>
+          )}
           <div className="flex-1">
             <Field
               label={`Chave de API: ${provider.name}`}

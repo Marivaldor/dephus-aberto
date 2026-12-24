@@ -1,6 +1,6 @@
 """Provedores e modelos aceitos. Um modelo fora desta lista não pode ser usado.
 
-Preços em dólares por milhão de tokens, conferidos nas páginas oficiais em 23/12/2026.
+Preços em dólares por milhão de tokens, conferidos nas páginas oficiais em 23 e 24/12/2026.
 Quando há preço de pico (DeepSeek), vale o mais alto, para que o teto nunca seja subestimado.
 """
 
@@ -20,6 +20,8 @@ class Provider:
     external: bool = True
     # Só onde a documentação oficial confirma ferramentas pela rota que usamos.
     tools: bool = True
+    # O que o dono precisa saber antes de gravar a chave.
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -50,7 +52,16 @@ def _model(provider, name, label, input_price, cached_price, output_price) -> Mo
     return Model(provider, name, label, *prices)
 
 
+GEMINI = "gemini"
 _PROVIDERS = [
+    # https://aistudio.google.com/docs/pricing
+    Provider(
+        GEMINI,
+        "Google Gemini",
+        "https://aistudio.google.com/api-keys",
+        note="Use a chave de um projeto com faturamento ativo. No nível gratuito, o Google usa as "
+        "conversas para melhorar os produtos dele, e pessoas podem ler o conteúdo.",
+    ),
     # https://api-docs.deepseek.com/quick_start/pricing
     Provider("deepseek", "DeepSeek", "https://platform.deepseek.com/api_keys"),
     # https://opencode.ai/docs/zen (pagamento por uso; não é a assinatura Go)
@@ -63,6 +74,9 @@ _PROVIDERS = [
 SEARCH_PROVIDER = Provider("tavily", "Tavily (busca na internet)", "https://app.tavily.com/")
 SEARCH = Model("tavily", "busca", "Busca Tavily", Decimal(8000), Decimal(8000), Decimal(0))
 _MODELS = [
+    _model(GEMINI, "gemini-helium", "Gemini Helium", "1.50", "0.075", "7.50"),
+    _model(GEMINI, "gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "0.30", "0.03", "2.50"),
+    _model(GEMINI, "gemini-4-neon", "Gemini 4 Neon", "3.00", "0.15", "15.00"),
     _model("deepseek", "deepseek-flash", "DeepSeek Flash", "0.30", "0.006", "1.20"),
     _model("deepseek", "deepseek-v4-pro", "DeepSeek V4 Pro", "1.32", "0.044", "3.96"),
     _model("opencode", "deepseek-v4.1-flash", "DeepSeek Flash (Zen)", "0.30", "0.006", "1.20"),

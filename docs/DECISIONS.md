@@ -91,6 +91,8 @@
 | 24/12/2026 | Sem rede, só tarefas entram na fila; aprovações nunca | uma aprovação atrasada pode valer para algo que já mudou |
 | 24/12/2026 | Cópia no aparelho em armazenamento cifrado do sistema, sem banco local | o volume é pequeno, e sair apaga tudo de uma vez. Rever se o chat sem rede crescer |
 | 24/12/2026 | Instalador Android fora da loja, feito pela integração contínua | uso pessoal, sem conta paga. No iPhone a conta de desenvolvedor da Apple é obrigatória |
+| 24/12/2026 | Gemini como modelo principal, no lugar da DeepSeek, por escolha do dono | Helium sugerido, e Flash-Lite como opção barata. A DeepSeek segue no catálogo. Rever o custo depois de um mês de uso |
+| 24/12/2026 | Pedidos ao Gemini com registro desligado, sem gravação no cache e com raciocínio baixo | privacidade e custo previsível. O começo do prompt muda a cada pergunta, então o cache pouco ajudaria. Rever se a qualidade cair |
 
 ## Diferenças em relação ao plano original
 

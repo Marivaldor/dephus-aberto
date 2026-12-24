@@ -74,6 +74,7 @@ class AIOverviewView(ProtectedView):
                         "slug": p.slug,
                         "name": p.name,
                         "key_url": p.key_url,
+                        "note": p.note,
                         "external": p.external,
                         "configured": not p.external or p.slug in configured,
                     }

@@ -1,6 +1,6 @@
 # Provedores de IA
 
-Conferido nas páginas oficiais em 23/12/2026. Preços e regras mudam: confira de novo antes de alterar `apps/ai/catalog.py`.
+Conferido nas páginas oficiais em 23/12/2026, e o Gemini em 24/12/2026. Preços e regras mudam: confira de novo antes de alterar `apps/ai/catalog.py`.
 
 ## Assinaturas de chat
 
@@ -11,6 +11,36 @@ Conferido nas páginas oficiais em 23/12/2026. Preços e regras mudam: confira d
 | OpenCode Go | Não por enquanto | O plano foi feito para agentes de código. O Hermes está na lista de clientes validados, um chat pessoal próprio não. Pode seguir no Hermes. [Fonte](https://opencode.ai/docs/go/) |
 
 Exceção no OpenCode Go: a página diz que qualquer cliente, inclusive um provedor de memória, pode usar a chave do Go nos modelos de embeddings (busca por significado) e de decisão. Saem a preço de tabela, sem o desconto do plano: Qwen3 Embedding 8B a US$ 0,01 e text-embedding-3-small a US$ 0,02 por milhão de tokens. A tabela de privacidade não informa a retenção desses modelos. Não foi preciso: desde a 2.1, o modelo de busca roda no próprio servidor.
+
+## Google Gemini
+
+É o modelo principal escolhido pelo dono em 24/12/2026. Usa a API do Gemini, com chave própria. A documentação consultada não diz que as assinaturas Google AI Pro e Ultra incluem a API: considere que não.
+
+**Qual modelo**
+
+| Modelo | Para quê | Entrada | Saída, com o raciocínio |
+| --- | --- | --- | --- |
+| [Gemini Helium](https://aistudio.google.com/docs/models/gemini-helium) | sugerido como principal | 1,50 | 7,50 |
+| Gemini 3.5 Flash-Lite | mais barato | 0,30 | 2,50 |
+| Gemini 4 Neon | mais capaz e mais caro | 3,00 | 15,00 |
+
+O Helium saiu em dezembro de 2026 pelo mesmo preço do Hydrogen. O 3.8 Flash ficou de fora porque dobra de preço em 01/01/2027 e passa a custar o mesmo que o Helium. [Preços](https://aistudio.google.com/docs/pricing)
+
+**O que o Google faz com os dados**
+
+| | Nível gratuito | Nível pago |
+| --- | --- | --- |
+| Melhorar os produtos do Google | sim | não |
+| Leitura por pessoas | possível. O termo pede para não enviar dado pessoal ou sigiloso | só na apuração de abuso |
+| Guarda para detectar abuso | não conferida | [55 dias](https://ai.google.dev/gemini-api/docs/usage-policies) |
+
+Por isso, use só a chave de um projeto com faturamento ativo ([termos](https://ai.google.dev/gemini-api/terms)). O Dephus não tem como saber o nível da chave: a tela avisa, mas a conferência é sua. A recarga mínima é de US$ 5 ([faturamento](https://aistudio.google.com/docs/billing)).
+
+**O que o Dephus envia em cada pedido**
+
+- `store: false`. Sem isso, projetos novos guardam as conversas nos registros do Google AI Studio ([fonte](https://ai.google.dev/gemini-api/docs/logs-policy)). Não muda a guarda de 55 dias acima.
+- `cacheControl: OFF` no Helium e no Neon. A partir de 12/01/2027, gravar no cache custará 25% a mais nessa geração ([fonte](https://aistudio.google.com/docs/caching)).
+- Raciocínio baixo no Helium e no Neon. O padrão é alto, é cobrado como saída e pode ocupar o espaço da resposta ([fonte](https://aistudio.google.com/docs/thinking)). O Flash-Lite já vem no mínimo.
 
 ## Plano do ChatGPT
 
@@ -40,11 +70,12 @@ Limites:
 | Provedor | Ferramentas | Observação |
 | --- | --- | --- |
 | DeepSeek | sim | com o modo de raciocínio desligado: ligado, a API exige devolver o raciocínio de toda a conversa ([fonte](https://api-docs.deepseek.com/guides/thinking_mode/)) |
+| Google Gemini | sim | a assinatura do raciocínio volta em cada etapa, como a API exige |
 | Plano do ChatGPT | sim | funções próprias são aceitas nesta rota ([fonte](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)) |
 | OpenAI API e Claude API | sim | |
 | OpenCode Zen | não | a documentação não confirma o funcionamento para os modelos do catálogo. O chat responde sem ferramentas |
 
-Testado só com o modelo simulado e, no caso da DeepSeek, com um servidor local que imita o protocolo. Falta conferir com contas reais.
+Testado só com o modelo simulado e, no caso da DeepSeek e do Gemini, com um servidor local que imita o protocolo. Falta conferir com contas reais.
 
 ## O que o Dephus aceita
 
@@ -52,6 +83,7 @@ Além do plano do ChatGPT, todos cobram por uso, com saldo separado das assinatu
 
 | Provedor | Modelo | Entrada | Saída |
 | --- | --- | --- | --- |
+| Google Gemini | veja a seção acima | 0,30 a 3,00 | 2,50 a 15,00 |
 | [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) | DeepSeek Flash | 0,30 | 1,20 |
 | DeepSeek | DeepSeek V4 Pro | 1,32 | 3,96 |
 | [OpenCode Zen](https://opencode.ai/docs/zen) | DeepSeek Flash | 0,30 | 1,20 |
@@ -79,12 +111,21 @@ Testado só com páginas fictícias e um servidor local que imita o protocolo.
 
 ## Quando o saldo acaba
 
-A DeepSeek responde com o erro 402 quando falta saldo ([fonte](https://api-docs.deepseek.com/quick_start/error_codes/)). O Dephus passa para o modelo reserva na mesma resposta, registra a troca na auditoria e avisa no painel em até 5 minutos. A cada nova mensagem ele tenta de novo o principal, então volta sozinho após a recarga. O mesmo vale quando a chamada passaria do teto.
+O Gemini pré-pago e a DeepSeek respondem com o erro 402 quando falta saldo ([Google](https://aistudio.google.com/docs/billing), [DeepSeek](https://api-docs.deepseek.com/quick_start/error_codes/)). O Dephus passa para o modelo reserva na mesma resposta, registra a troca na auditoria e avisa no painel em até 5 minutos. A cada nova mensagem ele tenta de novo o principal, então volta sozinho após a recarga. O mesmo vale quando a chamada passaria do teto.
 
 ## Exemplo de custo
 
-Uma troca com 3.000 tokens de entrada e 800 de saída no DeepSeek Flash custa cerca de US$ 0,0019 no pico. O teto de US$ 20 cobriria perto de 10 mil trocas desse tamanho.
+Uma troca com 3.000 tokens de entrada e 800 de saída, pelos preços de tabela:
+
+| Modelo | Por troca | Trocas com US$ 20 |
+| --- | --- | --- |
+| DeepSeek Flash, no pico | US$ 0,0019 | cerca de 10 mil |
+| Gemini 3.5 Flash-Lite | US$ 0,0029 | cerca de 6.900 |
+| Gemini Helium | US$ 0,0105 | cerca de 1.900 |
+| Gemini 4 Neon | US$ 0,0210 | cerca de 950 |
+
+É uma estimativa. O raciocínio do modelo aumenta a saída, e pesquisas, reuniões e código usam bem mais que uma troca.
 
 ## Ainda não verificado
 
-Nenhuma chamada real foi feita à IA ou à busca, nem login real no ChatGPT. O fluxo do ChatGPT foi testado com um servidor local que segue a documentação. O protocolo do DeepSeek e do OpenCode Zen foi testado com um servidor local. OpenAI API e Claude API usam os clientes oficiais, sem teste de ponta a ponta.
+Nenhuma chamada real foi feita à IA ou à busca, nem login real no ChatGPT. O fluxo do ChatGPT foi testado com um servidor local que segue a documentação. O protocolo do Gemini, do DeepSeek e do OpenCode Zen foi testado com um servidor local. OpenAI API e Claude API usam os clientes oficiais, sem teste de ponta a ponta.

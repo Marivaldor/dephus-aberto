@@ -294,6 +294,7 @@ export type AIOverview = {
     slug: string;
     name: string;
     key_url: string;
+    note: string;
     external: boolean;
     configured: boolean;
   }[];

@@ -4,6 +4,15 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.18.1 (24/12/2026)
+
+Google Gemini como provedor de IA.
+
+- Três modelos novos: Gemini Helium, Gemini 3.5 Flash-Lite e Gemini 4 Neon. Valem para o chat, as ferramentas e as demais tarefas de IA. DeepSeek e os outros continuam disponíveis.
+- Ao gravar a chave, a tela avisa que o nível gratuito do Google usa as conversas para melhorar os produtos dele.
+- Cada pedido vai com o registro de conversas desligado e com raciocínio baixo, que é cobrado como saída.
+- Reserva, teto mensal e bloqueio por contexto valem como antes.
+
 ## 0.18.0 (24/12/2026)
 
 Entrega 4.1: base do aplicativo para Android e iPhone.

@@ -275,6 +275,10 @@ def _settings(model: catalog.Model, max_output, tools) -> ModelSettings:
         # Com ferramentas e raciocínio, a DeepSeek exige devolver o raciocínio de toda a
         # conversa, que não é guardado: https://api-docs.deepseek.com/guides/thinking_mode/
         settings["extra_body"] = {"thinking": {"type": "disabled"}}
+    if model.provider == catalog.GEMINI and model.name != "gemini-3.5-flash-lite":
+        # O padrão destes modelos é raciocinar muito, e o raciocínio é cobrado e conta no limite
+        # da resposta: https://aistudio.google.com/docs/thinking. O Flash-Lite já vem no mínimo.
+        settings["google_thinking_config"] = {"thinking_level": "LOW"}
     return settings
 
 
@@ -364,6 +368,8 @@ def _reason(exc) -> str:
     if str(code).startswith("subscription_sharing_"):
         return str(code)[:80]
     status = getattr(exc, "status_code", None)
+    if status == 400 and "API_KEY_INVALID" in str(body):
+        status = 401  # é assim que o Google recusa a chave
     return f"http_{status}" if status else type(exc).__name__
 
 

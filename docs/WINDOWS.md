@@ -53,13 +53,15 @@ docker compose exec backend python manage.py create_owner voce@exemplo.com
 
 Abra <http://localhost:8080> no navegador do Windows, entre e ative o segundo fator com o aplicativo autenticador. Guarde os códigos de recuperação.
 
-## 3. Gravar a chave da DeepSeek
+## 3. Gravar a chave do Gemini
 
-1. Na [DeepSeek](https://platform.deepseek.com/api_keys), coloque um saldo pequeno e crie uma chave.
-2. No Dephus, abra **IA e custos**. Em **Provedores**, linha **DeepSeek**, clique em **Gravar chave**, cole e clique em **Gravar**.
-3. Em **Modelo principal**, escolha **DeepSeek Flash**. Ajuste o teto mensal e clique em **Salvar modelos e teto**.
+1. No [Google AI Studio](https://aistudio.google.com/api-keys), crie uma chave. Na coluna **Billing Tier**, clique em **Set up billing** e coloque um saldo pequeno, a partir de US$ 5. Sem isso a chave fica no nível gratuito, em que o Google usa as conversas para melhorar os produtos dele.
+2. No Dephus, abra **IA e custos**. Em **Provedores**, linha **Google Gemini**, clique em **Gravar chave**, cole e clique em **Gravar**.
+3. Em **Modelo principal**, escolha **Gemini Helium**, ou **Gemini 3.5 Flash-Lite** para gastar menos. Ajuste o teto mensal e clique em **Salvar modelos e teto**.
 4. Em **Contextos**, no cartão **Pessoal**, marque **IA externa** e clique em **Salvar alterações**. Todo contexto nasce bloqueado.
 5. Abra **Chat** e envie uma mensagem.
+
+A DeepSeek e os outros provedores funcionam do mesmo jeito. Preços e regras de cada um estão em [PROVIDERS](PROVIDERS.md).
 
 A chave só deve ser colada nessa tela. Não a escreva em arquivo, no `.env` ou em conversa. O Dephus a grava cifrada e não volta a exibi-la. Ao gravar, ele pode pedir o código do autenticador.
 
@@ -97,5 +99,5 @@ Não use `docker compose down --volumes`: ele apaga o banco, com conversas, mem�
 | --- | --- |
 | `docker: command not found` no Ubuntu | abrir o Docker Desktop e repetir o item 4 da preparação |
 | Porta 8080 ocupada | mudar `DEPHUS_PORT` e `DEPHUS_PUBLIC_URL` no `.env` e ligar de novo |
-| "A conta no provedor está sem saldo" | recarregar na DeepSeek ou ligar um modelo reserva |
-| "A IA externa está bloqueada" | repetir o item 4 da chave da DeepSeek |
+| "A conta no provedor está sem saldo" | recarregar no provedor ou ligar um modelo reserva |
+| "A IA externa está bloqueada" | repetir o item 4 da chave do Gemini |

@@ -88,8 +88,10 @@ class GithubView(ScopedAPIView):
             "context_name": row.context.name,
             "blocked": hidden,
             "can_write": row.can_write,
+            "can_push": row.can_push,
             "branch": row.default_branch,
             "synced_at": row.synced_at,
+            "reading": row.next_at is None and not hidden,
             "stale": services.is_stale(row),
             "error": row.error,
             "gaps": row.gaps,
@@ -193,8 +195,10 @@ class RepositoryView(GithubView):
         return Response(ItemSerializer(items, many=True).data)
 
     def patch(self, request, pk):
-        allowed = serializers.BooleanField().run_validation(request.data.get("can_write"))
-        services.allow_write(self.find(pk), allowed, request._request)
+        name = "can_push" if "can_push" in request.data else "can_write"
+        allowed = serializers.BooleanField().run_validation(request.data.get(name))
+        change = services.allow_push if name == "can_push" else services.allow_write
+        self.run(change, self.find(pk), allowed, request._request)
         return self.answer()
 
     def delete(self, request, pk):

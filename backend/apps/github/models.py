@@ -39,7 +39,8 @@ class Repository(ContextScopedModel):
     github_id = models.BigIntegerField()
     name = models.CharField(max_length=200)  # dono/repositório
     private = models.BooleanField(default=True)
-    can_write = models.BooleanField(default=False)
+    can_write = models.BooleanField(default=False)  # issues e comentários
+    can_push = models.BooleanField(default=False)  # ramos novos e pull requests
     default_branch = models.CharField(max_length=255, blank=True)
     since = models.DateTimeField(null=True)  # próxima leitura parte daqui; vazio lê tudo
     full_at = models.DateTimeField(null=True)  # última leitura completa das issues
@@ -128,6 +129,8 @@ class Check(ContextScopedModel):
 class Purpose(models.TextChoices):
     ISSUE = "issue", "Nova issue"
     COMMENT = "comentario", "Comentário"
+    BRANCH = "ramo", "Ramo com alterações"
+    PULL = "pull", "Pull request"
 
 
 class Status(models.TextChoices):
@@ -142,7 +145,8 @@ class Status(models.TextChoices):
 
 class Submission(ContextScopedModel):
     """Uma escrita já aprovada. O GitHub não aceita chave de repetição, então o texto leva uma
-    marca invisível com o id deste registro, e a marca é procurada antes de qualquer repetição."""
+    marca invisível com o id deste registro, e a marca é procurada antes de qualquer repetição.
+    Um ramo é procurado pelo nome, que só esta correção usa."""
 
     repository = models.ForeignKey(Repository, on_delete=models.SET_NULL, null=True)
     repository_name = models.CharField(max_length=200)
@@ -151,6 +155,7 @@ class Submission(ContextScopedModel):
     title = models.CharField(max_length=300)
     body = models.TextField(blank=True)  # apagado quando o envio termina
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.QUEUED)
+    reference = models.CharField(max_length=60, blank=True)  # a correção que gerou o envio
     attempts = models.PositiveSmallIntegerField(default=0)
     lookups = models.PositiveSmallIntegerField(default=0)  # vezes que a marca não foi encontrada
     retry_at = models.DateTimeField(null=True)

@@ -1,6 +1,7 @@
 """Serviço interno do Dephus. Não tem segredos, banco nem saída para a internet.
 
 POST /run      {"script", "input", "data"}  -> {"ok", "output" ou "error", "ms"}
+POST /test     {"files", "tests"}            -> {"ok", "output" ou "error", "ms"}
 GET  /healthz                                -> 200 quando o Python isolado está pronto
 """
 
@@ -15,7 +16,9 @@ from pathlib import Path
 from threading import Lock
 
 MAX_BODY = 1024**2
+MAX_PROJECT = 6 * 1024**2
 RUN_SECONDS = 20
+TEST_SECONDS = 60
 SANDBOX = str(Path(__file__).with_name("sandbox.py"))
 PYTHON_WASM = os.environ.get("PYTHON_WASM", "/python/python.wasm")
 CLEAN_ENV = {"PYTHONDONTWRITEBYTECODE": "1"}
@@ -42,12 +45,13 @@ def prepare() -> str:
     return target
 
 
-def execute(compiled: str, request: bytes) -> dict:
+def execute(compiled: str, request: bytes, mode: str = "run") -> dict:
+    seconds = TEST_SECONDS if mode == "test" else RUN_SECONDS
     with running:
         try:
-            done = _spawn("run", compiled, timeout=RUN_SECONDS, input=request)
+            done = _spawn(mode, compiled, timeout=seconds, input=request)
         except subprocess.TimeoutExpired:
-            return {"ok": False, "error": "O script demorou demais.", "ms": RUN_SECONDS * 1000}
+            return {"ok": False, "error": "A execução demorou demais.", "ms": seconds * 1000}
     if done.stderr:
         # Só a última linha do nosso processo. O que o script escreve não passa por aqui.
         reason = done.stderr.decode(errors="replace").strip().rpartition("\n")[2][:200]
@@ -69,6 +73,30 @@ def valid(body: bytes) -> bool:
     )
 
 
+def valid_project(body: bytes) -> bool:
+    try:
+        request = json.loads(body)
+    except ValueError:
+        return False
+    if not isinstance(request, dict) or request.keys() != {"files", "tests"}:
+        return False
+    files, tests = request["files"], request["tests"]
+    return (
+        isinstance(files, dict)
+        and all(isinstance(text, str) and _inside(name) for name, text in files.items())
+        and isinstance(tests, list)
+        and all(isinstance(name, str) and name in files for name in tests)
+    )
+
+
+def _inside(name: str) -> bool:
+    parts = name.split("/")
+    return "\0" not in name and "\\" not in name and not {"", ".", ".."} & set(parts)
+
+
+ROUTES = {"/run": ("run", MAX_BODY, valid), "/test": ("test", MAX_PROJECT, valid_project)}
+
+
 class Handler(BaseHTTPRequestHandler):
     compiled = ""
     timeout = 30
@@ -77,13 +105,16 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"ready": True})
 
     def do_POST(self):
+        if self.path not in ROUTES:
+            return self.reply(400, {"error": "Pedido inválido."})
+        mode, limit, check = ROUTES[self.path]
         size = int(self.headers.get("Content-Length") or 0)
-        if not 0 < size <= MAX_BODY:
+        if not 0 < size <= limit:
             return self.reply(413, {"error": "Tamanho não aceito."})
         body = self.rfile.read(size)
-        if self.path != "/run" or not valid(body):
+        if not check(body):
             return self.reply(400, {"error": "Pedido inválido."})
-        return self.reply(200, execute(self.compiled, body))
+        return self.reply(200, execute(self.compiled, body, mode))
 
     def reply(self, status: int, body: dict) -> None:
         content = json.dumps(body).encode()

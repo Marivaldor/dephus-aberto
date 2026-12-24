@@ -58,7 +58,7 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`notifications_notification`**: avisos, com motivo de retenção, entrega, grupo, leitura e retorno do dono. **`notifications_notificationsettings`**: silêncio e limite diário.
 
-**`github_connection`**: uma por dono, com token cifrado, conta e lista de repositórios. **`github_repository`**: repositório escolhido e seu contexto, permissão de escrita e situação da leitura; o banco impede o mesmo em dois contextos. **`github_item`** e **`github_check`**: cópia das issues, pull requests e testes, só com títulos. **`github_submission`**: cada envio aprovado e sua situação. O texto é apagado quando o envio termina, e o registro fica por 30 dias.
+**`github_connection`**: uma por dono, com token cifrado, conta e lista de repositórios. **`github_repository`**: repositório escolhido e seu contexto, permissões de escrita e de envio de código, e situação da leitura; o banco impede o mesmo em dois contextos. **`github_item`** e **`github_check`**: cópia das issues, pull requests e testes, só com títulos. **`github_submission`**: cada envio aprovado e sua situação. O texto é apagado quando o envio termina, e o registro fica por 30 dias.
 
 **`gcalendar_connection`**: uma por dono, com a chave da conta de serviço cifrada. **`gcalendar_submission`**: cada compromisso aprovado para o Google e sua situação. Fica por 30 dias.
 
@@ -67,6 +67,8 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 **`mcp_server`**: endereço, token cifrado, contexto e versão combinada. **`mcp_servertool`**: cada ferramenta anunciada, o modo de uso e a impressão digital do que o dono leu. **`mcp_call`**: cada uso aprovado e sua situação. Os dados enviados são apagados ao terminar; o resultado e o registro ficam por 30 dias.
 
 **`meetings_meeting`**: assunto, horário, pauta, situação, versão da ata e andamento da leitura. **`meetings_transcript`**: as falas importadas e quando a autorização foi declarada, em tabela separada para as listas não a carregarem. **`meetings_item`**: cada item da ata, com o trecho de origem, e a tarefa ou a memória criada a partir dele. Excluir a reunião apaga os três e a cópia em Arquivos.
+
+**`coding_fix`**: o problema, o plano, os testes antes e depois, o resultado e o limite de gasto. **`coding_workspace`**: a cópia do projeto e as alterações propostas, em tabela separada para as listas não a carregarem. Excluir a correção apaga os dois.
 
 **`telegram_connection`**: uma por dono, com token cifrado, conta vinculada, código em hash, posição de leitura e falhas. **`telegram_permission`**: o que cada contexto envia. **`telegram_delivery`**: cada envio e sua situação, sem o texto. Fica por 30 dias. O banco impede dois envios do mesmo aviso ou da mesma resposta.
 

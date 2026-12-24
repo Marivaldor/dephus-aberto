@@ -12,6 +12,8 @@
   --accent-soft: light-dark(#e2f0eb, #1c332c);
   --danger: light-dark(#a8321f, #f0907c);
   --warn-soft: light-dark(#fbf0d9, #362c17);
+  --added: light-dark(#dcf3e2, #17351f);
+  --removed: light-dark(#fbe3e1, #42201f);
   --warn: light-dark(#7a5200, #e6bd6a);
 }
 
@@ -27,6 +29,8 @@
   --color-danger: var(--danger);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-added: var(--added);
+  --color-removed: var(--removed);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

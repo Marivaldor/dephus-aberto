@@ -29,7 +29,7 @@ export default function GithubPage() {
     data?.state === "conferindo" ||
     (data?.state === "conectado" &&
       (data.listing ||
-        data.repositories.some((r) => !r.synced_at && !r.error && !r.blocked) ||
+        data.repositories.some((r) => r.reading) ||
         data.submissions.some((s) => OPEN.includes(s.status))));
   usePolling(busy, reload, 3000);
 
@@ -94,7 +94,7 @@ export default function GithubPage() {
       {(data.state === "conectado" || data.repositories.length > 0) && (
         <Section
           title="Repositórios"
-          note="Cada repositório pertence a um só contexto e é lido a cada cinco minutos. O Dephus guarda os títulos, não o texto nem o código."
+          note="Cada repositório pertence a um só contexto e é lido a cada cinco minutos. O Dephus guarda os títulos. O código só é copiado quando você pede uma correção."
         >
           <ul className="divide-y divide-line border-y border-line">
             {data.repositories.length === 0 && (
@@ -104,9 +104,7 @@ export default function GithubPage() {
               <Repository
                 key={repository.id}
                 repository={repository}
-                allow={(value) =>
-                  change(`/repositories/${repository.id}`, "PATCH", { can_write: value })
-                }
+                allow={(changes) => change(`/repositories/${repository.id}`, "PATCH", changes)}
                 onRemoved={reload}
               />
             ))}
@@ -149,7 +147,7 @@ function Repository({
   onRemoved,
 }: {
   repository: GithubRepository;
-  allow: (value: boolean) => Promise<boolean>;
+  allow: (changes: { can_write?: boolean; can_push?: boolean }) => Promise<boolean>;
   onRemoved: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -196,23 +194,50 @@ function Repository({
             </Button>
           )}
           {open && <Items key={repository.synced_at} id={repository.id} />}
-          <label className="flex max-w-xl cursor-pointer items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              checked={repository.can_write}
-              onChange={(event) => void allow(event.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-(--accent)"
+          <Permission
+            title="Permitir propostas de escrita"
+            note="O chat pode preparar issues e comentários. Nada sai sem a sua aprovação."
+            checked={repository.can_write}
+            change={(can_write) => void allow({ can_write })}
+          />
+          {repository.can_write && (
+            <Permission
+              title="Permitir envio de código"
+              note="A tela Código pode preparar ramos novos e pull requests, cada um com a sua aprovação. O ramo principal não é alterado."
+              checked={repository.can_push}
+              change={(can_push) => void allow({ can_push })}
             />
-            <span>
-              <span className="block font-medium">Permitir propostas de escrita</span>
-              <span className="text-muted">
-                O chat pode preparar issues e comentários. Nada sai sem a sua aprovação.
-              </span>
-            </span>
-          </label>
+          )}
         </>
       )}
     </li>
+  );
+}
+
+function Permission({
+  title,
+  note,
+  checked,
+  change,
+}: {
+  title: string;
+  note: string;
+  checked: boolean;
+  change: (value: boolean) => void;
+}) {
+  return (
+    <label className="flex max-w-xl cursor-pointer items-start gap-3 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => change(event.target.checked)}
+        className="mt-0.5 size-5 shrink-0 accent-(--accent)"
+      />
+      <span>
+        <span className="block font-medium">{title}</span>
+        <span className="text-muted">{note}</span>
+      </span>
+    </label>
   );
 }
 

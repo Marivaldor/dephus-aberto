@@ -17,7 +17,8 @@
 - [x] Entrega 3.4: Notion, com servidor simulado
 - [x] Entrega 3.5: servidores MCP, com servidores simulados
 - [x] Entrega 3.6: Modo Reunião, com transcrições fictícias e IA simulada
-- [ ] Demais entregas da Fase 3: F06. Outlook, Microsoft Calendar e Teams esperam autorização formal
+- [x] Entrega 3.7: Modo Desenvolvedor, com projeto, GitHub e IA fictícios
+- [ ] Demais entregas da Fase 3: Outlook, Microsoft Calendar e Teams esperam autorização formal
 
 ## Funcionalidades
 
@@ -28,7 +29,7 @@
 | F03 | Mission Control | 2 e 5 | pronto em desenvolvimento para os trabalhos de hoje; multiagentes na Fase 5 |
 | F04 | Auto Skills | 6 | não iniciado |
 | F05 | Modo Reunião | 3 | pronto em desenvolvimento, com IA simulada; falta um modelo real. Áudio entra com a F07 |
-| F06 | Modo Desenvolvedor | 3 | não iniciado |
+| F06 | Modo Desenvolvedor | 3 | pronto em desenvolvimento, com projeto e IA fictícios; faltam um modelo e um token reais |
 | F07 | Modo Voz | 4 | não iniciado |
 | F08 | Mapa de Conhecimento | 5 | não iniciado |
 | F09 | Modo Planejamento | 2 | pronto em desenvolvimento; rascunho pela IA só com o simulador |
@@ -111,6 +112,17 @@ Aceite da 3.6, coberto por `test_meetings.py` e pelo teste de navegador:
 - [x] Sem declaração de autorização, a transcrição não entra
 - [ ] Repetir com um modelo real e uma transcrição real, autorizada
 
+Aceite da 3.7, coberto por `test_coding.py`, `runner/tests/test_sandbox.py` e pelo teste de navegador:
+
+- [x] F06: em um repositório de teste, a falha é reproduzida, corrigida e mostrada com as diferenças e os testes antes e depois
+- [x] F06: teste que não pode rodar aparece com o motivo
+- [x] F06: nenhum envio remoto sem autorização; ramo e pull request pedem aprovações separadas
+- [x] O arquivo de alterações aplica e desfaz com o Git
+- [x] Ordem escrita em uma issue não altera CI, ganchos nem segredos
+- [x] Confirmação perdida não gera ramo nem pull request em dobro
+- [x] Queda do `worker`, do banco ou do `runner` não perde o trabalho
+- [ ] Repetir com um modelo e um token reais
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação
@@ -125,6 +137,7 @@ Aceite da 3.6, coberto por `test_meetings.py` e pelo teste de navegador:
 - [ ] Pesquisas: retomar sozinha quando o banco reinicia no meio, como as reuniões já fazem
 - [ ] Reuniões: aceitar .docx e áudio, este com a F07
 - [ ] Reuniões: prazo para apagar transcrições antigas, por contexto
+- [ ] Código: testes de projetos com dependências ou em outras linguagens, em área isolada própria
 - [ ] MCP: login por OAuth, quando houver um servidor real que o exija
 - [ ] Notion: atualizar uma página existente, sempre com aprovação, e avisar mudanças em páginas escolhidas
 - [ ] Google Agenda: mudar e cancelar compromissos, sempre com aprovação, e criar direto pela tela da agenda

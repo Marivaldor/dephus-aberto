@@ -92,7 +92,7 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/github/retry` | tenta de novo uma conexão suspensa | confirmação nos últimos 5 minutos |
 | `POST /api/v1/github/repositories` | acompanha um repositório: `id` e `context` | confirmação nos últimos 5 minutos |
 | `GET, DELETE /api/v1/github/repositories/{id}` | lista o que está em aberto; remove do Dephus | segundo fator |
-| `PATCH /api/v1/github/repositories/{id}` | liga ou desliga a escrita, com `can_write` | confirmação nos últimos 5 minutos |
+| `PATCH /api/v1/github/repositories/{id}` | liga ou desliga a escrita, com `can_write`, ou o envio de código, com `can_push` | confirmação nos últimos 5 minutos |
 | `GET /api/v1/google-calendar` | situação, calendários e últimos envios. Nunca traz a chave | segundo fator |
 | `PUT /api/v1/google-calendar` | grava a chave: `key`, com o texto do arquivo JSON | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/google-calendar` | desconecta e apaga chave, cópias e fila | segundo fator |
@@ -129,6 +129,14 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/meetings/{id}/tasks` e `/decisions` | cria tarefas ou guarda decisões, só dos `items` escolhidos | segundo fator |
 | `POST /api/v1/meetings/{id}/file` e `/notion` | guarda em Arquivos, ou prepara uma página, que espera aprovação | segundo fator |
 | `GET /api/v1/meetings/{id}/markdown` | baixa a ata | segundo fator |
+| `GET /api/v1/contexts/{slug}/fixes` | correções do contexto, repositórios e issues que podem ser usados | segundo fator |
+| `POST /api/v1/contexts/{slug}/fixes` | copia e analisa: `repository` e, se quiser, `issue`, ou `package` (.zip); `title`, `problem` e `budget_usd` | segundo fator |
+| `GET, DELETE /api/v1/fixes/{id}` | plano, testes, diferenças e envios; ou exclui com a cópia | segundo fator |
+| `POST /api/v1/fixes/{id}/analyze` | repete uma análise que parou | segundo fator |
+| `POST /api/v1/fixes/{id}/authorize` | autoriza a edição da cópia: `guidance` e `budget_usd` | segundo fator |
+| `POST /api/v1/fixes/{id}/cancel` | pede a interrupção | segundo fator |
+| `POST /api/v1/fixes/{id}/branch` e `/pull` | prepara o envio da `version` lida, com `message` ou `title`. Espera aprovação | segundo fator |
+| `GET /api/v1/fixes/{id}/patch` | baixa as alterações no formato do Git | segundo fator |
 | `GET /api/v1/telegram` | situação, permissões por contexto e últimos envios. Nunca traz o token | segundo fator |
 | `PUT, PATCH /api/v1/telegram` | grava o token ou, com `can_approve`, liga a aprovação pelo celular | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/telegram` | desconecta e apaga token, vínculo e permissões | segundo fator |

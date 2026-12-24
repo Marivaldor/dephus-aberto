@@ -938,14 +938,29 @@ export type GithubRepository = {
   context_name: string;
   blocked: boolean;
   can_write: boolean;
+  can_push: boolean;
   branch: string;
   synced_at: string | null;
+  reading: boolean;
   stale: boolean;
   error: string;
   gaps: string[];
   issues: number;
   pulls: number;
   checks: GithubCheck[];
+};
+
+export type GithubSubmission = {
+  id: string;
+  context: string;
+  repository_name: string;
+  purpose: string;
+  title: string;
+  status: string;
+  status_label: string;
+  error: string;
+  url: string;
+  created_at: string;
 };
 
 export type Github = {
@@ -960,16 +975,64 @@ export type Github = {
   available: { id: number; name: string; private: boolean }[];
   contexts: { slug: string; name: string; blocked: boolean }[];
   repositories: GithubRepository[];
-  submissions: {
-    id: string;
-    context: string;
-    repository_name: string;
-    purpose: string;
-    title: string;
-    status: string;
-    status_label: string;
-    error: string;
-    url: string;
-    created_at: string;
-  }[];
+  submissions: GithubSubmission[];
+};
+
+export type Fix = {
+  id: string;
+  context: string;
+  title: string;
+  source: string;
+  issue: number | null;
+  status: "analisando" | "plano" | "corrigindo" | "cancelando" | "revisao" | "parada";
+  status_label: string;
+  reason: string;
+  version: number;
+  created_at: string;
+};
+
+export type FixList = {
+  allowed: boolean;
+  ai: { name: string; allowed: boolean };
+  items: Fix[];
+  repositories: { id: string; name: string; issues: { number: number; title: string }[] }[];
+};
+
+export type TestOutcome = "passou" | "falhou" | "erro" | "pulado" | "nao_rodou";
+
+export type TestRun = {
+  note: string;
+  rows: { name: string; outcome: TestOutcome; detail: string }[];
+};
+
+export type FixDetail = Fix & {
+  problem: string;
+  plan: {
+    understanding: string;
+    impact: string;
+    steps: string[];
+    files: string[];
+    risks: string[];
+    new: string[];
+  } | null;
+  guidance: string;
+  baseline: TestRun | null;
+  before: TestRun | null;
+  after: TestRun | null;
+  verdict: { kind: string; text: string; fixed: string[]; broken: string[] };
+  explanation: string;
+  risks: string[];
+  warnings: string[];
+  unresolved: string;
+  files: number;
+  skipped: { path: string; reason: string }[];
+  changed: string[];
+  diff: string;
+  diff_cut: boolean;
+  budget_usd: string;
+  spent_usd: string;
+  ai: { name: string; allowed: boolean };
+  submissions: GithubSubmission[];
+  can: { cancel: boolean; analyze: boolean; edit: boolean; push: boolean; pull: boolean };
+  push_allowed: boolean;
 };

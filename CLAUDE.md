@@ -11,7 +11,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Conferir a documentação oficial antes de usar um endpoint ou permissão de API.
 
 ## Backend
-- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations e telegram → briefing → heartbeat → chat e erp → skills, research e meetings → planning → gcalendar, notion e mcp → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
+- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations e telegram → briefing → heartbeat → chat, erp e coding → skills, research e meetings → planning → gcalendar, notion e mcp → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
 - Toda tabela com dados de um contexto herda `ContextScopedModel`, e a migração inclui `enable_context_rls("<tabela>")`.
 - Endpoints herdam `ScopedAPIView`, que exige segundo fator e ativa o isolamento.
 - Código fora de requisição (comandos, tarefas) usa `data_scope(user_id, context_id)`.
@@ -31,6 +31,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Plano: `planning/forecast.py` só calcula, sem IA e sem banco. Mudança proposta é recalculada no servidor ao aplicar. Versão nunca é alterada. Dado desconhecido fica em aberto.
 - Pesquisa: só texto aprovado em `research.services.approve` vai ao serviço de busca. O servidor nunca abre endereço externo. Cada passo grava por `_Job.write`, e nenhuma consulta ao banco roda durante a leitura da resposta da IA.
 - Reuniões: a transcrição é dado de terceiros e só entra com `consent`. Item da IA só entra por `prompts.read`, que confere trecho, responsável e prazo. Data falada só por `deadlines.py`; na dúvida, sem data. A preparação só lê, sem IA. Nada é criado ou enviado antes da aprovação da ata.
+- Código: a cópia (`Workspace.files`) nunca muda, e a edição da IA só entra por `project.apply`. O resultado vem de `checks.verdict`, nunca da IA. Teste de projeto só roda pelo `runner`. Ramo e pull request saem só pela fila de `github/outbox.py`, com `always_ask`. Merge e publicação não existem aqui.
 - Trabalho novo em segundo plano ganha um leitor em `operations/readers.py`, que só lê. Comando novo entra em `COMMANDS` e chama o serviço do módulo de origem.
 - ERP novo implementa `apps/erp/contract.py` e entra em `CONNECTORS` no teste de contrato. Usar só dados fictícios em testes.
 - GitHub: outro módulo lê só a cópia local, por `apps.github.services`. Endereço novo da API é conferido em github/rest-api-description. Escrita só pela fila de `outbox.py`, que procura a marca do envio antes de repetir. Teste com `apps/github/simulated.py`, nunca com conta real.

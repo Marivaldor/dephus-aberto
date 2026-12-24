@@ -1,6 +1,7 @@
 """Escritas aprovadas. "Enviando" é gravado antes da chamada. Se a confirmação não vier, a marca
 do envio é procurada no GitHub, e só há repetição depois de duas buscas sem encontrá-la."""
 
+import json
 import time
 from datetime import UTC, timedelta
 
@@ -10,7 +11,7 @@ from apps.audit.services import record
 from apps.core.db import data_scope
 from apps.github.client import Client, Failure, expect
 from apps.github.models import Purpose, Status, Submission
-from apps.github.services import finish, lock
+from apps.github.services import CODE, finish, lock
 from apps.notifications.models import Kind
 from apps.notifications.services import notify
 from apps.policy import gate
@@ -34,7 +35,11 @@ def _refusal(item: Submission) -> str:
         return "O repositório saiu do Dephus."
     if item.context.is_blocked:
         return "O contexto exige autorização formal."
-    return "" if item.repository.can_write else "A escrita neste repositório foi desligada."
+    if not item.repository.can_write:
+        return "A escrita neste repositório foi desligada."
+    if item.purpose in CODE and not item.repository.can_push:
+        return "O envio de código a este repositório foi desligado."
+    return ""
 
 
 def _claim(owner_id, mark) -> Submission | None:
@@ -70,14 +75,46 @@ def _post(api: Client, item: Submission) -> dict:
         if exc.kind == "incerto":
             raise Failure("fora", str(exc)) from None
         raise
+    if item.purpose == Purpose.BRANCH:
+        return _push(api, name, item)
+    if item.purpose == Purpose.PULL:
+        order = json.loads(item.body)
+        body = f"{order['texto']}\n\n{item.marker}"
+        request = {"title": item.title, "head": order["ramo"], "base": order["base"], "body": body}
+        return expect(api.post(f"/repos/{name}/pulls", request), dict)
     body = f"{item.body}\n\n{item.marker}"
     if item.purpose == Purpose.ISSUE:
         return expect(api.post(f"/repos/{name}/issues", {"title": item.title, "body": body}), dict)
     return expect(api.post(f"/repos/{name}/issues/{item.number}/comments", {"body": body}), dict)
 
 
+def _push(api: Client, name: str, item: Submission) -> dict:
+    """Árvore, commit e, por último, o ramo. Sem o ramo, os dois primeiros não aparecem para
+    ninguém. Um ramo que já existe nunca é movido: criar de novo é recusado pelo GitHub."""
+    order = json.loads(item.body)
+    rows = [
+        {"path": path, "mode": row["modo"], "type": "blob"}
+        | ({"sha": None} if row["texto"] is None else {"content": row["texto"]})
+        for path, row in order["arquivos"].items()
+    ]
+    base = order["base"]
+    tree = expect(
+        api.post(f"/repos/{name}/git/trees", {"base_tree": base["tree"], "tree": rows}), dict
+    )
+    request = {"message": order["mensagem"], "tree": tree["sha"], "parents": [base["commit"]]}
+    commit = expect(api.post(f"/repos/{name}/git/commits", request), dict)
+    request = {"ref": f"refs/heads/{order['ramo']}", "sha": commit["sha"]}
+    api.post(f"/repos/{name}/git/refs", request)
+    return _branch(name, order["ramo"])
+
+
+def _branch(name: str, branch: str) -> dict:
+    return {"html_url": f"https://github.com/{name}/tree/{branch}"}
+
+
 def _sent(item: Submission, answer: dict) -> None:
-    number = answer.get("number") if item.purpose == Purpose.ISSUE else item.number
+    new = item.purpose in (Purpose.ISSUE, Purpose.PULL)
+    number = answer.get("number") if new else item.number
     url = str(answer.get("html_url", ""))
     changes = {
         "number": number if isinstance(number, int) else None,
@@ -129,6 +166,18 @@ def _failed(item: Submission, failure: Failure) -> None:
 
 def _find(api: Client, item: Submission) -> dict | None:
     name = same_repository(api, item.repository)["full_name"]
+    if item.purpose == Purpose.BRANCH:
+        try:
+            api.get(f"/repos/{name}/git/ref/heads/{item.title}")
+        except Failure as exc:
+            if exc.kind == "negado":  # o repositório acabou de responder: é o ramo que não existe
+                return None
+            raise
+        return _branch(name, item.title)
+    if item.purpose == Purpose.PULL:
+        head = f"{name.partition('/')[0]}:{json.loads(item.body)['ramo']}"
+        rows = expect(api.get(f"/repos/{name}/pulls", head=head, state="all"), list)
+        return next((r for r in rows if item.marker in str(r.get("body"))), None)
     since = f"{item.sent_at.astimezone(UTC) - MARGIN:%Y-%m-%dT%H:%M:%SZ}"
     if item.purpose == Purpose.ISSUE:
         rows, cut = api.pages(

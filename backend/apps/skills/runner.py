@@ -8,6 +8,7 @@ from django.conf import settings
 
 BAD_TEXT = "O resultado tem caracteres que não são aceitos."
 TIMEOUT = 40  # a fila do executor atende um script por vez
+TEST_TIMEOUT = 100
 
 
 class Unavailable(Exception):
@@ -16,10 +17,22 @@ class Unavailable(Exception):
 
 def execute(script: str, entry: dict, data: dict) -> dict:
     """Devolve `ok`, `ms` e `output` ou `error`."""
-    connection = http.client.HTTPConnection(urlsplit(settings.RUNNER_URL).netloc, timeout=TIMEOUT)
-    body = json.dumps({"script": script, "input": entry, "data": data}).encode()
+    return _ask("/run", {"script": script, "input": entry, "data": data}, TIMEOUT)
+
+
+def test(files: dict[str, str], tests: list[str]) -> dict:
+    """Roda os testes de um projeto. `output` traz uma linha por teste: name, outcome e detail."""
+    result = _ask("/test", {"files": files, "tests": tests}, TEST_TIMEOUT)
+    if result["ok"] and not isinstance(result.get("output"), list):
+        return {"ok": False, "ms": 0, "error": BAD_TEXT}
+    return result
+
+
+def _ask(path: str, request: dict, timeout: int) -> dict:
+    connection = http.client.HTTPConnection(urlsplit(settings.RUNNER_URL).netloc, timeout=timeout)
+    body = json.dumps(request).encode()
     try:
-        connection.request("POST", "/run", body)
+        connection.request("POST", path, body)
         response = connection.getresponse()
         result = json.loads(response.read())
     except (OSError, http.client.HTTPException, ValueError, RecursionError) as exc:

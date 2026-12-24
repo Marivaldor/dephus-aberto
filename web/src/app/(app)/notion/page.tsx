@@ -10,7 +10,7 @@ import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { api, type Notion, type NotionSource } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import { useLoad, usePolling } from "@/lib/use-load";
+import { useLoad, usePolling, useWaiting } from "@/lib/use-load";
 
 const PATH = "/api/v1/notion";
 const OPEN = ["na_fila", "enviando", "conferindo"];
@@ -24,7 +24,8 @@ export default function NotionPage() {
     (data?.state === "conectado" &&
       (data.sources.some((s) => !s.synced_at && !s.error && !s.blocked) ||
         data.submissions.some((s) => OPEN.includes(s.status))));
-  usePolling(busy, reload, 3000);
+  const [refreshing, refreshed] = useWaiting();
+  usePolling(busy || refreshing, reload, 3000);
 
   if (!data) return error ? <Notice>{error}</Notice> : <Loading />;
 
@@ -65,7 +66,10 @@ export default function NotionPage() {
             <Button onClick={() => change("/retry", "POST")}>Tentar de novo</Button>
           )}
           {data.state === "conectado" && data.sources.length > 0 && (
-            <Button variant="outline" onClick={() => change("/refresh", "POST")}>
+            <Button variant="outline" onClick={() => {
+                refreshed();
+                void change("/refresh", "POST");
+              }}>
               Atualizar agora
             </Button>
           )}

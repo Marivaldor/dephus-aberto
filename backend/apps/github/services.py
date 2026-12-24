@@ -26,6 +26,7 @@ MAX_REPOSITORIES = 20
 MAX_BODY = 20_000
 KEEP = timedelta(days=30)
 STALE = timedelta(minutes=30)
+CODE = [Purpose.BRANCH, Purpose.PULL]
 FINISHED = [Status.SENT, Status.UNCERTAIN, Status.FAILED, Status.CANCELLED]
 CREATE_ISSUE = "github.criar-issue"
 COMMENT = "github.comentar"
@@ -157,11 +158,26 @@ def remove(repository: Repository, http) -> None:
 
 def allow_write(repository: Repository, allowed: bool, http) -> None:
     repository.can_write = allowed
-    repository.save(update_fields=["can_write"])
+    repository.can_push = repository.can_push and allowed
+    repository.save(update_fields=["can_write", "can_push"])
     if not allowed:
         waiting = Submission.objects.filter(repository=repository, status=Status.QUEUED)
         finish(waiting, Status.CANCELLED, "A escrita neste repositório foi desligada.")
     _log("github.escrita_alterada", repository, http, permitida=allowed)
+
+
+def allow_push(repository: Repository, allowed: bool, http) -> None:
+    """Código é uma permissão à parte: quem deixa comentar não deixa, com isso, criar ramos."""
+    if allowed and not repository.can_write:
+        raise Refused("Ligue antes a escrita neste repositório.")
+    repository.can_push = allowed
+    repository.save(update_fields=["can_push"])
+    if not allowed:
+        waiting = Submission.objects.filter(
+            repository=repository, status=Status.QUEUED, purpose__in=CODE
+        )
+        finish(waiting, Status.CANCELLED, "O envio de código a este repositório foi desligado.")
+    _log("github.envio_de_codigo_alterado", repository, http, permitido=allowed)
 
 
 def is_degraded(connection: Connection) -> bool:
@@ -229,11 +245,11 @@ def writable(name: str) -> Repository:
     return found
 
 
-def _queue(context, arguments, purpose: Purpose, title: str, number=None) -> str:
+def enqueue(context, arguments, purpose, title: str, body: str, number=None, find=writable) -> str:
     from apps.github.tasks import run
 
     try:
-        repository = writable(arguments["repositorio"])
+        repository = find(arguments["repositorio"])
         if repository.github_id != arguments["id"]:
             raise Refused("O repositório mudou desde o pedido.")
     except Refused as exc:
@@ -246,16 +262,18 @@ def _queue(context, arguments, purpose: Purpose, title: str, number=None) -> str
         purpose=purpose,
         number=number,
         title=title[:300],
-        body=arguments["texto"],
+        body=body,
+        reference=arguments.get("referencia", ""),
     )
     transaction.on_commit(lambda: run.delay(str(context.owner_id)))  # sem esperar o minuto
     return "Na fila de envio. O resultado aparece na tela do GitHub e na Operação."
 
 
 def queue_issue(context, arguments) -> str:
-    return _queue(context, arguments, Purpose.ISSUE, arguments["titulo"])
+    return enqueue(context, arguments, Purpose.ISSUE, arguments["titulo"], arguments["texto"])
 
 
 def queue_comment(context, arguments) -> str:
     number = arguments["numero"]
-    return _queue(context, arguments, Purpose.COMMENT, f"Comentário em #{number}", number)
+    title = f"Comentário em #{number}"
+    return enqueue(context, arguments, Purpose.COMMENT, title, arguments["texto"], number)

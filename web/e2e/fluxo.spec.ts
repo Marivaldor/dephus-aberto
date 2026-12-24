@@ -781,6 +781,62 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await app.getByRole("button", { name: /3 issues e 1 pull request/ }).click({ timeout: 80_000 });
   await shot(page, "49-github");
   await narrow(page, "50-github-celular");
+
+  // Código: issue, plano, autorização, testes antes e depois, ramo e pull request.
+  await page.getByRole("link", { name: "Código", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Código", exact: true })).toBeVisible();
+  await page.getByLabel("Contexto").selectOption({ label: "Pessoal" });
+  await page.getByLabel("Projeto", { exact: true }).selectOption({ label: "exemplo/aplicativo" });
+  await page.getByLabel("Issue").selectOption({ label: "#7: Corrigir cálculo do frete" });
+  await shot(page, "68-codigo-inicio");
+  await page.getByRole("button", { name: "Analisar" }).click();
+  await expect(page.getByText("Plano para você autorizar")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/^\d+ de \d+ testes passam/)).toBeVisible();
+  await shot(page, "69-codigo-plano");
+  await narrow(page, "70-codigo-plano-celular");
+  await page.getByRole("button", { name: "Autorizar", exact: true }).click();
+  await expect(page.getByText("A falha foi reproduzida e deixou de acontecer.")).toBeVisible({
+    timeout: 90_000,
+  });
+  const proof = page.getByRole("row", { name: /test_problema/ });
+  await expect(proof).toContainText("Falhou");
+  await expect(proof).toContainText("Passou");
+  await expect(page.getByLabel("Diferenças")).toContainText("total >= 100");
+  await expect(page.getByText(/envio de código está desligado/)).toBeVisible();
+  await shot(page, "71-codigo-revisao");
+  await narrow(page, "72-codigo-revisao-celular");
+  const fix = page.url();
+  await page.getByRole("link", { name: "GitHub", exact: true }).first().click();
+  await app.getByRole("checkbox", { name: /Permitir envio de código/ }).click();
+  await confirmCode(page);
+  await expect(app.getByRole("checkbox", { name: /Permitir envio de código/ })).toBeChecked();
+  for (const [button, sent] of [
+    ["Preparar envio do ramo", "Ramo com alterações"],
+    ["Preparar pull request", "Pull request"],
+  ]) {
+    await page.goto(fix);
+    await page.getByRole("button", { name: button }).click();
+    await page.getByRole("status").getByRole("link", { name: "Aprovações" }).click();
+    if (sent !== "Pull request") {
+      await expect(page.getByLabel("Diferenças")).toContainText("total >= 100");
+      await narrow(page, "73-codigo-aprovacao-celular");
+    }
+    const request = page
+      .getByRole("region", { name: "Aguardando você" })
+      .getByRole("listitem")
+      .filter({ hasText: "exemplo/aplicativo" })
+      .filter({ has: page.getByRole("button", { name: "Aprovar" }) });
+    await request.getByRole("button", { name: "Aprovar" }).click();
+    await expect(request).toHaveCount(0);
+    await page.goto(fix);
+    await expect(page.getByRole("listitem").filter({ hasText: `${sent}:` })).toContainText(
+      "Enviada",
+      { timeout: 80_000 },
+    );
+  }
+  expect(github("ver").match(/"dephus\/[0-9a-f]{10}-\d+": \{/g)).toHaveLength(1);
+  await shot(page, "74-codigo-enviado");
+  await page.getByRole("link", { name: "GitHub", exact: true }).first().click();
   await page.getByRole("button", { name: "Desconectar" }).click();
   await page.getByRole("button", { name: /Confirmar: apagar/ }).click();
   await expect(page.getByLabel("Token do GitHub")).toBeVisible();

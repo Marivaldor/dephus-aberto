@@ -82,6 +82,11 @@
 | 24/12/2026 | Preparação da reunião sem IA e sem cópia guardada | não custa nada, não manda dados para fora e respeita exclusões na hora |
 | 24/12/2026 | Só transcrição em texto; áudio fica para a F07 | transcrever voz pede um modelo próprio, que o Modo Voz também vai usar |
 | 24/12/2026 | Aprovar a ata não cria nada | tarefas, memórias, Arquivos e Notion são pedidos separados, para o dono escolher item a item |
+| 24/12/2026 | Corrigir código em uma cópia no banco, nunca no original | preserva o trabalho local e permite comparar e desfazer sempre |
+| 24/12/2026 | Testes de projeto em WebAssembly, só com a biblioteca padrão | rodar com dependências pediria rede e contêineres com mais acesso. O que não roda aparece como não conferido |
+| 24/12/2026 | Resultado da correção calculado por comparação, não pela IA | só é "corrigida" se um teste falhava antes e passa depois, sem piorar outro |
+| 24/12/2026 | Envio de código é permissão própria, com um ramo novo por versão | quem deixa comentar não deixa, com isso, enviar código. Um ramo enviado nunca é reescrito |
+| 24/12/2026 | Merge e publicação fora do Dephus | são os passos de maior risco, e o GitHub já os faz com as proteções do repositório |
 
 ## Diferenças em relação ao plano original
 

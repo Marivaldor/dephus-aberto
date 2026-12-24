@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.research",
     "apps.meetings",
     "apps.skills",
+    "apps.coding",
     "apps.chat",
     "apps.erp",
     "apps.heartbeat",
@@ -142,6 +143,11 @@ CELERY_BEAT_SCHEDULE = {
     },
     "reunioes": {
         "task": "apps.meetings.tasks.sweep",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
+    "correcoes": {
+        "task": "apps.coding.tasks.sweep",
         "schedule": 60,
         "options": {"expires": 50},
     },

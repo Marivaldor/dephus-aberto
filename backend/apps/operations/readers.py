@@ -11,6 +11,9 @@ from apps.chat.models import ACTIVE as CHAT_ACTIVE
 from apps.chat.models import Message, Role
 from apps.chat.models import Status as ChatStatus
 from apps.chat.services import fail_if_lost
+from apps.coding.models import ACTIVE as FIX_ACTIVE
+from apps.coding.models import Status as FixStatus
+from apps.coding.models import visible as fixes
 from apps.gcalendar.models import Status as CalendarStatus
 from apps.gcalendar.models import Submission as CalendarSubmission
 from apps.github.models import Status as SubmissionStatus
@@ -132,6 +135,35 @@ def _meeting(row) -> Work:
         result=row.reason,
         can=["cancelar"] if row.status == MeetingStatus.READING else [],
         href=f"/reunioes/{row.pk}",
+    )
+
+
+FIX_STATES = {
+    FixStatus.CANCELLING: STOPPING,
+    FixStatus.PLAN: WAITING,
+    FixStatus.REVIEW: DONE,
+    FixStatus.STOPPED: FAILED,
+}
+
+
+def _fix(row) -> Work:
+    state = FIX_STATES.get(row.status, ACTIVE)
+    if state == FAILED and row.reason.startswith("Interrompida"):
+        state = CANCELLED
+    return Work(
+        "correcao",
+        row.pk,
+        f"Correção: {row.title}",
+        row.context,
+        "desenvolvedor",
+        state,
+        row.get_status_display(),
+        row.started_at,
+        row.finished_at,
+        step=f"Rodada {row.rounds + 1}" if row.status == FixStatus.EDITING else "",
+        result=row.reason,
+        can=["cancelar"] if row.status in FIX_ACTIVE and state == ACTIVE else [],
+        href=f"/codigo/{row.pk}",
     )
 
 
@@ -411,6 +443,13 @@ READERS = {
         "reuniao",
         lambda: meetings().exclude(started_at=None),
         _meeting,
+        "started_at",
+    ),
+    "correcao": Reader(
+        "Correções de código",
+        "desenvolvedor",
+        fixes,
+        _fix,
         "started_at",
     ),
     "chat": Reader(

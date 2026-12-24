@@ -19,14 +19,16 @@ Pré-requisito: Dephus rodando, com o `worker` de pé.
 | Pull requests | leitura | revisões pedidas e situação |
 | Actions | leitura | resultado dos testes |
 | Issues | leitura e escrita | só se quiser que o Dephus crie issues e comente nelas |
-| Pull requests | leitura e escrita | só se quiser comentar em pull requests sem dar escrita em Issues |
+| Pull requests | leitura e escrita | só se quiser comentar em pull requests sem dar escrita em Issues, ou abrir pull requests pela tela Código |
+| Contents | leitura | só se quiser corrigir código pela tela Código |
+| Contents | leitura e escrita | só se quiser enviar ramos pela tela Código |
 
 Token clássico (`ghp_`) não é aceito, porque dá acesso a todos os repositórios da conta. Uma organização pode exigir aprovação do token: até lá, os repositórios dela não aparecem. Nunca envie o token por chat ou e-mail. Se ele vazar, apague-o em Settings, Developer settings, Personal access tokens, Fine-grained tokens.
 
 ## O que é lido e guardado
 
 - A cada cinco minutos: issues e pull requests em aberto e a última execução de cada fluxo do GitHub Actions, no ramo principal e nos pull requests. **Atualizar agora** antecipa.
-- Ficam guardados título, número, autor, etiquetas, datas e situação. O texto, os comentários e o código não são lidos para a cópia.
+- Ficam guardados título, número, autor, etiquetas, datas e situação. O texto, os comentários e o código não são lidos para a cópia. O código e o texto de uma issue só são lidos quando você pede uma correção em [Código](CODIGO.md).
 - Cada repositório pertence a um só contexto. Contexto que exige autorização formal, como o Profissional, não recebe repositório sem a referência registrada. Se ela for retirada, a leitura para e os itens somem das telas.
 - Limites: 20 repositórios, 500 issues e 500 pull requests em aberto por repositório. O que passar disso, ou o que o token não puder ler, aparece como aviso na tela.
 - Revisão pedida a um time, e não a você, não é reconhecida.
@@ -46,7 +48,7 @@ A prioridade vem das etiquetas: `P0`, `P1`, `alta`, `high`, `urgente` e `critica
 
 Nasce desligado em cada repositório. Com **Permitir propostas de escrita** ligado e o contexto no nível Copiloto, o chat prepara uma issue ou um comentário. O pedido mostra o texto exato e se o repositório é público. Nada sai sem a sua aprovação no painel: não há autorização permanente nem aprovação pelo Telegram para isso.
 
-O Dephus não envia código, não abre nem integra pull request e não apaga nada. Isso fica para o Modo Desenvolvedor.
+**Permitir envio de código** é outra permissão, também desligada de início. Com ela, a tela [Código](CODIGO.md) prepara um ramo novo e, depois, um pull request, cada um com a sua aprovação. Enviar um ramo pode disparar os fluxos do Actions. O Dephus não integra pull request, não altera o ramo principal e não apaga nada.
 
 O GitHub não aceita chave de repetição. Por isso o texto leva uma marca invisível, `<!-- dephus:... -->`, só com um número aleatório. Se a confirmação se perder, o Dephus procura a marca duas vezes, com um e três minutos de espera, e só repete se não a encontrar.
 

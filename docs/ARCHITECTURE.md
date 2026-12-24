@@ -17,7 +17,7 @@ flowchart LR
   Q --> T[Tavily<br/>busca na internet]
   B --> L[reader<br/>arquivos e modelo de busca]
   Q --> L
-  Q --> S[runner<br/>scripts de Skills]
+  Q --> S[runner<br/>Skills e testes]
   G[telegram<br/>leitura e envio] --> P
   G --> R
   G --> X[Telegram]
@@ -29,7 +29,7 @@ flowchart LR
 - PostgreSQL, Redis, `migrate` e `backup` estão na rede `data`, que não tem saída para a internet.
 - O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
 - `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
-- `runner` roda scripts de Skills em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, só as Skills com script falham.
+- `runner` roda scripts de Skills e testes de projetos em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, as Skills com script falham e as correções de código esperam.
 - Só o `worker` chama provedores de IA, o serviço de busca, o GitHub, o Google Agenda, o Notion e os servidores MCP. Ele não recebe conexões e não alcança as telas.
 - `telegram` busca as mensagens no Telegram e envia as respostas. Não recebe conexões. Se parar, o painel segue normal. Usou cerca de 115 MB nos testes; o limite é 256 MB.
 
@@ -55,6 +55,7 @@ flowchart LR
 | `skills` | Skills: formato, versões, testes, ativação e execução |
 | `research` | pesquisas: buscas aprovadas, leitura, relatório e exportação |
 | `meetings` | reuniões: preparação, transcrição importada, ata com trechos e o que fazer com ela |
+| `coding` | correção de código: cópia, plano, testes, alterações e pedidos de envio |
 | `chat` | conversas, geração, ferramentas do modelo e eventos em tempo real |
 | `erp` | contrato de leitura do ERP da empresa e conector fictício |
 | `heartbeat` | coletores, sinais e decisões |
@@ -253,6 +254,18 @@ O Dephus é só cliente: usa ferramentas de fora e não oferece as suas. O clien
 6. **Depois da aprovação.** Tarefas, memórias, Arquivos e Notion são pedidos separados. O Notion passa pelo portão, com o texto exato.
 
 O monitoramento avisa uma vez quando uma reunião das próximas 24 horas tem pendência ligada a ela, e propõe um horário livre para preparar. O resumo do dia leva à preparação.
+
+## Código
+
+1. **Cópia.** Os arquivos vêm do GitHub, no commit do ramo principal, ou de um .zip. Ficam em `coding_workspace` e nunca mudam. O que a IA propõe fica à parte, então o original e a diferença estão sempre disponíveis.
+2. **Análise.** Os testes rodam na cópia intacta. A IA recebe o problema e o código, sem ferramentas, e devolve um plano. O trabalho para e espera o dono.
+3. **Edição.** Com a autorização, a IA devolve trocas de texto, conferidas uma a uma pelo servidor (`coding/project.py`). Os mesmos testes rodam sem e com a correção. Se algo falha, o resultado volta à IA, em até três rodadas.
+4. **Resultado.** Sai de uma comparação em código (`coding/checks.py`), nunca da opinião da IA.
+5. **Envio.** O ramo e o pull request são ferramentas externas do portão, com aprovação sempre. A fila é a mesma de `github`. O ramo é conferido pelo nome e pelo conteúdo, e o pull request pela marca, antes de qualquer repetição.
+
+Cada etapa é gravada antes da seguinte. Se o processo cair, uma varredura a cada minuto retoma a que estava em curso.
+
+O `runner` recebe os arquivos em `POST /test`, grava em uma pasta temporária e a monta só para leitura no Python em WebAssembly. A pasta some ao fim.
 
 ## Agendador
 

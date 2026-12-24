@@ -3,6 +3,9 @@
 Responde nos mesmos endereços, com o mesmo formato e os mesmos códigos usados pelo cliente. O
 comando `github_simulado` muda o que ele contém e provoca falhas."""
 
+import base64
+import hashlib
+import json
 import re
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qsl, urlsplit
@@ -14,6 +17,48 @@ from apps.github.client import Failure
 KEY = "github:simulado"
 TTL = 7 * 86400
 LOGIN = "dono-ficticio"
+
+
+FREIGHT = """Compras de exatamente 100 reais deveriam ter frete grátis, mas pagam 20.
+Sugestão: troque `total > 100` por `total >= 100` em loja/frete.py.
+teste: from loja.frete import frete
+teste: assert frete(100) == 0"""
+CODE = {
+    "README.md": "# Aplicativo\n\nLoja fictícia para testar correções.\n",
+    "loja/__init__.py": "",
+    "loja/frete.py": '''"""Frete da loja."""
+
+
+def frete(total):
+    """Grátis a partir de 100 reais."""
+    return 0 if total > 100 else 20
+''',
+    "loja/pedido.py": """from loja.frete import frete
+
+
+def fechar(itens):
+    total = sum(itens)
+    return total + frete(total)
+""",
+    "tests/test_frete.py": """import unittest
+
+from loja.frete import frete
+
+
+class Frete(unittest.TestCase):
+    def test_compra_pequena_paga(self):
+        self.assertEqual(frete(50), 20)
+
+    def test_compra_grande_nao_paga(self):
+        self.assertEqual(frete(150), 0)
+""",
+    ".env": "SENHA=ficticia\n",
+    ".github/workflows/testes.yml": "on: push\n",
+}
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha1(text.encode(), usedforsecurity=False).hexdigest()
 
 
 def _stamp(ago: timedelta = timedelta()) -> str:
@@ -44,13 +89,23 @@ def _initial() -> dict:
         "repositories": [_repository(501, app), _repository(502, site, private=False)],
         "issues": {"501": [], "502": []},
         "comments": [],
+        "code": {"501": {"main": CODE}, "502": {"main": {"index.html": "<p>Oi</p>\n"}}},
+        "objects": {},
         "runs": {"501": [], "502": []},
         "faults": [],
         "denied": [],
         "writes": 0,
     }
     day = timedelta(days=1)
-    _open(state, 501, 7, "Corrigir cálculo do frete", labels=["bug", "prioridade: alta"], ago=day)
+    _open(
+        state,
+        501,
+        7,
+        "Corrigir cálculo do frete",
+        labels=["bug", "prioridade: alta"],
+        ago=day,
+        body=FREIGHT,
+    )
     _open(state, 501, 8, "Melhorar a tela de busca", assigned=True, ago=2 * day)
     _open(state, 501, 9, "Atualizar dependências", pull="b" * 40, author="colega", review=True)
     _open(state, 502, 3, "Trocar a imagem da capa", pull="c" * 40, ago=9 * day)
@@ -119,6 +174,9 @@ def answer(token: str, method: str, target: str, body: dict | None):
     parts = urlsplit(target)
     params = dict(parse_qsl(parts.query))
     fault = next((f for f in state["faults"] if f["method"] == method), None)
+    if fault and fault.get("skip"):
+        fault["skip"] -= 1
+        fault = None
     if fault:
         state["faults"].remove(fault)
         save(state)
@@ -153,6 +211,16 @@ def _route(state, method, path, params, body):
     rows = state["issues"][str(found["id"])]
     if rest == "/issues":
         return _create(state, found, body) if method == "POST" else _issues(rows, params)
+    if rest.startswith("/git/"):
+        return _git(state, found, method, rest.removeprefix("/git/"), body)
+    if one := re.fullmatch(r"/issues/(\d+)", rest):
+        row = next((r for r in rows if r["number"] == int(one[1])), None)
+        return (200, {}, row) if row else (404, {}, {"message": "Not Found"})
+    if rest == "/pulls" and method == "POST":
+        return _pull(state, found, body)
+    if rest == "/pulls" and "head" in params:
+        branch = params["head"].partition(":")[2]
+        return 200, {}, [r for r in rows if r.get("head", {}).get("ref") == branch]
     if rest == "/pulls":
         opened = [r for r in rows if "pull_request" in r and r["state"] == "open"]
         return 200, {}, _page(opened, params)
@@ -177,6 +245,64 @@ def _issues(rows, params):
     key = "updated_at" if params.get("sort") == "updated" else "created_at"
     found.sort(key=lambda r: r[key], reverse=params.get("direction", "desc") == "desc")
     return 200, {}, _page(found, params)
+
+
+def _git(state, repository, method, rest, body):
+    """Ramos são {nome: {caminho: texto}}. Árvores e commits ficam em `objects`."""
+    branches, objects = state["code"][str(repository["id"])], state["objects"]
+
+    def keep(value) -> str:
+        sha = _sha(json.dumps(value, sort_keys=True))
+        objects[sha] = value
+        return sha
+
+    if method == "GET" and rest.startswith("ref/heads/"):
+        if (name := rest.removeprefix("ref/heads/")) not in branches:
+            return 404, {}, {"message": "Not Found"}
+        commit = keep({"tree": keep({"files": branches[name]})})
+        return 200, {}, {"ref": f"refs/heads/{name}", "object": {"type": "commit", "sha": commit}}
+    kind, _, sha = rest.partition("/")
+    if method == "GET":
+        if kind == "blobs":
+            text = next(t for b in branches.values() for t in b.values() if _sha(t) == sha)
+            content = base64.b64encode(text.encode()).decode()
+            return 200, {}, {"sha": sha, "encoding": "base64", "content": content}
+        if sha not in objects:
+            return 404, {}, {"message": "Not Found"}
+        if kind == "commits":
+            return 200, {}, {"sha": sha, "tree": {"sha": objects[sha]["tree"]}}
+        tree = [
+            {"path": p, "mode": "100644", "type": "blob", "sha": _sha(t), "size": len(t)}
+            for p, t in objects[sha]["files"].items()
+        ]
+        return 200, {}, {"sha": sha, "tree": tree, "truncated": False}
+    if kind == "trees":
+        files = dict(objects[body["base_tree"]]["files"])
+        for row in body["tree"]:
+            if "content" in row:
+                files[row["path"]] = row["content"]
+            elif row["sha"] is None and files.pop(row["path"], None) is None:
+                return 422, {}, {"message": "tree.path does not exist"}
+        return 201, {}, {"sha": keep({"files": files})}
+    if kind == "commits":
+        return 201, {}, {"sha": keep({"tree": body["tree"], "message": body["message"]})}
+    name = body["ref"].removeprefix("refs/heads/")
+    if name in branches:
+        return 422, {}, {"message": "Reference already exists"}
+    state["writes"] += 1
+    branches[name] = objects[objects[body["sha"]]["tree"]]["files"]
+    return 201, {}, {"ref": body["ref"], "object": {"sha": body["sha"]}}
+
+
+def _pull(state, repository, body):
+    if body["head"] not in state["code"][str(repository["id"])]:
+        return 422, {}, {"message": "Validation Failed"}
+    state["next"] += 1
+    state["writes"] += 1
+    options = {"pull": "d" * 40, "branch": body["head"], "body": body["body"]}
+    row = _open(state, repository["id"], state["next"], body["title"], **options)
+    row["html_url"] = f"https://github.com/{repository['full_name']}/pull/{row['number']}"
+    return 201, {}, row
 
 
 def _create(state, repository, body):
@@ -225,10 +351,11 @@ def close(number: int, repository=501) -> None:
     save(state)
 
 
-def fail(kind: str, method="GET") -> None:
-    """A próxima chamada desse tipo falha: fora, ritmo, chave, perdido ou incerto."""
+def fail(kind: str, method="GET", skip=0) -> None:
+    """Uma chamada desse tipo falha: fora, ritmo, chave, perdido ou incerto. `skip` diz quantas
+    passam antes: enviar um ramo leva três escritas, e só a última aparece."""
     state = load()
-    state["faults"].append({"kind": kind, "method": method})
+    state["faults"].append({"kind": kind, "method": method, "skip": skip})
     save(state)
 
 

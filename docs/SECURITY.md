@@ -19,6 +19,7 @@
 - **Notion:** só aceita o token de uma conexão interna, que alcança apenas as páginas liberadas para ela. O pessoal é recusado. O token é cifrado e não volta pela API nem vai para log. Pessoas, e-mails, telefones e endereços de anexos não são guardados. Contexto que exige autorização formal não recebe página. Criar página passa sempre por aprovação, e o texto enviado não menciona ninguém nem carrega imagem de fora. Ver [NOTION](NOTION.md).
 - **Servidores MCP:** cada um pertence a um contexto e só recebe o que foi aprovado. Toda ferramenta nasce desligada e para sozinha se a definição mudar. O que o servidor diz sobre si não libera nada, só pode restringir. Caracteres invisíveis são retirados das descrições, e parâmetros que os tragam impedem o uso. Só https e endereços da internet; servidor da própria rede precisa estar em `DEPHUS_MCP_PRIVATE_HOSTS`. O Dephus não roda servidores MCP por comando e não oferece a eles arquivos, modelo nem perguntas ao dono. Ver [MCP](MCP.md).
 - **Reuniões:** a transcrição só entra com a declaração de que há autorização e de que os participantes sabem do registro, e a data fica gravada. Ela é texto de terceiros: uma ordem dita na reunião pode, no máximo, virar um item para revisão. A IA não recebe ferramentas nessa leitura. Nada é criado, guardado ou enviado antes da aprovação da ata e de um pedido para cada coisa. A trilha de auditoria não recebe falas nem itens. Ver [Reuniões](REUNIOES.md).
+- **Código:** análise, edição da cópia, envio do ramo e pull request são permissões separadas, e o Dephus não faz merge nem publica. O código copiado vai ao provedor de IA indicado na tela. Arquivos de segredo ficam de fora, mas o filtro só reconhece nomes e formatos conhecidos. O texto da issue e do código é dado: a IA não recebe ferramentas, e o servidor recusa mudanças em CI, ganchos e segredos. Os testes rodam no `runner`, sem rede, segredos ou gravação. A trilha de auditoria não recebe código nem título. Ver [Código](CODIGO.md).
 - **Parada geral:** um botão suspende automações, monitoramento, avisos, ações e sugestões de memória. Retomar pede o segundo fator.
 - **Plano do ChatGPT:** o login confere assinatura, emissor, destinatário, validade e `nonce`. Os tokens ficam cifrados, nunca voltam pela API nem vão para log ou auditoria. O arquivo de conexão dá acesso ao plano até ser importado e apagado.
 - **Navegador:** cookies `HttpOnly` e `SameSite=Lax`, CSRF, política de conteúdo com nonce, proibição de uso em `iframe`.
@@ -45,7 +46,9 @@
 - As instruções e a descrição de uma Skill ligada têm peso sobre o modelo. Leia o `SKILL.md` antes de ativar uma Skill feita por outra pessoa.
 - Uma Skill com permissão pode devolver os dados que leu, e eles vão ao provedor de IA junto com a resposta.
 - O Python das Skills é a versão 3.12.0, compilada pela VMware Labs e conferida por SHA-256. Falhas dela ficam contidas no isolamento, que depende do Wasmtime: mantenha-o atualizado.
-- O `runner` atende um script por vez. Um script parado segura a fila por até 20 segundos.
+- O `runner` atende um pedido por vez. Um script parado segura a fila por até 20 segundos, e os testes de um projeto, por até 60.
+- Código testado pode forjar o próprio resultado. Por isso o envio mostra as diferenças inteiras e espera a sua leitura.
+- Enviar um ramo pode disparar o GitHub Actions do repositório, com as permissões dele. O envio nasce desligado em cada repositório.
 - Páginas digitalizadas sem texto não são lidas. A tela avisa quantas são.
 - O `reader` alcança o `backend` pela rede interna, onde todo dado exige a sessão com segundo fator.
 - O teto usa os preços do catálogo. Se um provedor aumentar o preço, o catálogo precisa ser atualizado. Defina também um limite na conta do provedor.

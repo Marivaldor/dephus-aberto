@@ -12,6 +12,8 @@ from apps.automations.services import cancel_retries
 from apps.chat import stream
 from apps.chat.models import ACTIVE as CHAT_ACTIVE
 from apps.chat.models import Message
+from apps.coding import services as coding
+from apps.coding.models import Fix
 from apps.gcalendar.models import Submission as CalendarSubmission
 from apps.gcalendar.services import cancel as cancel_event
 from apps.github.models import Submission
@@ -164,6 +166,13 @@ def _meeting(row: Meeting, http) -> None:
         raise Refused(str(exc)) from exc
 
 
+def _fix(row: Fix, http) -> None:
+    try:
+        coding.cancel(row, http)
+    except coding.Refused as exc:
+        raise Refused(str(exc)) from exc
+
+
 def _reply(row: Message, http) -> None:
     if row.status not in CHAT_ACTIVE:
         raise Refused("Esta resposta já terminou.")
@@ -219,6 +228,7 @@ COMMANDS = {
     ("pesquisa", "tentar"): _research(lambda row, http: research.resume(row, None, None, http)),
     ("pesquisa", "cancelar"): _research(research.cancel),
     ("reuniao", "cancelar"): _meeting,
+    ("correcao", "cancelar"): _fix,
     ("chat", "cancelar"): _reply,
     ("automacao", "cancelar"): _run,
     ("acao", "cancelar"): _action,

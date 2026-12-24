@@ -53,3 +53,14 @@ export function usePolling(active: boolean | undefined, reload: () => unknown, t
     return () => clearInterval(timer);
   }, [active, reload, time]);
 }
+
+/** Verdadeiro por alguns segundos depois de `start`: uma leitura pedida termina em outro processo. */
+export function useWaiting(time = 20_000) {
+  const [until, setUntil] = useState(0);
+  useEffect(() => {
+    if (!until) return;
+    const timer = setTimeout(() => setUntil(0), time);
+    return () => clearTimeout(timer);
+  }, [until, time]);
+  return [until > 0, useCallback(() => setUntil(Date.now()), [])] as const;
+}

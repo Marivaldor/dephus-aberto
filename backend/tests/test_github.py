@@ -792,3 +792,15 @@ def test_real_token_never_leaves_in_simulated_mode(server, settings):
     settings.AI_SIMULATED = True
     client.Client(TOKEN).get("/user")
     assert server.seen == []
+
+
+def test_screen_keeps_reading_until_the_repository_is_read(signed_in, owner, repository):
+    """A lista de repositórios termina antes: só ela não basta para a tela parar de reler."""
+    rows = signed_in.get(URL).json()["repositories"]
+    assert [row["reading"] for row in rows] == [False]
+    assert signed_in.send("post", f"{URL}/refresh").status_code == 200
+    activate_scope(owner.pk)
+    Connection.objects.update(listed_at=timezone.now())
+    assert signed_in.get(URL).json()["repositories"][0]["reading"] is True
+    cycle(owner)
+    assert signed_in.get(URL).json()["repositories"][0]["reading"] is False

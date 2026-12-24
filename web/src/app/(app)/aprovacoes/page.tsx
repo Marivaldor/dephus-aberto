@@ -1,6 +1,7 @@
 "use client";
 
 import { useSensitiveAction } from "@/components/confirm-code";
+import { Diff } from "@/components/diff";
 import { Button, Loading, Notice, PageHeader } from "@/components/ui";
 import { Section } from "@/components/ui/section";
 import { type ActionRequest, api } from "@/lib/api";
@@ -16,6 +17,9 @@ type Tool = {
   external: boolean;
   contexts: { slug: string; name: string; autonomy_level: number; allowed: boolean }[];
 };
+
+/** Um envio de código traz as diferenças inteiras, que precisam de outra forma de leitura. */
+const isText = (line: string) => !line.startsWith("diff --git ");
 
 export default function ApprovalsPage() {
   const { data, error, act } = useLoad<{ pending: ActionRequest[]; history: ActionRequest[] }>(
@@ -60,12 +64,17 @@ export default function ApprovalsPage() {
                     </p>
                   </div>
                   <ul className="list-disc space-y-0.5 pl-5 text-sm break-words">
-                    {action.preview.map((line, position) => (
+                    {action.preview.filter(isText).map((line, position) => (
                       <li key={position} className="whitespace-pre-wrap">
                         {line}
                       </li>
                     ))}
                   </ul>
+                  {action.preview
+                    .filter((line) => !isText(line))
+                    .map((line, position) => (
+                      <Diff key={position} text={line} />
+                    ))}
                   {action.external && (
                     <Notice tone="warn">
                       Sai do Dephus: estes dados vão para outro sistema, em seu nome, e outras pessoas podem ver.

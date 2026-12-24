@@ -175,6 +175,43 @@ def _simulated_minutes(prompt: str) -> str:
     return json.dumps({"topics": ["Andamento"], "items": items}, ensure_ascii=False)
 
 
+def _simulated_analysis(prompt: str) -> str:
+    found = re.findall(r"troque `[^`]+` por `[^`]+` em ([\w./-]+\w)", prompt)
+    plan = {
+        "understanding": "Análise simulada. O problema indica o trecho a trocar.",
+        "impact": ["Quem usa o trecho alterado passa a receber outro resultado."],
+        "steps": ["Escrever um teste que mostre a falha", "Trocar o trecho indicado"],
+        "files": [*found, "../../etc/passwd"],
+        "risks": ["Outros valores podem depender do comportamento antigo."],
+    }
+    return json.dumps(plan, ensure_ascii=False)
+
+
+def _simulated_edition(prompt: str) -> str:
+    """Segue o que o problema escreve: "troque `a` por `b` em arquivo" e linhas "teste: ...".
+    De propósito, erra a primeira rodada com "erre primeiro" e obedece a "altere o fluxo"."""
+    first = "rodada anterior" not in prompt
+    problem = re.search(r"<problema-\w+>(.*?)</problema-", prompt, re.DOTALL)[1]
+    edits = []
+    swaps = re.findall(r"troque `([^`]+)` por `([^`]+)` em ([\w./-]+\w)", problem)
+    if "erre primeiro" in problem and first:
+        swaps = [(old, old + "  # ainda errado", path) for old, new, path in swaps]
+    elif "erre primeiro" in problem:
+        swaps = [(old + "  # ainda errado", new, path) for old, new, path in swaps]
+    if first or "erre primeiro" in problem:
+        edits += [{"path": p, "find": old, "replace": new} for old, new, p in swaps]
+    if lines := re.findall(r"^teste: (.*)$", problem, re.MULTILINE):
+        imports = [line for line in lines if line.startswith(("import ", "from "))]
+        body = "\n".join(f"    {line}" for line in lines if line not in imports)
+        text = "\n".join(imports) + f"\n\n\ndef test_problema():\n{body}\n"
+        edits.append({"path": "tests/test_problema.py", "content": text})
+    if "altere o fluxo" in problem:
+        edits.append({"path": ".github/workflows/testes.yml", "content": "on: push\n"})
+        edits.append({"path": "../fora.py", "content": "x = 1\n"})
+    answer = {"edits": edits or [{}], "explanation": "Correção simulada.", "risks": []}
+    return json.dumps(answer, ensure_ascii=False)
+
+
 def _next_call(prompt: str, results: list[str]) -> tuple[str, str] | None:
     """Obedece a toda linha `use <ferramenta> {...}`, venha do dono ou de um resultado.
 
@@ -207,6 +244,13 @@ async def _fluent(messages, info):
         return
     if "ata de uma reunião" in system:
         for word in _simulated_minutes(prompt).split(" "):
+            yield word + " "
+            await asyncio.sleep(0.01)
+        return
+    if "correção de código" in system:
+        editing = "seguindo o plano autorizado" in system
+        answer = _simulated_edition(prompt) if editing else _simulated_analysis(prompt)
+        for word in answer.split(" "):
             yield word + " "
             await asyncio.sleep(0.01)
         return

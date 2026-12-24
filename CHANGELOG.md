@@ -4,6 +4,18 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.17.0 (24/12/2026)
+
+Entrega 3.7: Modo Desenvolvedor.
+
+- Tela Código: escolher um repositório e uma issue, ou enviar um .zip, e receber um plano com impacto, passos e riscos.
+- Com a sua autorização, a IA corrige uma cópia. Os testes rodam sem e com a correção, em área isolada, e a tela mostra o que mudou em cada um.
+- O que não pôde rodar aparece com o motivo. Sem um teste que mostre a falha, a correção não é dada como provada.
+- Diferenças na tela e em arquivo, que o Git aplica e desfaz.
+- Envio de ramo novo e de pull request, com permissão própria por repositório e uma aprovação para cada. Merge e publicação ficam de fora.
+- A tela de aprovações mostra as diferenças inteiras de um envio de código.
+- Corrigido: depois de "Atualizar agora", as telas do GitHub, do Notion e dos calendários podiam continuar com os dados anteriores.
+
 ## 0.16.0 (24/12/2026)
 
 Entrega 3.6: Modo Reunião.

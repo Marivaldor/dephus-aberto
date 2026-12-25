@@ -180,7 +180,9 @@ Análise de projetos no chat, a pedido do dono, coberta por `test_github.py` e p
 - [x] O chat lista os arquivos, lê o README e abre os arquivos de um repositório liberado
 - [x] Sem a permissão, em outro contexto ou com cara de segredo, nada é aberto
 - [x] Com algo desligado, o chat diz o que ligar
-- [ ] Repetir com a conta do GitHub e o modelo de IA do dono
+- [x] Repetir com a conta do GitHub e o modelo de IA do dono (25/12/2026, Gemini 3.5 Flash-Lite, um projeto em Django: a resposta citou os arquivos de cada risco)
+- [ ] Conferir as conclusões com o código. O terceiro risco apontado parece consequência do primeiro, sinal de análise rasa
+- [ ] Comparar a mesma pergunta com o Gemini Helium
 
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese

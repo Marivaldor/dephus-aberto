@@ -98,7 +98,7 @@ def system_prompt(context_name: str) -> str:
     )
 
 
-def build_prompt(reply: Message) -> list:
+def build_prompt(reply: Message, guidance: str = "") -> list:
     """Junta regras, memórias confirmadas e o histórico recente que cabe no limite."""
     history = (
         Message.objects.filter(conversation_id=reply.conversation_id)
@@ -127,7 +127,7 @@ def build_prompt(reply: Message) -> list:
         )
         for number, chunk in enumerate(chunks, 1)
     )
-    system = system_prompt(reply.context.name) + memory.as_prompt(memories)
+    system = f"{system_prompt(reply.context.name)} {guidance}".rstrip() + memory.as_prompt(memories)
     system += knowledge.attached_as_prompt(attached, partial) + knowledge.as_prompt(chunks)
     chosen, size = [], len(system.encode())
     for message in history[:200]:

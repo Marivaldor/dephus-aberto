@@ -104,6 +104,7 @@
 | 25/12/2026 | Um processo por ditado, que termina em seguida | o modelo carrega em um segundo. Parado, o serviço usa 27 MB em vez de cerca de 800 MB |
 | 25/12/2026 | Leitura pela voz do navegador, só as instaladas por padrão | sem custo. As vozes on-line mandam o texto para fora, então dependem do dono |
 | 25/12/2026 | O servidor decide se um pedido de remarcação é ambíguo | o modelo de IA tende a preencher o que falta. Só vale o horário que o dono escreveu |
+| 25/12/2026 | Leitura do código pelo chat é uma permissão por repositório, e o código não é copiado | acompanhar títulos não autoriza mandar o código à IA. Ler na hora traz a versão atual e não cria outra cópia. O custo: algumas chamadas ao GitHub por pergunta |
 
 ## Diferenças em relação ao plano original
 

@@ -99,7 +99,7 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/github/retry` | tenta de novo uma conexão suspensa | confirmação nos últimos 5 minutos |
 | `POST /api/v1/github/repositories` | acompanha um repositório: `id` e `context` | confirmação nos últimos 5 minutos |
 | `GET, DELETE /api/v1/github/repositories/{id}` | lista o que está em aberto; remove do Dephus | segundo fator |
-| `PATCH /api/v1/github/repositories/{id}` | liga ou desliga a escrita, com `can_write`, ou o envio de código, com `can_push` | confirmação nos últimos 5 minutos |
+| `PATCH /api/v1/github/repositories/{id}` | liga ou desliga a leitura do código pelo chat, com `can_read_code`, a escrita, com `can_write`, ou o envio de código, com `can_push` | confirmação nos últimos 5 minutos |
 | `GET /api/v1/google-calendar` | situação, calendários e últimos envios. Nunca traz a chave | segundo fator |
 | `PUT /api/v1/google-calendar` | grava a chave: `key`, com o texto do arquivo JSON | confirmação nos últimos 5 minutos |
 | `DELETE /api/v1/google-calendar` | desconecta e apaga chave, cópias e fila | segundo fator |

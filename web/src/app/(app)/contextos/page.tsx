@@ -184,8 +184,8 @@ function ContextRow({
           <span>
             <span className="block font-medium">Ferramentas no chat</span>
             <span className="text-muted">
-              O modelo consulta tarefas, agenda, arquivos e Skills deste contexto. O que ele ler vai
-              para o provedor de IA
+              O modelo consulta tarefas, agenda, arquivos, projetos do GitHub e Skills deste contexto. O
+              que ele ler vai para o provedor de IA
             </span>
           </span>
         </label>

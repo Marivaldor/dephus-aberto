@@ -39,6 +39,7 @@ class Repository(ContextScopedModel):
     github_id = models.BigIntegerField()
     name = models.CharField(max_length=200)  # dono/repositório
     private = models.BooleanField(default=True)
+    can_read_code = models.BooleanField(default=False)  # o chat abre arquivos
     can_write = models.BooleanField(default=False)  # issues e comentários
     can_push = models.BooleanField(default=False)  # ramos novos e pull requests
     default_branch = models.CharField(max_length=255, blank=True)

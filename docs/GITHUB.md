@@ -20,7 +20,7 @@ Pré-requisito: Dephus rodando, com o `worker` de pé.
 | Actions | leitura | resultado dos testes |
 | Issues | leitura e escrita | só se quiser que o Dephus crie issues e comente nelas |
 | Pull requests | leitura e escrita | só se quiser comentar em pull requests sem dar escrita em Issues, ou abrir pull requests pela tela Código |
-| Contents | leitura | só se quiser corrigir código pela tela Código |
+| Contents | leitura | só se quiser que o chat analise o código, ou corrigir pela tela Código |
 | Contents | leitura e escrita | só se quiser enviar ramos pela tela Código |
 
 Token clássico (`ghp_`) não é aceito, porque dá acesso a todos os repositórios da conta. Uma organização pode exigir aprovação do token: até lá, os repositórios dela não aparecem. Nunca envie o token por chat ou e-mail. Se ele vazar, apague-o em Settings, Developer settings, Personal access tokens, Fine-grained tokens.
@@ -28,7 +28,7 @@ Token clássico (`ghp_`) não é aceito, porque dá acesso a todos os repositór
 ## O que é lido e guardado
 
 - A cada cinco minutos: issues e pull requests em aberto e a última execução de cada fluxo do GitHub Actions, no ramo principal e nos pull requests. **Atualizar agora** antecipa.
-- Ficam guardados título, número, autor, etiquetas, datas e situação. O texto, os comentários e o código não são lidos para a cópia. O código e o texto de uma issue só são lidos quando você pede uma correção em [Código](CODIGO.md).
+- Ficam guardados título, número, autor, etiquetas, datas e situação. O texto, os comentários e o código não são lidos para a cópia. O código só é lido quando você pede uma correção em [Código](CODIGO.md) ou pergunta no chat sobre um projeto liberado para isso. O texto de uma issue, só na correção.
 - Cada repositório pertence a um só contexto. Contexto que exige autorização formal, como o Profissional, não recebe repositório sem a referência registrada. Se ela for retirada, a leitura para e os itens somem das telas.
 - Limites: 20 repositórios, 500 issues e 500 pull requests em aberto por repositório. O que passar disso, ou o que o token não puder ler, aparece como aviso na tela.
 - Revisão pedida a um time, e não a você, não é reconhecida.
@@ -40,9 +40,20 @@ Token clássico (`ghp_`) não é aceito, porque dá acesso a todos os repositór
 | Monitoramento e avisos | testes com falha, revisão pedida a você, issues atribuídas, pull requests seus parados e problema na conexão |
 | Resumo do dia | seção Projetos no GitHub, com aviso se a cópia estiver velha |
 | Automações | relatório Projetos no GitHub, duas medidas e o modelo Issues por prioridade |
-| Chat | a ferramenta Consultar GitHub, nos contextos com ferramentas ligadas |
+| Chat | títulos, testes e, se liberado, o código, nos contextos com ferramentas ligadas |
 
 A prioridade vem das etiquetas: `P0`, `P1`, `alta`, `high`, `urgente` e `critical` são alta; `P3`, `P4`, `baixa` e `low`, baixa.
+
+## Analisar projetos no chat
+
+1. No GitHub, o token precisa de **Contents**, em leitura. Dá para editar um token que já existe, sem gerar outro.
+2. Em **Contextos**, ligue **Ferramentas no chat** no contexto do repositório.
+3. Em **GitHub**, ligue **Permitir leitura do código** no repositório.
+4. No chat desse contexto, pergunte, por exemplo: "Analise o projeto dono/nome e aponte os três maiores riscos, com o arquivo de cada um."
+
+O chat vê a lista de arquivos e o README e escolhe o que abrir, sempre no ramo principal. São até 6 arquivos e 24 mil caracteres por consulta, com até 5 rodadas de consulta por resposta. Um projeto grande pede perguntas por parte. O que ele ler vai para o provedor de IA e conta no gasto. Nada do código fica guardado no registro da consulta, só os caminhos pedidos, mas o que a resposta citar fica na conversa.
+
+Não são abertos: arquivos com cara de segredo (`.env`, chaves, credenciais), textos com algo parecido com uma chave, arquivos com mais de 200 mil bytes, atalhos e pastas como `node_modules`. O filtro procura padrões comuns e pode falhar.
 
 ## Escrever no GitHub
 

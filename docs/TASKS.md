@@ -171,6 +171,13 @@ Aceite da F07, coberto por `voice/tests`, `test_voice.py`, `test_reschedule.py` 
 - [ ] Repetir com a voz do dono, em celular, Safari e Firefox
 - [ ] Repetir com um modelo de IA real no chat
 
+Análise de projetos no chat, a pedido do dono, coberta por `test_github.py` e pelo teste de navegador:
+
+- [x] O chat lista os arquivos, lê o README e abre os arquivos de um repositório liberado
+- [x] Sem a permissão, em outro contexto ou com cara de segredo, nada é aberto
+- [x] Com algo desligado, o chat diz o que ligar
+- [ ] Repetir com a conta do GitHub e o modelo de IA do dono
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação

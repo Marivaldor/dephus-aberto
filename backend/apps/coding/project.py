@@ -6,28 +6,14 @@ import io
 import re
 import zipfile
 
+from apps.core.source import MAX_FILE, SECRET_TEXT, as_text, blocked, ignored, safe
+
 MAX_ZIP = 10 * 1024**2
 MAX_FILES = 300
-MAX_FILE = 200_000
 MAX_TOTAL = 3_000_000
 MAX_CHANGED = 20
 MAX_DIFF = 200_000
 
-IGNORED = {
-    ".git", ".hg", ".idea", ".mypy_cache", ".next", ".pytest_cache", ".ruff_cache", ".tox",
-    ".venv", "__pycache__", "build", "dist", "node_modules", "target", "vendor", "venv",
-}  # fmt: skip
-_SECRET_NAME = re.compile(
-    r"(?i)(^\.env(?!\.(example|exemplo|sample|template)$)|\.(pem|key|p12|pfx|jks|kdbx|keystore)$"
-    r"|^id_(rsa|dsa|ecdsa|ed25519)|^\.(npmrc|pypirc|netrc|pgpass|htpasswd)$"
-    r"|^(credentials?|secrets?)(\.|$))"
-)
-_SECRET_TEXT = re.compile(
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{30,}"
-    r"|\bgithub_pat_[A-Za-z0-9_]{30,}"
-    r"|\bAKIA[A-Z0-9]{16}\b|\bsk-[A-Za-z0-9_-]{24,}|\bxox[abprs]-[A-Za-z0-9-]{20,}"
-    r"|\bAIza[A-Za-z0-9_-]{35}"
-)
 # Mudar estes arquivos muda o que roda fora daqui, com outras permissões.
 _PROTECTED = re.compile(
     r"(?i)^(\.github|\.gitlab|\.circleci|\.husky|\.git)/|^(\.gitlab-ci\.yml|\.gitmodules"
@@ -44,25 +30,8 @@ class Refused(Exception):
     """O texto é mostrado ao dono."""
 
 
-def safe(path: str) -> bool:
-    parts = path.split("/")
-    odd = re.search(r"[\x00-\x1f\x7f\\:]", path)
-    return not odd and len(path) <= 300 and not {"", ".", ".."} & set(parts)
-
-
 def is_test(path: str) -> bool:
     return bool(_TEST.search(path))
-
-
-def blocked(path: str) -> str:
-    """Por que o arquivo não entra na cópia, decidido só pelo nome."""
-    if not safe(path):
-        return "caminho inválido"
-    return "pode conter segredo" if _SECRET_NAME.search(path.rpartition("/")[2]) else ""
-
-
-def ignored(path: str) -> bool:
-    return bool(IGNORED & set(path.split("/")[:-1]))
 
 
 class Collector:
@@ -90,16 +59,9 @@ class Collector:
             raise Refused(f"O projeto tem {count} arquivos. O limite é {MAX_FILES}.")
 
     def add(self, path: str, data: bytes) -> None:
-        if len(data) > MAX_FILE:
-            return self.skip(path, "grande demais")
-        try:
-            text = data.decode("utf-8")
-        except UnicodeDecodeError:
-            return self.skip(path, "não é texto")
-        if "\0" in text:
-            return self.skip(path, "não é texto")
-        if _SECRET_TEXT.search(text):
-            return self.skip(path, "contém algo parecido com uma chave ou senha")
+        text, reason = as_text(data)
+        if reason:
+            return self.skip(path, reason)
         self.total += len(text)
         if self.total > MAX_TOTAL:
             raise Refused("O projeto passa de 3 MB de texto.")
@@ -175,7 +137,7 @@ def apply(files: dict, changes: dict, edits: list) -> tuple[dict, list[str]]:
         elif text is not None and (len(text) > MAX_FILE or "\0" in text):
             del changes[path]
             refused.append(f"{path}: o arquivo ficaria grande demais ou inválido.")
-        elif text is not None and _SECRET_TEXT.search(text):
+        elif text is not None and SECRET_TEXT.search(text):
             del changes[path]
             refused.append(f"{path}: a edição traz algo parecido com uma chave ou senha.")
     for path in list(changes)[MAX_CHANGED:]:

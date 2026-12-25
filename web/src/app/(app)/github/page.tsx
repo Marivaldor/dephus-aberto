@@ -94,7 +94,7 @@ export default function GithubPage() {
       {(data.state === "conectado" || data.repositories.length > 0) && (
         <Section
           title="Repositórios"
-          note="Cada repositório pertence a um só contexto e é lido a cada cinco minutos. O Dephus guarda os títulos. O código só é copiado quando você pede uma correção."
+          note="Cada repositório pertence a um só contexto e é lido a cada cinco minutos. O Dephus guarda os títulos. O código só é lido quando você pede uma correção ou libera a leitura pelo chat."
         >
           <ul className="divide-y divide-line border-y border-line">
             {data.repositories.length === 0 && (
@@ -147,7 +147,11 @@ function Repository({
   onRemoved,
 }: {
   repository: GithubRepository;
-  allow: (changes: { can_write?: boolean; can_push?: boolean }) => Promise<boolean>;
+  allow: (changes: {
+    can_read_code?: boolean;
+    can_write?: boolean;
+    can_push?: boolean;
+  }) => Promise<boolean>;
   onRemoved: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -194,6 +198,12 @@ function Repository({
             </Button>
           )}
           {open && <Items key={repository.synced_at} id={repository.id} />}
+          <Permission
+            title="Permitir leitura do código"
+            note="O chat pode abrir os arquivos deste projeto para responder a você. O que ele ler vai para o provedor de IA. O token precisa de Contents em leitura, e o contexto, de Ferramentas no chat."
+            checked={repository.can_read_code}
+            change={(can_read_code) => void allow({ can_read_code })}
+          />
           <Permission
             title="Permitir propostas de escrita"
             note="O chat pode preparar issues e comentários. Nada sai sem a sua aprovação."
@@ -368,7 +378,8 @@ function TokenForm({ save }: { save: (token: string) => Promise<boolean> }) {
           , escolha uma validade e marque só os repositórios desejados.
         </li>
         <li>
-          Em permissões, dê leitura a Issues, Pull requests e Actions. Para o Dephus criar issues e
+          Em permissões, dê leitura a Issues, Pull requests, Actions e Contents. Contents permite ao
+          chat analisar o código dos projetos que você liberar. Para o Dephus criar issues e
           comentar, troque Issues para leitura e escrita.
         </li>
         <li>Cole o token aqui. Ele é cifrado e não aparece de novo.</li>

@@ -48,6 +48,7 @@
 - Excluir um plano não apaga as tarefas e os compromissos criados a partir dele.
 - Excluir um arquivo não apaga o que o modelo já escreveu a partir dele nas conversas, nem os backups antigos.
 - Um arquivo pode conter ordens para enganar o modelo. Com as ferramentas ligadas, ele também pode levar o modelo a consultar outros dados do mesmo contexto, que vão ao provedor de IA já escolhido, ou a preparar uma proposta enganosa. Leia a proposta antes de aprovar. Só as propostas para o GitHub, o Google Agenda, o Notion e os servidores MCP podem levar algo para fora, e só depois da sua aprovação: confira o texto e quem tem acesso ao destino.
+- Com **Permitir leitura do código** ligado, o chat pode abrir qualquer arquivo de texto do ramo principal daquele repositório, e o que ler vai para o provedor de IA. O filtro de segredos procura nomes e padrões comuns e pode falhar: não guarde segredo em repositório.
 - As instruções e a descrição de uma Skill ligada têm peso sobre o modelo. Leia o `SKILL.md` antes de ativar uma Skill feita por outra pessoa.
 - Uma Skill com permissão pode devolver os dados que leu, e eles vão ao provedor de IA junto com a resposta.
 - O Python das Skills é a versão 3.12.0, compilada pela VMware Labs e conferida por SHA-256. Falhas dela ficam contidas no isolamento, que depende do Wasmtime: mantenha-o atualizado.

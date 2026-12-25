@@ -39,7 +39,7 @@ def generate_reply(owner_id: str, message_id: str) -> None:
     # Daqui em diante, o banco só mostra o contexto da conversa.
     with data_scope(owner_id, context_id):
         reply = Message.objects.select_related("context").get(pk=message_id)
-        prompt = services.build_prompt(reply)
+        prompt = services.build_prompt(reply, tools.guidance(reply))
         toolbox = tools.toolbox(reply)
     try:
         result = stream_reply(

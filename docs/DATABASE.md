@@ -64,7 +64,7 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`notifications_notification`**: avisos, com motivo de retenção, entrega, grupo, leitura e retorno do dono. **`notifications_notificationsettings`**: silêncio e limite diário.
 
-**`github_connection`**: uma por dono, com token cifrado, conta e lista de repositórios. **`github_repository`**: repositório escolhido e seu contexto, permissões de escrita e de envio de código, e situação da leitura; o banco impede o mesmo em dois contextos. **`github_item`** e **`github_check`**: cópia das issues, pull requests e testes, só com títulos. **`github_submission`**: cada envio aprovado e sua situação. O texto é apagado quando o envio termina, e o registro fica por 30 dias.
+**`github_connection`**: uma por dono, com token cifrado, conta e lista de repositórios. **`github_repository`**: repositório escolhido e seu contexto, permissões de leitura do código, de escrita e de envio de código, e situação da leitura; o banco impede o mesmo em dois contextos. **`github_item`** e **`github_check`**: cópia das issues, pull requests e testes, só com títulos. **`github_submission`**: cada envio aprovado e sua situação. O texto é apagado quando o envio termina, e o registro fica por 30 dias.
 
 **`gcalendar_connection`**: uma por dono, com a chave da conta de serviço cifrada. **`gcalendar_submission`**: cada compromisso aprovado para o Google e sua situação. Fica por 30 dias.
 

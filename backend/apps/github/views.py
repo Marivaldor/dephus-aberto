@@ -87,6 +87,7 @@ class GithubView(ScopedAPIView):
             "context": row.context.slug,
             "context_name": row.context.name,
             "blocked": hidden,
+            "can_read_code": row.can_read_code,
             "can_write": row.can_write,
             "can_push": row.can_push,
             "branch": row.default_branch,
@@ -182,6 +183,11 @@ class RepositoryListView(GithubView):
 
 class RepositoryView(GithubView):
     http_method_names = ["get", "patch", "delete"]
+    changes = {
+        "can_read_code": services.allow_reading,
+        "can_push": services.allow_push,
+        "can_write": services.allow_write,
+    }
 
     def find(self, pk) -> Repository:
         return get_object_or_404(Repository.objects.select_related("context"), pk=pk)
@@ -195,10 +201,9 @@ class RepositoryView(GithubView):
         return Response(ItemSerializer(items, many=True).data)
 
     def patch(self, request, pk):
-        name = "can_push" if "can_push" in request.data else "can_write"
+        name = next((n for n in self.changes if n in request.data), "can_write")
         allowed = serializers.BooleanField().run_validation(request.data.get(name))
-        change = services.allow_push if name == "can_push" else services.allow_write
-        self.run(change, self.find(pk), allowed, request._request)
+        self.run(self.changes[name], self.find(pk), allowed, request._request)
         return self.answer()
 
     def delete(self, request, pk):

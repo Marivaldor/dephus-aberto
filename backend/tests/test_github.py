@@ -15,6 +15,8 @@ from apps.automations import reports
 from apps.briefing import services as briefing
 from apps.briefing.models import BriefingItem, Section
 from apps.chat import tasks as chat_tasks
+from apps.chat import tools as tools_of_chat
+from apps.chat.models import Message
 from apps.contexts.models import AutonomyLevel, Context
 from apps.core.db import activate_scope, data_scope
 from apps.github import client, outbox, services, simulated, sync, tasks
@@ -565,6 +567,155 @@ def test_chat_reads_the_copy_and_does_not_keep_the_titles(signed_in, owner, repo
     assert reply["tools"][0]["result"] == "Itens em aberto enviados: 1."
     other = talk(signed_in, owner, queue, "use consultar_github {}", "pessoal")
     assert not other["tools"] or not other["tools"][0]["ok"]
+
+
+def allow_code(browser, repository, allowed=True):
+    path = f"{URL}/repositories/{repository.pk}"
+    assert browser.send("patch", path, {"can_read_code": allowed}).status_code == 200
+
+
+def change_code(**files):
+    state = simulated.load()
+    state["code"]["501"]["main"].update(files)
+    simulated.save(state)
+
+
+def ask_files(browser, owner, queue, *files, **more):
+    order = json.dumps({"repositorio": APP, "arquivos": files, **more})
+    return talk(browser, owner, queue, f"use ler_arquivos_github {order}")
+
+
+def test_code_needs_its_own_permission(signed_in, owner, repository, queue):
+    enable_chat(owner)
+    assert not repository.can_read_code
+    refused = ask_files(signed_in, owner, queue, "loja/frete.py")
+    assert not refused["tools"] or not refused["tools"][0]["ok"]
+    assert "total > 100" not in refused["content"]
+    allow_code(signed_in, repository)
+    assert "total > 100" in ask_files(signed_in, owner, queue, "loja/frete.py")["content"]
+    allow_code(signed_in, repository, False)
+    assert "total > 100" not in ask_files(signed_in, owner, queue, "loja/frete.py")["content"]
+
+
+def test_permission_needs_recent_second_factor(signed_in, owner, repository, monkeypatch):
+    from apps.core.api import RecentSecondFactor
+
+    monkeypatch.setattr(RecentSecondFactor, "has_permission", lambda *args: False)
+    path = f"{URL}/repositories/{repository.pk}"
+    assert signed_in.send("patch", path, {"can_read_code": True}).status_code == 403
+
+
+def test_chat_sees_the_project_without_secrets(signed_in, owner, repository, queue):
+    enable_chat(owner)
+    allow_code(signed_in, repository)
+    order = json.dumps({"repositorio": APP})
+    reply = talk(signed_in, owner, queue, f"use ver_projeto_github {order}")
+    assert "- loja/frete.py" in reply["content"] and "Loja fictícia" in reply["content"]
+    assert ".env" not in reply["content"] and "conter segredo: 1" in reply["content"]
+    # O código e a lista não ficam guardados no registro da ferramenta.
+    assert reply["tools"][0]["result"].startswith("Lista de ")
+    folder = json.dumps({"repositorio": APP, "pasta": "loja/"})
+    reply = talk(signed_in, owner, queue, f"use ver_projeto_github {folder}")
+    assert "- loja/pedido.py" in reply["content"] and "test_frete" not in reply["content"]
+
+
+def test_chat_never_opens_secrets_nor_invented_paths(signed_in, owner, repository, queue):
+    enable_chat(owner)
+    allow_code(signed_in, repository)
+    change_code(**{"config.py": 'CHAVE = "AIza' + "a" * 35 + '"', "node_modules/x.js": "oculto()"})
+    files = [".env", "config.py", "node_modules/x.js", "../fora.py", "nada.py", "README.md"]
+    reply = ask_files(signed_in, owner, queue, *files)
+    assert "Loja fictícia" in reply["content"]
+    for secret in ("ficticia\n", "AIzaa", "oculto()"):
+        assert secret not in reply["content"]
+    assert reply["tools"][0]["result"].startswith("Arquivos enviados: 1 de 6")
+
+
+def test_long_file_is_cut_and_continues(signed_in, owner, repository, queue):
+    enable_chat(owner)
+    allow_code(signed_in, repository)
+    change_code(**{"longo.py": "\n".join(f"linha_{n} = {n}" for n in range(1, 4001))})
+    activate_scope(owner.pk)
+    order = tools_of_chat.CodeFiles(repositorio=APP, arquivos=["longo.py", "README.md"])
+    first = read_directly(repository, order)
+    assert len(first.text) <= tools_of_chat.MAX_CODE and "Loja fictícia" in first.text
+    following = int(first.text.split("linha_inicial ")[1].split(")")[0])
+    assert f"linha_{following - 1} = " in first.text and f"linha_{following} = " not in first.text
+    order = tools_of_chat.CodeFiles(repositorio=APP, arquivos=["longo.py"], linha_inicial=following)
+    assert f"linha_{following} = " in read_directly(repository, order).text
+
+
+def read_directly(repository, order):
+    reply = Message(owner=repository.owner, context=repository.context)
+    return tools_of_chat._project_files(reply, order)
+
+
+def test_big_project_is_summed_up_by_folder():
+    paths = [f"app/modulo{n}/parte{m}.py" for n in range(40) for m in range(40)] + ["README.md"]
+    text = tools_of_chat._outline(paths, 2000)
+    assert "- app/modulo7/ (arquivos: 40)" in text and "- README.md" in text
+    assert len(text) <= 2000
+
+
+def test_code_of_another_context_is_out_of_reach(signed_in, owner, repository, queue):
+    allow_code(signed_in, repository)
+    enable_chat(owner, "pessoal")
+    order = json.dumps({"repositorio": APP, "arquivos": ["loja/frete.py"]})
+    reply = talk(signed_in, owner, queue, f"use ler_arquivos_github {order}", "pessoal")
+    assert "total > 100" not in reply["content"]
+
+
+def test_token_without_contents_is_explained(signed_in, owner, repository, queue):
+    enable_chat(owner)
+    allow_code(signed_in, repository)
+    simulated.change(denied=["/git/"])
+    reply = ask_files(signed_in, owner, queue, "README.md")
+    assert not reply["tools"][0]["ok"] and "Contents" in reply["tools"][0]["result"]
+
+
+def test_code_is_read_outside_a_transaction(signed_in, owner, repository, queue, monkeypatch):
+    enable_chat(owner)
+    allow_code(signed_in, repository)
+    levels, answer = [], simulated.answer
+    before = len(database.savepoint_ids)
+
+    def spy(*args):
+        levels.append(len(database.savepoint_ids))
+        return answer(*args)
+
+    monkeypatch.setattr(simulated, "answer", spy)
+    assert ask_files(signed_in, owner, queue, "README.md")["tools"][0]["ok"]
+    assert levels and set(levels) == {before}
+
+
+def guidance(owner, slug):
+    activate_scope(owner.pk)
+    context = Context.objects.get(slug=slug)
+    return tools_of_chat.guidance(Message(owner=owner, context=context))
+
+
+def test_chat_knows_what_is_switched_off(signed_in, owner):
+    assert "Ferramentas no chat" in guidance(owner, "desenvolvimento")
+    enable_chat(owner)
+    enable_chat(owner, "pessoal")
+    assert "não está conectado" in guidance(owner, "desenvolvimento")
+    connect(signed_in, owner)
+    assert "nenhum repositório" in guidance(owner, "desenvolvimento")
+    found = choose(signed_in, owner)
+    assert APP in guidance(owner, "desenvolvimento")
+    assert APP not in guidance(owner, "pessoal")  # um contexto não sabe do outro
+    allow_code(signed_in, found)
+    assert guidance(owner, "desenvolvimento") == ""
+
+
+def test_guidance_reaches_the_model(signed_in, owner, queue, monkeypatch):
+    seen = []
+    real = chat_tasks.stream_reply
+    monkeypatch.setattr(
+        chat_tasks, "stream_reply", lambda **k: seen.append(str(k["messages"])) or real(**k)
+    )
+    talk(signed_in, owner, queue, "Consegue analisar meus projetos?", "pessoal")
+    assert "Contextos, Pessoal, na opção Ferramentas no chat" in seen[0]
 
 
 def test_chat_proposal_always_waits(signed_in, owner, repository, queue, approved):

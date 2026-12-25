@@ -956,6 +956,7 @@ export type GithubRepository = {
   context: string;
   context_name: string;
   blocked: boolean;
+  can_read_code: boolean;
   can_write: boolean;
   can_push: boolean;
   branch: string;

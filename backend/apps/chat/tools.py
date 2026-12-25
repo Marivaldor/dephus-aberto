@@ -8,6 +8,7 @@ passam pelo portão e sempre esperam o dono, porque um texto lido pode ter influ
 import json
 import logging
 import secrets
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
@@ -28,7 +29,9 @@ from apps.chat.models import FileUse, Message, Role, ToolCall
 from apps.contexts.models import AutonomyLevel, Context
 from apps.core.db import data_scope
 from apps.gcalendar import services as gcalendar
+from apps.github import code
 from apps.github import services as github
+from apps.github.client import Failure
 from apps.knowledge import services as knowledge
 from apps.mcp import services as mcp
 from apps.mcp.models import Mode, ServerTool
@@ -43,6 +46,8 @@ from apps.todo.services import CREATE as CREATE_TASK
 logger = logging.getLogger(__name__)
 
 MAX_RESULT = 8_000
+MAX_CODE = 24_000  # código de um projeto, por consulta
+MAX_README = 4_000
 MAX_ARGUMENTS = 40_000
 MAX_PROPOSALS = 5  # por resposta
 MAX_FILE_USES = 30
@@ -61,6 +66,7 @@ class Outcome:
     shown: str = ""  # o que fica guardado, quando difere
     action: ActionRequest | None = None
     options: list = field(default_factory=list)  # ações prontas, à espera da escolha do dono
+    limit: int = MAX_RESULT
 
 
 class _Arguments(BaseModel):
@@ -111,6 +117,21 @@ class NewTime(_Arguments):
 class ProjectQuery(_Arguments):
     repositorio: str = Field(default="", max_length=200, description="Vazio consulta todos")
     busca: str = Field(default="", max_length=100, description="Palavra do título ou etiqueta")
+
+
+class CodeTree(_Arguments):
+    repositorio: str = Field(max_length=200, description="No formato dono/nome")
+    pasta: str = Field(default="", max_length=300, description="Vazio mostra o projeto inteiro")
+
+
+class CodeFiles(_Arguments):
+    repositorio: str = Field(max_length=200, description="No formato dono/nome")
+    arquivos: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(
+        min_length=1, max_length=6, description="Caminhos como aparecem em ver_projeto_github"
+    )
+    linha_inicial: int = Field(
+        default=1, ge=1, description="Para continuar um arquivo cortado. Peça só ele"
+    )
 
 
 class NewIssue(_Arguments):
@@ -397,6 +418,90 @@ def _projects(reply: Message, args: ProjectQuery) -> Outcome:
     return Outcome("\n".join(lines), f"Itens em aberto enviados: {count}.")
 
 
+def _browse(reply: Message, name: str) -> code.Snapshot:
+    def beat():
+        if not stream.beat(reply.pk):
+            raise Refused("Leitura interrompida pelo dono.")
+
+    return code.browse(reply.context, name, beat)
+
+
+def _outline(paths: list[str], room: int) -> str:
+    """Todos os caminhos, se couberem. Senão, as pastas mais fundas viram uma linha com o total."""
+    deepest = max((path.count("/") for path in paths), default=0)
+    for depth in range(deepest, -1, -1):
+        lines = Counter()
+        for path in paths:
+            parts = path.split("/")
+            short = len(parts) - 1 <= depth
+            lines[path if short else "/".join(parts[: depth + 1]) + "/"] += 1
+        text = "\n".join(
+            f"- {line} (arquivos: {count})" if line.endswith("/") else f"- {line}"
+            for line, count in sorted(lines.items())
+        )
+        if len(text) <= room:
+            return text
+    return text[:room].rpartition("\n")[0] + "\n(lista cortada: peça uma pasta)"
+
+
+def _project_tree(reply: Message, args: CodeTree) -> Outcome:
+    found = _browse(reply, args.repositorio)
+    folder = args.pasta.strip("/")
+    paths = [p for p in found.files if not folder or p.startswith(folder + "/")]
+    if not paths:
+        raise Refused("Nenhum arquivo legível aqui.")
+    lines = [f"{found.name}, ramo {found.branch}, commit {found.commit[:7]}"]
+    lines.append(f"Arquivos{f' em {folder}' if folder else ''}: {len(paths)}")
+    if found.truncated:
+        lines.append("Atenção: o GitHub cortou a lista. O projeto tem mais arquivos.")
+    if found.withheld:
+        lines.append(f"Fora da lista, por poderem conter segredo: {found.withheld}")
+    about = ""
+    readme = next((p for p in sorted(paths) if p.lower() in ("readme.md", "readme")), "")
+    if readme:
+        text, _ = found.read(readme)
+        cut = " (começo)" if len(text) > MAX_README else ""
+        about = f"\n\n{readme}{cut}:\n{text[:MAX_README]}" if text else ""
+    head = "\n".join(lines) + "\n"
+    listed = _outline(paths, MAX_CODE - len(head) - len(about) - 100)
+    shown = f"Lista de {len(paths)} arquivos enviada."
+    return Outcome(head + listed + about, shown, limit=MAX_CODE)
+
+
+def _project_files(reply: Message, args: CodeFiles) -> Outcome:
+    if args.linha_inicial > 1 and len(args.arquivos) > 1:
+        raise Refused("Para continuar um arquivo, peça só ele.")
+    found = _browse(reply, args.repositorio)
+    wanted = list(dict.fromkeys(path.removeprefix("/") for path in args.arquivos))
+    parts, sent = [f"{found.name}, ramo {found.branch}, commit {found.commit[:7]}"], 0
+    room = MAX_CODE - 300 * (len(wanted) + 1)
+    for position, path in enumerate(wanted):
+        text, reason = found.read(path)
+        if reason:
+            parts.append(f"{path}: não lido, {reason}.")
+            continue
+        share = room // (len(wanted) - position)  # o que um arquivo curto não usa passa adiante
+        lines, taken, size = text.splitlines(), [], 0
+        for line in lines[args.linha_inicial - 1 :]:
+            if size + len(line) + 1 > share:
+                break
+            taken.append(line)
+            size += len(line) + 1
+        room -= size
+        last = args.linha_inicial - 1 + len(taken)
+        if not taken and last < len(lines):
+            parts.append(f"{path}: não lido, a linha {last + 1} é longa demais.")
+            continue
+        sent += 1
+        note = f"linhas {args.linha_inicial} a {last} de {len(lines)}" if lines else "vazio"
+        if last < len(lines):
+            note += f", cortado: continue com linha_inicial {last + 1}"
+        parts.append(f"{path} ({note}):\n" + "\n".join(taken))
+    # O código não fica guardado: o que volta à tela é só o que foi pedido e quanto saiu.
+    shown = f"Arquivos enviados: {sent} de {len(wanted)}, no commit {found.commit[:7]}."
+    return Outcome("\n\n".join(parts), shown, limit=MAX_CODE)
+
+
 def _to_github(reply, tool, name: str, summary: str, preview: list, **arguments) -> Outcome:
     try:
         repository = github.writable(name)
@@ -475,6 +580,10 @@ def _has_notion(context: Context) -> bool:
     return bool(notion.writable(context))
 
 
+def _has_code(context: Context) -> bool:
+    return github.readable(context).exists()
+
+
 def _can_write(context: Context) -> bool:
     return github.repositories().filter(context=context, can_write=True).exists()
 
@@ -487,6 +596,7 @@ class ChatTool:
     run: Callable  # (resposta, argumentos) -> Outcome
     proposes: bool = False
     available: Callable = lambda context: True
+    remote: bool = False  # chama a rede: roda fora de transação
 
 
 TOOLS = {
@@ -561,10 +671,28 @@ TOOLS = {
     "consultar_github": ChatTool(
         "Consultar GitHub",
         "Lista issues e pull requests em aberto e os resultados dos testes nos repositórios deste "
-        "contexto. Traz só títulos, não o texto.",
+        "contexto. Traz só títulos, não o texto. Mostra também quais são os repositórios.",
         ProjectQuery,
         _projects,
         available=_has_projects,
+    ),
+    "ver_projeto_github": ChatTool(
+        "Ver projeto no GitHub",
+        "Mostra os arquivos e o README de um repositório, no ramo principal. É o primeiro passo "
+        "para analisar um projeto.",
+        CodeTree,
+        _project_tree,
+        available=_has_code,
+        remote=True,
+    ),
+    "ler_arquivos_github": ChatTool(
+        "Ler arquivos no GitHub",
+        "Lê até 6 arquivos de um repositório, no ramo principal. Peça de uma vez os que importam "
+        "para a pergunta, e cite o caminho ao falar deles.",
+        CodeFiles,
+        _project_files,
+        available=_has_code,
+        remote=True,
     ),
     "propor_issue": ChatTool(
         "Propor issue no GitHub",
@@ -619,6 +747,25 @@ def _offered(context: Context) -> list[ToolDefinition]:
     ]
 
 
+def guidance(reply: Message) -> str:
+    """O que está desligado, para o chat explicar como ligar em vez de negar que existe."""
+    if gate.is_stopped(reply.owner_id):
+        return (
+            "A parada geral está ativa, então nenhuma ferramenta funciona. Se o pedido depender de "
+            "uma, diga isso ao dono."
+        )
+    if not reply.context.chat_tools:
+        return (
+            "As ferramentas do chat estão desligadas neste contexto. O Dephus tem tarefas, agenda, "
+            "arquivos, Skills, GitHub, Google Agenda, Notion e servidores MCP. Se o pedido "
+            "depender de um deles, não diga que a integração não existe: diga que o dono liga em "
+            f"Contextos, {reply.context.name}, na opção Ferramentas no chat, e que cada integração "
+            "tem a própria tela no menu."
+        )
+    missing = github.missing(reply.context)
+    return " ".join(["Diga só se o pedido depender do GitHub:", *missing]) if missing else ""
+
+
 def toolbox(reply: Message) -> Toolbox | None:
     """Chame no escopo da conversa. Devolve None quando o chat deve responder só com texto."""
     if not reply.context.chat_tools or gate.is_stopped(reply.owner_id):
@@ -649,6 +796,10 @@ def _call(owner_id, context_id, reply_id, name: str, arguments: str, names: set[
         if name in TOOLS:
             label = TOOLS[name].label
             args = TOOLS[name].arguments.model_validate_json(arguments or "{}")
+            if TOOLS[name].remote:
+                outcome = TOOLS[name].run(reply, args)
+                with data_scope(owner_id, context_id):
+                    return _keep(reply, name, label, arguments, True, outcome, started)
             with data_scope(owner_id, context_id):
                 outcome = TOOLS[name].run(reply, args)
                 return _keep(reply, name, label, arguments, True, outcome, started)
@@ -672,7 +823,10 @@ def _call(owner_id, context_id, reply_id, name: str, arguments: str, names: set[
         outcome = Outcome(skills.use(owner_id, reply.context, slug, json.loads(arguments or "{}")))
     except ValidationError as exc:
         ok, outcome = False, Outcome(f"Argumentos recusados: {manifest.explain(exc)}")
-    except (Refused, skills.Invalid, mcp.Refused) as exc:
+    except Failure as exc:
+        hint = " Para abrir o código, o token precisa da permissão Contents, em leitura."
+        ok, outcome = False, Outcome(f"{exc}{hint if exc.kind == 'negado' else ''}")
+    except (Refused, github.Refused, skills.Invalid, mcp.Refused) as exc:
         ok, outcome = False, Outcome(str(exc))
     except ValueError:
         ok, outcome = False, Outcome("Os argumentos não estão em JSON válido.")
@@ -689,8 +843,8 @@ def _call(owner_id, context_id, reply_id, name: str, arguments: str, names: set[
 def _keep(reply, name, label, arguments, ok, outcome: Outcome, started) -> str:
     """Guarda o que foi pedido e devolvido, na mesma transação da proposta."""
     text = outcome.text.replace("\0", "")
-    if len(text) > MAX_RESULT:
-        text = text[:MAX_RESULT] + "\n(resultado cortado: era maior que o limite)"
+    if len(text) > outcome.limit:
+        text = text[: outcome.limit] + "\n(resultado cortado: era maior que o limite)"
     call = ToolCall.objects.create(
         owner_id=reply.owner_id,
         context_id=reply.context_id,

@@ -869,11 +869,24 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(app.getByText(/espera sua revisão/)).toBeVisible();
   await app.getByRole("checkbox", { name: /Permitir propostas/ }).click();
   await expect(app.getByRole("checkbox", { name: /Permitir propostas/ })).toBeChecked();
+  await app.getByRole("checkbox", { name: /Permitir leitura do código/ }).click();
+  await expect(app.getByRole("checkbox", { name: /Permitir leitura do código/ })).toBeChecked();
   github("testes failure");
   await page.getByRole("button", { name: "Atualizar agora" }).click();
   await expect(app.getByText("falhou em main")).toBeVisible({ timeout: 20_000 });
 
   await page.getByRole("link", { name: "Chat" }).click();
+  await page
+    .getByLabel("Mensagem")
+    .fill(
+      'use ver_projeto_github {"repositorio":"exemplo/aplicativo"}\n' +
+        'use ler_arquivos_github {"repositorio":"exemplo/aplicativo","arquivos":["loja/frete.py"]}',
+    );
+  await page.getByLabel("Mensagem").press("Enter");
+  await expect(page.getByText(/return 0 if total > 100 else 20/).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await shot(page, "75-github-codigo-no-chat");
   await page
     .getByLabel("Mensagem")
     .fill(

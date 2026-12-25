@@ -238,7 +238,7 @@ O `worker` faz uma rodada por minuto, e a tela pode antecipá-la. Uma trava impe
 4. **Identidade.** O repositório é reconhecido pelo número, conferido antes de ler e de escrever. Se o nome passar a outro, nada é lido nem enviado.
 5. **Remoção.** Tirar um repositório apaga a cópia, e `heartbeat` e `briefing` apagam o que derivaram dela.
 
-Os outros módulos leem só a cópia local, por `github.services`.
+Os outros módulos leem só a cópia local, por `github.services`. O código é a exceção: `coding` e o chat o leem na hora, por `github.code`, a pedido do dono, fora de transação e sem guardar no `github`. O que pode ser aberto é decidido em `core/source.py`, igual para os dois.
 
 ## Google Agenda
 

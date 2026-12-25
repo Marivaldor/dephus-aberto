@@ -156,6 +156,12 @@ def remove(repository: Repository, http) -> None:
     forget([repository], "Repositório removido do Dephus.")
 
 
+def allow_reading(repository: Repository, allowed: bool, http) -> None:
+    repository.can_read_code = allowed
+    repository.save(update_fields=["can_read_code"])
+    _log("github.leitura_de_codigo_alterada", repository, http, permitida=allowed)
+
+
 def allow_write(repository: Repository, allowed: bool, http) -> None:
     repository.can_write = allowed
     repository.can_push = repository.can_push and allowed
@@ -211,6 +217,33 @@ def visible(rows, prefix="repository__"):
 
 def repositories():
     return visible(Repository.objects.all(), "")
+
+
+def readable(context: Context):
+    """Repositórios cujos arquivos o chat pode abrir."""
+    return repositories().filter(context=context, can_read_code=True)
+
+
+def missing(context: Context) -> list[str]:
+    """O que o dono precisa ligar para o chat usar o GitHub neste contexto."""
+    connection = Connection.objects.filter(owner_id=context.owner_id).first()
+    state = connection.state if connection else State.REVOKED
+    if state == State.REVOKED:
+        return ["O GitHub não está conectado. O dono conecta na tela GitHub."]
+    if state == State.BLOCKED:
+        return ["A conexão com o GitHub está suspensa. O motivo aparece na tela GitHub."]
+    rows = list(repositories().filter(context=context))
+    if not rows:
+        return [
+            "O GitHub está conectado, mas nenhum repositório foi adicionado a este contexto. O "
+            "dono escolhe os repositórios na tela GitHub, em Acompanhar."
+        ]
+    if closed := [row.name for row in rows if not row.can_read_code]:
+        return [
+            f"Sem permissão para abrir o código de {', '.join(closed)}. O dono liga Permitir "
+            "leitura do código, em cada repositório, na tela GitHub."
+        ]
+    return []
 
 
 def items():

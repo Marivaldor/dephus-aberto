@@ -16,6 +16,10 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `GET, POST /api/v1/contexts/{slug}/conversations` | lista ou inicia conversa com `{"content", "client_id", "attachments"}`. Só `content` é obrigatório. `client_id` (UUID) repetido devolve a conversa já criada, com 200. `attachments` recebe até 5 códigos de arquivos prontos do mesmo contexto | segundo fator |
 | `GET, PATCH, DELETE /api/v1/conversations/{id}` | lê com as mensagens, renomeia ou exclui | segundo fator |
 | `POST /api/v1/conversations/{id}/messages` | envia mensagem, com o mesmo corpo | segundo fator |
+| `GET, PATCH /api/v1/voice` | preferências de voz e prazo de retenção | segundo fator |
+| `POST /api/v1/contexts/{slug}/dictation` | áudio (`audio`, até 10 MB e dois minutos) vira texto. Não envia nada ao chat | segundo fator |
+| `GET, DELETE /api/v1/voice/recordings` | gravações guardadas; `DELETE` apaga todas. Com `/{id}`, ouve ou apaga uma | segundo fator |
+| `POST /api/v1/tool-calls/{id}/choose` | escolhe uma das opções de um pedido ambíguo (`option`, a partir de 0) | segundo fator |
 | `GET, PUT, DELETE /api/v1/push` | situação das notificações no celular, gravação dos arquivos do Firebase (`key` e `app`, como texto) ou desligamento | segundo fator; recente para gravar |
 | `POST /api/v1/push/test` | envia um aviso de teste aos aparelhos | segundo fator |
 | `GET, PUT, DELETE /api/v1/push/device` | usado pelo aplicativo: identificação do projeto, registro com `{"fid", "name"}` e retirada. Vale para a sessão atual | segundo fator |

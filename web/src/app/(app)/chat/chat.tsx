@@ -1,6 +1,6 @@
 "use client";
 
-import { Paperclip, Plus, Trash2 } from "lucide-react";
+import { Paperclip, Plus, Square, Trash2, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -16,9 +16,11 @@ import {
   type Conversation,
   type Memory,
   type Message,
+  type Voice,
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
+import { useSpeech } from "@/lib/speech";
 
 import { Composer, type Question } from "./composer";
 import { ToolCalls } from "./tool-calls";
@@ -36,6 +38,9 @@ export function Chat() {
   const { conversation, messages, activeId, tool, error, reload } = useConversation(id);
   const end = useRef<HTMLDivElement>(null);
   const context = contexts.find((c) => c.slug === slug);
+  const [voice, setVoice] = useState<Voice | null>(null);
+  const blocked = !context || (context.requires_authorization && !context.authorization_reference);
+  const speech = useSpeech(!!voice?.online_voices && !blocked);
 
   useEffect(() => {
     Promise.all([api<Context[]>("/api/v1/contexts"), api<AIOverview>("/api/v1/ai")]).then(
@@ -46,6 +51,24 @@ export function Chat() {
       (cause: Error) => setActionError(cause.message),
     );
   }, []);
+
+  useEffect(() => {
+    // Sem esta leitura o chat segue por texto, sem microfone.
+    api<Voice>("/api/v1/voice").then(setVoice, () => undefined);
+  }, []);
+
+  // Lê só a resposta que terminou com esta tela aberta, nunca o histórico.
+  const followed = useRef("");
+  const last = messages?.at(-1);
+  const { speak } = speech;
+  useEffect(() => {
+    if (activeId) {
+      followed.current = activeId;
+    } else if (followed.current && last?.id === followed.current) {
+      followed.current = "";
+      if (voice?.read_aloud && last.status === "done") speak(last.id, last.content);
+    }
+  }, [activeId, last, voice, speak]);
 
   useEffect(() => {
     let current = true;
@@ -59,9 +82,10 @@ export function Chat() {
   }, [slug, id]);
 
   const lastText = messages?.at(-1)?.content;
+  const lastTools = messages?.at(-1)?.tools.length; // propostas e opções chegam depois do texto
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [lastText, id]);
+  }, [lastText, lastTools, id]);
 
   const open = (conversationId?: string) =>
     router.push(`/chat?contexto=${slug}${conversationId ? `&conversa=${conversationId}` : ""}`);
@@ -119,16 +143,25 @@ export function Chat() {
               overview={overview}
               tool={message.id === activeId ? tool : ""}
               reload={reload}
+              speech={speech}
             />
           ))}
-          <div ref={end} />
+          <div ref={end} className="scroll-mb-32" />
         </div>
         <div className="sticky bottom-0 space-y-3 bg-page pb-4">
           {(error || actionError) && <Notice>{error || actionError}</Notice>}
+          {speech.speaking && (
+            <Button variant="outline" onClick={speech.stop}>
+              <Square className="size-4" aria-hidden />
+              Parar leitura
+            </Button>
+          )}
           <Composer
             key={`${slug} ${id ?? "nova"}`}
             slug={slug}
             busy={!!activeId}
+            voice={!!voice?.enabled}
+            onListen={speech.stop}
             onSend={send}
             onStop={stop}
           />
@@ -215,12 +248,14 @@ function Bubble({
   overview,
   tool,
   reload,
+  speech,
 }: {
   slug: string;
   message: Message;
   overview: AIOverview | null;
   tool: string;
   reload: () => Promise<void>;
+  speech: ReturnType<typeof useSpeech>;
 }) {
   if (message.role === "user") {
     return (
@@ -260,6 +295,16 @@ function Bubble({
         <p className="text-xs text-muted">
           {[message.status === "stopped" && "Interrompida", label].filter(Boolean).join(", ")}
         </p>
+      )}
+      {!waiting && message.content && speech.available && speech.speaking !== message.id && (
+        <button
+          type="button"
+          className="flex min-h-8 cursor-pointer items-center gap-1.5 text-xs text-muted hover:text-ink"
+          onClick={() => speech.speak(message.id, message.content)}
+        >
+          <Volume2 className="size-3.5" aria-hidden />
+          Ouvir
+        </button>
       )}
       {!waiting && message.tools.length > 0 && <ToolCalls calls={message.tools} reload={reload} />}
       {!waiting && message.files.length > 0 && <UsedFiles files={message.files} />}

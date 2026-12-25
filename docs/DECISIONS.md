@@ -96,10 +96,14 @@
 | 25/12/2026 | Rascunho do chat só sai quando o dono toca em Enviar, mesmo com a rede de volta | cada pergunta gasta dinheiro e pode gerar propostas. O assunto pode ter mudado |
 | 25/12/2026 | Anexo é um arquivo comum do contexto, ligado à pergunta | reaproveita leitura isolada, limite de espaço, exclusão e citações. O custo: ele também entra na busca do contexto |
 | 25/12/2026 | Exibição própria do Markdown no aplicativo, sobre o pacote `markdown` | o pacote de tela do Flutter foi encerrado, e assim nenhuma imagem é carregada nem link esconde o destino |
-| 25/12/2026 | Notificação pelo Firebase, com o projeto do próprio dono, informado pelo servidor ao aplicativo | gratuito e sem outro aplicativo no celular. O instalador continua igual para todos. O custo: o Google sabe que um aviso chegou e quando. Proposta, à espera da escolha do dono |
+| 25/12/2026 | Notificação pelo Firebase, com o projeto do próprio dono, informado pelo servidor ao aplicativo | gratuito e sem outro aplicativo no celular. O instalador continua igual para todos. O custo: o Google sabe que um aviso chegou e quando. Escolhido pelo dono |
 | 25/12/2026 | A notificação leva só a quantidade | não expõe o assunto na tela bloqueada nem ao Google |
 | 25/12/2026 | Destino pelo código de instalação (`fid`), e não pelo `token` | o Firebase descontinuou o `token` |
 | 25/12/2026 | Instalador e emulador em um fluxo separado, que só roda quando `app/` muda ou a pedido | são a parte mais demorada, e em repositório privado gastam a cota do GitHub, que bloqueou as execuções por pagamento ou limite de gasto |
+| 25/12/2026 | Transcrição no próprio servidor, com Whisper small | o áudio não sai, não tem custo por uso, e errou menos da metade do que o modelo base. Medições em VOZ.md |
+| 25/12/2026 | Um processo por ditado, que termina em seguida | o modelo carrega em um segundo. Parado, o serviço usa 27 MB em vez de cerca de 800 MB |
+| 25/12/2026 | Leitura pela voz do navegador, só as instaladas por padrão | sem custo. As vozes on-line mandam o texto para fora, então dependem do dono |
+| 25/12/2026 | O servidor decide se um pedido de remarcação é ambíguo | o modelo de IA tende a preencher o que falta. Só vale o horário que o dono escreveu |
 
 ## Diferenças em relação ao plano original
 

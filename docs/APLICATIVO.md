@@ -1,6 +1,6 @@
 # Aplicativo
 
-Aplicativo do Dephus para Android e iPhone, em `app/`. Mostra o resumo do dia, avisos, chat, tarefas e aprovações, e tem a parada geral. Voz vem na próxima entrega.
+Aplicativo do Dephus para Android e iPhone, em `app/`. Mostra o resumo do dia, avisos, chat, tarefas e aprovações, e tem a parada geral. O microfone ainda não está no aplicativo. Pedido ambíguo mostra as opções também aqui.
 
 ## Plataformas testadas
 

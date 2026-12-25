@@ -10,7 +10,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 
 from apps.audit.services import record
-from apps.chat import services, stream
+from apps.chat import services, stream, tools
 from apps.chat.models import ACTIVE, Conversation, FileUse, Message, Role, ToolCall
 from apps.contexts.models import Context
 from apps.core.api import ScopedAPIView
@@ -18,6 +18,7 @@ from apps.core.db import activate_scope, data_scope
 from apps.knowledge.models import Chunk, Document
 from apps.knowledge.models import Status as FileStatus
 from apps.memory.models import MemoryItem
+from apps.policy import gate
 from apps.policy.views import ActionSerializer
 
 CONNECTION_SECONDS = 120
@@ -54,13 +55,28 @@ class UsedFileSerializer(serializers.Serializer):
 
 class ToolCallSerializer(serializers.ModelSerializer):
     action = serializers.SerializerMethodField()
+    options = serializers.SerializerMethodField()
 
     class Meta:
         model = ToolCall
-        fields = ["id", "tool", "label", "arguments", "ok", "result", "duration_ms", "action"]
+        fields = [
+            "id",
+            "tool",
+            "label",
+            "arguments",
+            "ok",
+            "result",
+            "duration_ms",
+            "action",
+            "options",
+        ]
 
     def get_action(self, call):
         return call.action and ActionSerializer(call.action).data
+
+    def get_options(self, call):
+        """Só o que se mostra. Depois da escolha, fica apenas o pedido."""
+        return [] if call.action_id else [option["preview"] for option in call.options]
 
 
 class AttachmentSerializer(serializers.Serializer):
@@ -237,6 +253,20 @@ class StopView(ScopedAPIView):
         message = get_object_or_404(Message, pk=pk, status__in=ACTIVE)
         stream.request_stop(message.pk)
         return Response(status=202)
+
+
+class ChooseView(ScopedAPIView):
+    """O dono escolhe uma das opções de um pedido ambíguo."""
+
+    def post(self, request, pk):
+        found = ToolCall.objects.select_for_update(of=["self"]).select_related("context")
+        call = get_object_or_404(found.exclude(options=[]), pk=pk)
+        position = serializers.IntegerField().run_validation(request.data.get("option"))
+        try:
+            action = tools.choose(call, position, request._request)
+        except gate.Refused as cause:
+            raise exceptions.ValidationError({"detail": str(cause)}) from cause
+        return Response(ActionSerializer(action).data)
 
 
 class EventsView(ScopedAPIView):

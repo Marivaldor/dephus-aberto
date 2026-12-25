@@ -1,0 +1,32 @@
+[project]
+name = "dephus-voice"
+version = "0.21.0"
+description = "Transcrição isolada de fala, no próprio servidor"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "av>=19.1,<20",
+  "faster-whisper>=1.2.1,<2",
+  "numpy>=2.4,<3",
+]
+
+[dependency-groups]
+dev = ["pytest>=9,<10", "ruff>=0.14,<1"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S603"]

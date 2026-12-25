@@ -4,6 +4,16 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.21.0 (25/12/2026)
+
+Entrega 4.4, primeira parte: Modo Voz no painel.
+
+- Ditado no chat, com transcrição no próprio servidor e revisão antes de enviar.
+- Resposta falada opcional, que pode ser interrompida.
+- Remarcar compromissos pelo chat. Pedido ambíguo mostra opções e espera o toque, também no aplicativo.
+- Tela **Voz**, com retenção de áudio desligada por padrão.
+- O chat agora informa à IA o dia da semana.
+
 ## 0.20.0 (em desenvolvimento)
 
 Entrega 4.3: notificações no celular.

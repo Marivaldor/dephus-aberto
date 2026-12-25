@@ -1,6 +1,6 @@
 [project]
 name = "dephus-backend"
-version = "0.20.0"
+version = "0.21.0"
 license = "AGPL-3.0-only"
 description = "Backend do Dephus"
 requires-python = ">=3.13,<3.14"
@@ -57,9 +57,9 @@ root_package = "apps"
 name = "core não depende de nenhum outro módulo"
 type = "forbidden"
 source_modules = ["apps.core"]
-forbidden_modules = ["apps.accounts", "apps.operations", "apps.audit", "apps.contexts", "apps.ai", "apps.notifications", "apps.policy", "apps.memory", "apps.todo", "apps.agenda", "apps.knowledge", "apps.skills", "apps.chat", "apps.erp", "apps.heartbeat", "apps.briefing", "apps.telegram", "apps.automations", "apps.github", "apps.gcalendar", "apps.notion", "apps.mcp"]
+forbidden_modules = ["apps.accounts", "apps.operations", "apps.audit", "apps.contexts", "apps.ai", "apps.notifications", "apps.policy", "apps.memory", "apps.todo", "apps.agenda", "apps.knowledge", "apps.skills", "apps.chat", "apps.erp", "apps.heartbeat", "apps.briefing", "apps.telegram", "apps.automations", "apps.github", "apps.gcalendar", "apps.notion", "apps.mcp", "apps.push", "apps.voice"]
 
 [[tool.importlinter.contracts]]
 name = "Camadas do monólito"
 type = "layers"
-layers = ["apps.accounts", "apps.operations", "apps.automations | apps.telegram | apps.push", "apps.briefing", "apps.heartbeat", "apps.chat | apps.erp | apps.coding", "apps.skills | apps.research | apps.meetings", "apps.planning", "apps.gcalendar | apps.notion | apps.mcp", "apps.memory | apps.todo | apps.agenda | apps.knowledge | apps.github", "apps.policy", "apps.notifications", "apps.ai", "apps.contexts", "apps.audit", "apps.core"]
+layers = ["apps.accounts", "apps.operations", "apps.automations | apps.telegram | apps.push", "apps.briefing", "apps.heartbeat", "apps.chat | apps.erp | apps.coding", "apps.skills | apps.research | apps.meetings", "apps.planning", "apps.gcalendar | apps.notion | apps.mcp", "apps.memory | apps.todo | apps.agenda | apps.knowledge | apps.github | apps.voice", "apps.policy", "apps.notifications", "apps.ai", "apps.contexts", "apps.audit", "apps.core"]

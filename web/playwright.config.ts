@@ -1,3 +1,5 @@
+import { resolve } from "node:path";
+
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
@@ -11,6 +13,13 @@ export default defineConfig({
     channel: "chrome",
     locale: "pt-BR",
     screenshot: "only-on-failure",
-    launchOptions: { executablePath: process.env.E2E_CHROME },
+    launchOptions: {
+      executablePath: process.env.E2E_CHROME,
+      // O microfone toca uma fala gravada, feita com uma voz sintética de licença CC0.
+      args: [
+        "--use-fake-device-for-media-stream",
+        `--use-file-for-fake-audio-capture=${resolve("e2e/fala.wav")}%noloop`,
+      ],
+    },
   },
 });

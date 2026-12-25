@@ -91,6 +91,8 @@ export const ACTIONS: Record<string, string> = {
   "celular.chave_gravada": "Notificações no celular configuradas",
   "celular.chave_recusada": "Firebase recusou a chave",
   "celular.aparelho_registrado": "Celular registrado para avisos",
+  "voz.preferencias": "Preferências de voz alteradas",
+  "voz.gravacoes_apagadas": "Gravações de voz apagadas",
   "celular.desligado": "Notificações no celular desligadas",
   "telegram.token_gravado": "Token do Telegram gravado",
   "telegram.token_recusado": "Telegram recusou o token",

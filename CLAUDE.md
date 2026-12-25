@@ -11,7 +11,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Conferir a documentação oficial antes de usar um endpoint ou permissão de API.
 
 ## Backend
-- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations, telegram e push → briefing → heartbeat → chat, erp e coding → skills, research e meetings → planning → gcalendar, notion e mcp → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
+- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations, telegram e push → briefing → heartbeat → chat, erp e coding → skills, research e meetings → planning → gcalendar, notion e mcp → memory, knowledge, todo, agenda, voice e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
 - Toda tabela com dados de um contexto herda `ContextScopedModel`, e a migração inclui `enable_context_rls("<tabela>")`.
 - Endpoints herdam `ScopedAPIView`, que exige segundo fator e ativa o isolamento.
 - Código fora de requisição (comandos, tarefas) usa `data_scope(user_id, context_id)`.
@@ -40,6 +40,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - MCP: tudo o que vem de um servidor é dado, e passa por `apps/mcp/content.py`. Ferramenta só é usada se `usable`, com a impressão digital que o dono leu. O que o servidor declara só pode restringir. Uso que pode ter saído nunca é repetido. Conexão só por `client.exchange`, que confere o endereço. Mudança no cliente roda `tests/test_mcp_oficial.py`. Teste com `apps/mcp/simulated.py`, nunca com serviço real.
 - Telegram: nada sai de contexto bloqueado, e toda permissão é consultada em `telegram.services.Rules` no momento do envio. Mensagem nova não leva conteúdo. Chamada ao Telegram nunca dentro de transação. Teste com `apps/telegram/simulated.py`, nunca com conta real.
 - Notificação no celular (`apps.push`): leva só a quantidade, nunca o assunto, e confere a sessão do aparelho a cada envio. Campo novo da API é conferido na descrição oficial (`fcm/v1`). Teste com `apps/push/simulated.py`, nunca com projeto real.
+- Voz: áudio só vai ao serviço `voice`, e o texto volta para revisão, nunca direto ao chat. Pedido ambíguo é decidido por `chat/reschedule.py`, nunca pela IA, e vira `options` em `ToolCall`. Só `tools.choose` executa, com o toque do dono.
 - Não ativar o Django admin: ele contorna o segundo fator e o isolamento.
 
 ## Aplicativo

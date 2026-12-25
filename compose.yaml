@@ -23,6 +23,7 @@ x-env: &env
   REDIS_URL: redis://redis:6379/0
   READER_URL: http://reader:8100
   RUNNER_URL: http://runner:8200
+  VOICE_URL: http://voice:8300
   DEPHUS_MCP_PRIVATE_HOSTS: ${DEPHUS_MCP_PRIVATE_HOSTS:-}
   DEPHUS_FILES_LIMIT_MB: ${DEPHUS_FILES_LIMIT_MB:-500}
 
@@ -86,7 +87,7 @@ services:
       DB_USER: dephus_app
       DB_PASSWORD_FILE: /run/secrets/db_app_password
     secrets: [django_secret_key, encryption_keys, db_app_password]
-    networks: [data, edge, reading]
+    networks: [data, edge, reading, listening]
     mem_limit: 512m
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -164,6 +165,30 @@ services:
         - python
         - -c
         - import urllib.request; urllib.request.urlopen("http://localhost:8100/healthz", timeout=4)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s
+
+  voice:
+    <<: *app
+    # Transcreve o ditado sem mandar o áudio para fora. Só o backend o alcança, e ele não alcança
+    # ninguém. Parado, usa cerca de 40 MB; durante um ditado, perto de 850 MB por alguns segundos.
+    # Se parar, o chat por texto segue normal.
+    image: dephus-voice
+    build: ./voice
+    environment:
+      VOICE_THREADS: ${DEPHUS_VOICE_THREADS:-2}
+    networks: [listening]
+    mem_limit: 1200m
+    pids_limit: 64
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://localhost:8300/healthz", timeout=4)
       interval: 30s
       timeout: 5s
       retries: 3
@@ -259,6 +284,8 @@ networks:
   reading:
     internal: true
   running:
+    internal: true
+  listening:
     internal: true
   edge:
   egress:

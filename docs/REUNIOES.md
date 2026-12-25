@@ -17,7 +17,7 @@ Quando uma reunião das próximas 24 horas tem pendência ligada a ela, o monito
 - Cole o texto ou envie um arquivo .vtt, .srt, .txt ou .md, de até 2 MB e 400 mil letras.
 - Formatos de fala reconhecidos: `Ana: texto`, `[00:12] Ana: texto`, `Ana (00:12): texto` e o nome com a hora em uma linha própria. Sem nomes, o texto entra do mesmo modo, mas a ata não terá como saber quem assumiu o quê.
 - É preciso declarar que você tem autorização e que os participantes sabem do registro. O Dephus guarda a data da declaração, mas não tem como conferi-la.
-- **Áudio e vídeo ainda não.** A transcrição de voz chega com o Modo Voz. Arquivos .docx e .pdf também não são aceitos aqui: copie o texto.
+- **Áudio e vídeo ainda não.** O Modo Voz transcreve ditados de até dois minutos, não reuniões. Arquivos .docx e .pdf também não são aceitos aqui: copie o texto.
 
 Contexto que exige autorização formal, como o Profissional, não aceita reuniões sem a referência registrada.
 

@@ -17,6 +17,10 @@ export function ToolCalls({ calls, reload }: { calls: ToolCall[]; reload: () => 
       {[...actions.values()].map((action) => (
         <Proposal key={action.id} action={action} reload={reload} />
       ))}
+      {calls.map(
+        (call) =>
+          call.options.length > 0 && <Options key={call.id} call={call} reload={reload} />,
+      )}
       <details className="text-xs text-muted">
         <summary className="cursor-pointer">Ferramentas usadas: {calls.length}</summary>
         <ul className="mt-2 space-y-3 border-l border-line pl-3">
@@ -33,6 +37,55 @@ export function ToolCalls({ calls, reload }: { calls: ToolCall[]; reload: () => 
         </ul>
       </details>
     </div>
+  );
+}
+
+/** Pedido com mais de um sentido: nada acontece até o dono tocar em uma opção. */
+function Options({ call, reload }: { call: ToolCall; reload: () => Promise<void> }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function choose(option: number) {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/api/v1/tool-calls/${call.id}/choose`, "POST", { option });
+      await reload();
+      setTimeout(() => void reload(), 2000); // a execução acontece em outro processo
+    } catch (cause) {
+      setError((cause as Error).message);
+    }
+    refreshStatus();
+    setBusy(false);
+  }
+
+  return (
+    <section aria-label="Escolha uma opção" className="space-y-3 rounded-xl border border-line p-4">
+      <div>
+        <p className="font-medium">Qual destas opções?</p>
+        <p className="text-sm text-muted">Nada muda até você tocar em uma. Tocar confirma.</p>
+      </div>
+      <ul className="space-y-2">
+        {call.options.map(([title, ...lines], option) => (
+          <li key={option}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void choose(option)}
+              className="w-full cursor-pointer rounded-lg border border-line bg-panel px-3 py-2 text-left text-sm wrap-anywhere hover:border-accent disabled:opacity-55"
+            >
+              <span className="block font-medium">{title}</span>
+              {lines.map((line) => (
+                <span key={line} className="block text-muted">
+                  {line}
+                </span>
+              ))}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && <Notice>{error}</Notice>}
+    </section>
   );
 }
 

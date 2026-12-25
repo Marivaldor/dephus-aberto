@@ -424,6 +424,15 @@ class _Reply extends StatelessWidget {
             action['status'] == 'pendente'
                 ? RequestCard(state: state, action: action, live: live, onDecided: onDecided)
                 : Text(sentences([action['summary'], action['status_label'], action['result']])),
+          for (final call in tools)
+            if (call['options'] case final List options when options.isNotEmpty)
+              _Options(
+                state: state,
+                call: call['id'] as String,
+                options: [for (final option in options) (option as List).cast<String>()],
+                live: live,
+                onDecided: onDecided,
+              ),
           if (tools.isNotEmpty)
             _Details('Ferramentas usadas: ${tools.length}', [
               for (final call in tools)
@@ -443,6 +452,60 @@ class _Reply extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Pedido com mais de um sentido: nada muda até o dono tocar em uma opção.
+class _Options extends StatefulWidget {
+  const _Options({
+    required this.state,
+    required this.call,
+    required this.options,
+    required this.live,
+    required this.onDecided,
+  });
+
+  final AppState state;
+  final String call;
+  final List<List<String>> options;
+  final bool live;
+  final VoidCallback onDecided;
+
+  @override
+  State<_Options> createState() => _OptionsState();
+}
+
+class _OptionsState extends State<_Options> {
+  bool _busy = false;
+
+  Future<void> _choose(int option) async {
+    setState(() => _busy = true);
+    await attempt(
+      context,
+      () => widget.state.now('POST', Paths.choose(widget.call), {'option': option}),
+    );
+    if (mounted) setState(() => _busy = false);
+    widget.onDecided();
+    await widget.state.sync();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      const Text('Qual destas opções?', style: TextStyle(fontWeight: FontWeight.w600)),
+      const Muted('Nada muda até você tocar em uma. Tocar confirma.'),
+      for (final (index, lines) in widget.options.indexed)
+        OutlinedButton(
+          onPressed: widget.live && !_busy ? () => _choose(index) : null,
+          style: OutlinedButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.all(12),
+          ),
+          child: Text(lines.join('\n')),
+        ),
+    ],
+  );
 }
 
 /// Informação recolhida, aberta com um toque.

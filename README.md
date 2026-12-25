@@ -2,7 +2,7 @@
 
 Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 
-**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos), 2.2 (automações), 2.3 (ferramentas no chat e Skills), 2.4 (planejamento, pesquisas e central de operação), 3.1 (Telegram), 3.2 (GitHub), 3.3 (Google Agenda), 3.4 (Notion), 3.5 (servidores MCP), 3.6 (Modo Reunião), 3.7 (Modo Desenvolvedor), 4.1 (base do aplicativo) e 4.2 (chat e anexos no aplicativo) prontas em desenvolvimento, ainda não instaladas na VPS. A 4.3 (notificações no celular) está em andamento: falta compilar o instalador. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. As ferramentas do chat nascem desligadas em cada contexto, e nenhuma age sem aprovação.
+**Situação:** entregas 1.1 (fundação), 1.2 (chat), 1.3 (memória), 1.4 (monitoramento e aprovações), 1.5 (reserva do chat), 1.6 (resumo do dia), 2.1 (arquivos), 2.2 (automações), 2.3 (ferramentas no chat e Skills), 2.4 (planejamento, pesquisas e central de operação), 3.1 (Telegram), 3.2 (GitHub), 3.3 (Google Agenda), 3.4 (Notion), 3.5 (servidores MCP), 3.6 (Modo Reunião), 3.7 (Modo Desenvolvedor), 4.1 (base do aplicativo) e 4.2 (chat e anexos no aplicativo) prontas em desenvolvimento, ainda não instaladas na VPS. A 4.3 (notificações no celular) espera compilar o instalador. A 4.4 (voz) está pronta no painel e falta no aplicativo. Nenhuma chamada a um provedor real foi feita até aqui: chat e memória foram testados com um provedor simulado, e o chat também com um servidor local que fala o mesmo protocolo. As ferramentas do chat nascem desligadas em cada contexto, e nenhuma age sem aprovação.
 
 | Funciona hoje | Como foi verificado |
 | --- | --- |
@@ -60,6 +60,7 @@ scripts/banco-de-teste.sh && source .env.teste
 cd backend && uv sync && uv run pytest
 uv run ruff check . && uv run lint-imports
 
+cd ../voice && uv sync && uv run python download_model.py /tmp/voz && MODEL_DIR=/tmp/voz uv run pytest   # 486 MB, uma vez
 cd ../reader && uv sync && uv run python download_model.py /tmp/modelo   # 123 MB, uma vez
 MODEL_DIR=/tmp/modelo uv run pytest && uv run ruff check .
 

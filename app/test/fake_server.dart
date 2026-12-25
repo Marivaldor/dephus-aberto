@@ -10,6 +10,9 @@ import 'package:http/testing.dart';
 
 /// Servidor fictício, com as regras que o aplicativo precisa respeitar.
 class FakeServer {
+  /// Opções escolhidas, na ordem.
+  final chosen = <int>[];
+
   bool online = true;
   bool sessionEnded = false;
 
@@ -137,6 +140,24 @@ class FakeServer {
     ];
   }
 
+  /// Um pedido ambíguo, com opções à espera do dono.
+  void offer(String conversation) {
+    final reply = (conversations[conversation]!['messages'] as List).last as Map;
+    reply['tools'] = [
+      {
+        'id': 'uso-1',
+        'label': 'Remarcar compromisso',
+        'ok': true,
+        'result': 'Aguarda.',
+        'action': null,
+        'options': [
+          ['Reunião com a Clara', 'De 24/12/2026 09:00 para 25/12/2026 13:00 até 14:00'],
+          ['Reunião com a Clara', 'De 24/12/2026 09:00 para 25/12/2026 15:00 até 16:00'],
+        ],
+      },
+    ];
+  }
+
   Map<String, dynamic> get _active => conversations.values
       .expand((row) => row['messages'] as List)
       .cast<Map<String, dynamic>>()
@@ -247,6 +268,17 @@ class FakeServer {
     if (path.startsWith('${Paths.actions}/')) {
       if (pending.single['destructive'] == true && !recentCode) return (403, needsCode);
       pending = [];
+      return (200, <String, Object>{});
+    }
+    if (path == Paths.choose('uso-1')) {
+      chosen.add(body['option'] as int);
+      for (final row in conversations.values) {
+        for (final message in (row['messages'] as List).cast<Map>()) {
+          for (final call in (message['tools'] as List).cast<Map>()) {
+            call['options'] = <Object>[];
+          }
+        }
+      }
       return (200, <String, Object>{});
     }
     if (path == Paths.tasks('pessoal') && blocked) return (404, {'detail': 'Não encontrado.'});

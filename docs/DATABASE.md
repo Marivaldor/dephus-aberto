@@ -36,6 +36,8 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`chat_fileuse`**: trechos entregues ao modelo em cada resposta. Some junto com o arquivo ou com a resposta.
 
+**`voice_preferences`**: escolhas de voz do dono. **`voice_recording`**: áudio cifrado e texto de um ditado, por contexto, só quando o dono pede para guardar.
+
 **`push_connection`** e **`push_device`**: projeto do Firebase, com a chave cifrada, e os aparelhos registrados, cada um ligado a uma sessão. São do dono, sem contexto. **`push_sent`**: avisos que já tocaram o celular, por contexto, apagados depois de 30 dias.
 
 **`chat_attachment`**: arquivos que o dono anexou a uma pergunta, sem repetição. Some junto com o arquivo ou com a pergunta. `chat_message.client_id` é o código que o aparelho dá à pergunta, único por dono, para ela não se repetir.

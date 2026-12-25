@@ -26,7 +26,7 @@ Fase 4, aplicativo:
 - [x] Entrega 4.1: entrada, resumo, avisos, tarefas, aprovações, parada geral e uso sem rede
 - [x] Entrega 4.2: chat, anexos e rascunhos sem rede
 - [ ] Entrega 4.3: notificações no celular, sem conteúdo na tela bloqueada
-- [ ] Entrega 4.4: Modo Voz (F07)
+- [ ] Entrega 4.4: Modo Voz (F07). Pronto no painel; falta o microfone no aplicativo
 
 ## Funcionalidades
 
@@ -38,7 +38,7 @@ Fase 4, aplicativo:
 | F04 | Auto Skills | 6 | não iniciado |
 | F05 | Modo Reunião | 3 | pronto em desenvolvimento, com IA simulada; falta um modelo real. Áudio entra com a F07 |
 | F06 | Modo Desenvolvedor | 3 | pronto em desenvolvimento, com projeto e IA fictícios; faltam um modelo e um token reais |
-| F07 | Modo Voz | 4 | não iniciado |
+| F07 | Modo Voz | 4 | pronto no painel, com transcrição real no servidor; faltam o aplicativo e a voz do dono |
 | F08 | Mapa de Conhecimento | 5 | não iniciado |
 | F09 | Modo Planejamento | 2 | pronto em desenvolvimento; rascunho pela IA só com o simulador |
 
@@ -156,9 +156,20 @@ Aceite da 4.3, coberto por `test_push.py`, pelo teste de navegador e, em `app/`,
 - [x] Aviso lido, antigo ou de contexto sem autorização não toca o celular
 - [x] Sessão encerrada deixa de receber
 - [x] Pausa pedida pelo Google é respeitada, e chave recusada suspende os envios
-- [ ] Confirmar a escolha do Firebase com o dono
+- [x] Confirmar a escolha do Firebase com o dono
 - [ ] Compilar o instalador e passar no emulador (integração contínua bloqueada pelo GitHub, por pagamento ou limite de gasto)
 - [ ] Receber um aviso em um Android real, com um projeto real do Firebase
+
+Aceite da F07, coberto por `voice/tests`, `test_voice.py`, `test_reschedule.py` e pelo teste de navegador, que usa o modelo real:
+
+- [x] Comando ambíguo sobre remarcar uma reunião apresenta as opções de horário e aguarda
+- [x] Com o microfone negado, o chat por texto continua
+- [x] O texto ditado volta para revisão e nunca é enviado sozinho
+- [x] A leitura pode ser interrompida
+- [x] Áudio não é guardado por padrão, e o prazo é respeitado
+- [ ] Ditado e leitura no aplicativo (depende de compilar o instalador)
+- [ ] Repetir com a voz do dono, em celular, Safari e Firefox
+- [ ] Repetir com um modelo de IA real no chat
 
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
@@ -172,7 +183,8 @@ Aceite da 4.3, coberto por `test_push.py`, pelo teste de navegador e, em `app/`,
 - [ ] Avaliar os rascunhos de automação com um modelo real
 - [ ] Enviar o relatório completo de uma automação pelo Telegram ou e-mail. Hoje vai só o aviso
 - [ ] Pesquisas: retomar sozinha quando o banco reinicia no meio, como as reuniões já fazem
-- [ ] Reuniões: aceitar .docx e áudio, este com a F07
+- [ ] Reuniões: aceitar .docx e áudio, este com o serviço `voice`, que hoje aceita até dois minutos
+- [ ] Remarcar também no Google Agenda, pela fila de `gcalendar/outbox.py`
 - [ ] Reuniões: prazo para apagar transcrições antigas, por contexto
 - [ ] Código: testes de projetos com dependências ou em outras linguagens, em área isolada própria
 - [ ] MCP: login por OAuth, quando houver um servidor real que o exija

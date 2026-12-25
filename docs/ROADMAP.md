@@ -23,6 +23,7 @@
 | 4.1 Base do aplicativo | Entrada, resumo, avisos, tarefas, aprovações, parada geral e uso sem rede | nada em dobro nem sobrescrito, nada aprovado sem rede, saída apaga o aparelho | pronta em desenvolvimento; falta um celular real |
 | 4.2 Chat no aplicativo | Conversas, resposta em tempo real, anexos e rascunhos | pergunta nunca em dobro, rascunho só sai quando o dono envia, queda não perde a resposta | pronta em desenvolvimento; falta um celular real |
 | 4.3 Notificações no celular | Aviso com o aplicativo fechado, pelo Firebase do dono | tela bloqueada sem assunto, sessão encerrada não recebe, aviso não se acumula | em desenvolvimento; faltam o instalador, o emulador e um projeto real |
+| 4.4 Modo Voz (F07) | Ditado com transcrição no próprio servidor, resposta falada e opções para pedido ambíguo | opções de horário aguardam confirmação; texto funciona sem microfone | pronto no painel; falta o aplicativo |
 | 4. Aplicativo | Flutter com chat, voz (F07), push e aprovações | aprovação remota em aparelho real | |
 | 5. Multiagentes | Developer, Infra e Secretary; F03 ampliado e F08 | ganho comprovado sobre o agente único | |
 | 6. Evolução | Auto Skills (F04), demais provedores e conectores | definida pelo uso | |

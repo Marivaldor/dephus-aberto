@@ -5,6 +5,7 @@ from itertools import combinations
 from apps.agenda.models import Event
 
 CREATE = "agenda.criar"
+RESCHEDULE = "agenda.remarcar"
 
 
 def create(context, arguments) -> str:
@@ -27,3 +28,21 @@ def conflicts(events: Iterable[Event]) -> Iterator[tuple[Event, Event, datetime,
         copies = first.uid and first.uid == second.uid and first.starts_at == second.starts_at
         if start < end and not copies:
             yield first, second, start, end
+
+
+def reschedule(context, arguments) -> str:
+    """Muda só o compromisso que o dono viu. Se ele mudou ou sumiu, nada acontece."""
+    event = (
+        Event.objects.select_for_update()
+        .filter(pk=arguments["compromisso"], context=context, calendar=None)
+        .first()
+    )
+    if event is None:
+        return "Nada foi alterado: o compromisso não existe mais."
+    seen = (arguments["era"], arguments["era_ate"])
+    if (event.starts_at.isoformat(), event.ends_at.isoformat()) != seen:
+        return "Nada foi alterado: o horário do compromisso já era outro."
+    event.starts_at = datetime.fromisoformat(arguments["inicio"])
+    event.ends_at = datetime.fromisoformat(arguments["fim"])
+    event.save(update_fields=["starts_at", "ends_at", "updated_at"])
+    return f"Compromisso remarcado: {event.title}."

@@ -26,6 +26,7 @@ from apps.memory import services as memory
 
 LOST_AFTER = timedelta(seconds=90)
 HISTORY_BYTES = 60_000
+WEEKDAYS = "segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado domingo".split()
 ATTACHED_FILES = 5  # os mais recentes de cada conversa
 
 
@@ -81,7 +82,8 @@ def fail_if_lost(message: Message) -> Message:
 
 
 def system_prompt(context_name: str) -> str:
-    today = timezone.localdate().strftime("%d/%m/%Y")
+    now = timezone.localdate()
+    today = f"{WEEKDAYS[now.weekday()]}, {now:%d/%m/%Y}"
     return (
         "Você é o Dephus, assistente pessoal do dono desta instalação. "
         "Responda em português do Brasil, de forma direta, com exemplos práticos quando ajudarem. "

@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.briefing",
     "apps.telegram",
     "apps.push",
+    "apps.voice",
     "apps.automations",
     "apps.operations",
     "apps.accounts",
@@ -177,6 +178,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60,
         "options": {"expires": 50},
     },
+    "gravacoes": {
+        "task": "apps.voice.tasks.sweep",
+        "schedule": 3600,
+        "options": {"expires": 3000},
+    },
     "sinal-do-worker": {
         "task": "apps.operations.tasks.pulse",
         "schedule": 60,
@@ -199,6 +205,7 @@ DISK_PATHS = env_list("DEPHUS_DISK_PATHS") or ["/"]
 # Leitura de arquivos e busca por significado, em um serviço sem internet (pasta reader/).
 RUNNER_URL = env("RUNNER_URL", "http://localhost:8200")
 READER_URL = env("READER_URL", "http://localhost:8100")
+VOICE_URL = env("VOICE_URL", "http://localhost:8300")  # transcrição, também sem internet
 FILES_LIMIT = int(env("DEPHUS_FILES_LIMIT_MB", "500")) * 1024**2
 # Trocar o modelo refaz os vetores sozinho. Mudar as dimensões exige migração.
 EMBEDDING_MODEL = "multilingual-e5-small-1"

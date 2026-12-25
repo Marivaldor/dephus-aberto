@@ -83,6 +83,92 @@ async function secondDevice(browser: Browser) {
   return context.newPage();
 }
 
+/** Voz: microfone negado, ditado com o modelo de verdade, revisão, opções de horário e leitura. */
+async function voice(page: Page) {
+  // O navegador de teste não tem vozes: esta imita uma instalada e anota o que seria lido.
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    const speech = Object.assign(new EventTarget(), {
+      getVoices: () => [{ lang: "pt-BR", localService: true, name: "Teste" }],
+      speak: (piece: { text: string }) => said.push(piece.text),
+      cancel: () => said.push("(calou)"),
+    });
+    Object.defineProperty(window, "speechSynthesis", { value: speech });
+    Object.assign(window, {
+      said,
+      SpeechSynthesisUtterance: class {
+        constructor(public text: string) {}
+      },
+    });
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+
+  await page.goto("/voz");
+  await page.getByRole("checkbox", { name: /Ler cada resposta nova/ }).click();
+  await expect(page.getByRole("checkbox", { name: /Ler cada resposta nova/ })).toBeChecked();
+  await page.getByLabel("Por quanto tempo guardar").selectOption("7");
+  await page.waitForLoadState("networkidle");
+  await narrow(page, "78-voz-celular");
+
+  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString("sv", {
+    timeZone: "America/Sao_Paulo",
+  });
+  const created = await page.evaluate(async (day) => {
+    const token = document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? "";
+    const answer = await fetch("/api/v1/contexts/pessoal/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": token },
+      body: JSON.stringify({
+        title: "Reunião com a Clara",
+        starts_at: `${day}T09:00:00-03:00`,
+        ends_at: `${day}T10:00:00-03:00`,
+      }),
+    });
+    return answer.status;
+  }, tomorrow);
+  expect(created).toBe(201);
+
+  await page.goto("/chat?contexto=pessoal");
+  const field = page.getByLabel("Mensagem");
+  await page.getByRole("button", { name: "Ditar", exact: true }).click();
+  await expect(page.getByText(/microfone está bloqueado/)).toBeVisible();
+  await field.fill("Olá por texto");
+  await expect(page.getByRole("button", { name: "Enviar" })).toBeEnabled();
+  await field.fill("");
+
+  await page.context().grantPermissions(["microphone"]);
+  await page.getByRole("button", { name: "Ditar", exact: true }).click();
+  await expect(page.getByText("Ouvindo")).toBeVisible();
+  await page.waitForTimeout(3500);
+  await shot(page, "79-ditado");
+  await page.getByRole("button", { name: "Concluir" }).click();
+  await expect(page.getByText("Texto ditado. Confira")).toBeVisible({ timeout: 90_000 });
+  await expect(field).toHaveValue(/remarque a reunião com a clara para amanhã de tarde/i);
+  await narrow(page, "80-ditado-revisao-celular");
+  // O modelo simulado só obedece à linha `use`. A data vem dele, e o horário ninguém disse.
+  const order = JSON.stringify({ compromisso: "Clara", dias: [tomorrow] });
+  await field.fill(`${await field.inputValue()}\nuse remarcar_compromisso ${order}`);
+  await page.getByRole("button", { name: "Enviar" }).click();
+  const options = page.getByRole("region", { name: "Escolha uma opção" });
+  await expect(options.getByRole("button")).not.toHaveCount(0, { timeout: 40_000 });
+  await expect(options.getByRole("button").first()).toContainText("Reunião com a Clara");
+  await expect.poll(async () => (await said()).length).toBeGreaterThan(1); // leu a resposta
+  await page.getByRole("button", { name: "Parar leitura" }).click();
+  expect((await said()).at(-1)).toBe("(calou)");
+  await shot(page, "81-opcoes");
+  await narrow(page, "82-opcoes-celular");
+  await options.getByRole("button").first().click();
+  await expect(page.getByText(/Compromisso remarcado: Reunião com a Clara/)).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await page.getByRole("link", { name: "Voz", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Gravações" }).getByRole("listitem")).toHaveCount(1);
+  await shot(page, "83-voz");
+  await page.getByLabel("Por quanto tempo guardar").selectOption("0");
+  await expect(page.getByRole("list", { name: "Gravações" })).toBeHidden();
+}
+
 test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   const problems: string[] = [];
   page.on("console", (message) => {
@@ -1148,6 +1234,8 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Desligar" }).click();
   await page.getByRole("button", { name: /Confirmar: apagar chave/ }).click();
   await expect(page.getByText("Não configurado")).toBeVisible();
+
+  await voice(page);
 
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page.getByLabel("E-mail")).toBeVisible();

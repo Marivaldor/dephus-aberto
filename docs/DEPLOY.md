@@ -1,6 +1,6 @@
 # Implantação na VPS
 
-Este plano vale para um servidor Linux com Docker, inclusive um que já tenha outros serviços. Os limites do Dephus somam cerca de 4,7 GB de memória. O uso medido ficou entre 1,3 e 1,6 GB, sendo cerca de 300 MB do modelo de busca. Os arquivos enviados entram em cada backup: em disco pequeno, reduza `DEPHUS_FILES_LIMIT_MB`.
+Este plano vale para um servidor Linux com Docker, inclusive um que já tenha outros serviços. Os limites do Dephus somam cerca de 5,9 GB de memória. O uso medido ficou entre 1,3 e 1,6 GB, sendo cerca de 300 MB do modelo de busca. Os arquivos enviados entram em cada backup: em disco pequeno, reduza `DEPHUS_FILES_LIMIT_MB`.
 
 Antes de instalar:
 
@@ -55,6 +55,6 @@ docker compose up --detach --build --wait
 | Risco | Tratamento |
 | --- | --- |
 | Conflito com aplicações existentes | porta local configurável, rede e volume próprios, diagnóstico antes |
-| Falta de memória | limites por serviço que somam cerca de 4,7 GB. Uso medido fora da VPS: 1,3 a 1,6 GB |
+| Falta de memória | limites por serviço que somam cerca de 5,9 GB. Uso medido fora da VPS: 1,3 a 1,6 GB, mais 830 MB durante um ditado |
 | Construção das imagens pesar na VPS | construir fora do horário de uso ou passar a publicar imagens pela integração contínua |
 | Perda da chave de backup | duas cópias fora da VPS e teste mensal |

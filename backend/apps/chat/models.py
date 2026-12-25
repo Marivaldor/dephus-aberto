@@ -123,6 +123,8 @@ class ToolCall(ContextScopedModel):
     result = models.TextField(blank=True)
     duration_ms = models.PositiveIntegerField()
     action = models.ForeignKey(ActionRequest, on_delete=models.SET_NULL, null=True)
+    # Pedido ambíguo: o dono escolhe uma destas ações prontas, e só então nasce o pedido.
+    options = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

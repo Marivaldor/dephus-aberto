@@ -235,6 +235,20 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 4));
     });
 
+    testWidgets('pedido ambíguo mostra as opções e só age com o toque', (tester) async {
+      server.offer(server.addConversation('Remarque a Clara', reply: 'Qual horário?'));
+      await chat(tester);
+      await tap(tester, find.text('Remarque a Clara'));
+      expect(find.textContaining('13:00 até 14:00'), findsOneWidget);
+      expect(server.chosen, isEmpty);
+      final second = find.textContaining('15:00 até 16:00');
+      await tester.ensureVisible(second);
+      await tap(tester, second);
+      expect(server.chosen, [1]);
+      expect(find.text('Qual destas opções?'), findsNothing);
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+    });
+
     testWidgets('sessão encerrada com a conversa aberta volta para a entrada', (tester) async {
       server.addConversation('Assunto', reply: 'Certo.');
       final state = await chat(tester);

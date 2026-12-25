@@ -1,17 +1,19 @@
 "use client";
 
-import { ArrowUp, Paperclip, Square, X } from "lucide-react";
+import { ArrowUp, Check, Mic, Paperclip, Square, X } from "lucide-react";
 import {
   type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
+  useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
 
-import { Button } from "@/components/ui";
+import { Button, Notice } from "@/components/ui";
 import { api } from "@/lib/api";
+import { MAX_SECONDS, useDictation } from "@/lib/use-dictation";
 
 export type Question = { content: string; attachments: string[]; client_id: string };
 
@@ -19,17 +21,23 @@ type Stored = { id: string; name: string; status: string; error: string };
 type Attached = { key: string; name: string; id: string; state: string; error: string };
 
 const MAX_FILES = 5;
+const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Mensagem e anexos. O arquivo é guardado em Arquivos e só pode ser enviado depois de lido. */
 export function Composer({
   slug,
   busy,
+  voice,
+  onListen,
   onSend,
   onStop,
 }: {
   slug: string;
   busy: boolean;
+  voice: boolean;
+  onListen: () => void;
   onSend: (question: Question) => Promise<boolean>;
   onStop: () => void;
 }) {
@@ -40,6 +48,16 @@ export function Composer({
   const attempt = useRef({ question: "", code: "" });
   const present = useRef(true);
   const picker = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [dictated, setDictated] = useState(false);
+  // O ditado entra no fim do que já foi escrito e nunca é enviado sozinho.
+  const receive = useCallback((heard: string) => {
+    setText((now) => (now.trim() ? `${now.trimEnd()} ${heard}` : heard));
+    setDictated(true);
+    field.current?.focus();
+  }, []);
+  const mic = useDictation(slug, receive);
+  const listening = mic.state !== "parado";
   const waiting = files.some((file) => file.state === "enviando" || file.state === "lendo");
   const ready = files.filter((file) => file.state === "pronto");
 
@@ -81,7 +99,7 @@ export function Composer({
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (!text.trim() || busy || sending || waiting) return;
+    if (!text.trim() || busy || sending || waiting || listening) return;
     const attachments = [...new Set(ready.map((file) => file.id))];
     const question = JSON.stringify([text, attachments]);
     if (attempt.current.question !== question) {
@@ -91,6 +109,7 @@ export function Composer({
     if (await onSend({ content: text, attachments, client_id: attempt.current.code })) {
       attempt.current = { question: "", code: "" };
       setText("");
+      setDictated(false);
       setFiles([]);
     }
     setSending(false);
@@ -132,6 +151,50 @@ export function Composer({
           ))}
         </ul>
       )}
+      {listening && (
+        <div className="flex flex-wrap items-center gap-2 px-2 pt-1 pb-2">
+          <p role="status" className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+            {mic.state === "pedindo" && "Aguardando a permissão do microfone…"}
+            {mic.state === "transcrevendo" && "Transcrevendo no seu servidor…"}
+            {mic.state === "ouvindo" && (
+              <>
+                <span aria-hidden className="h-2 w-16 overflow-hidden rounded-full bg-line">
+                  <span
+                    className="block h-full bg-danger transition-[width]"
+                    style={{ width: `${Math.round(mic.level * 100)}%` }}
+                  />
+                </span>
+                Ouvindo
+              </>
+            )}
+          </p>
+          {mic.state === "ouvindo" && (
+            <span className="text-sm text-muted tabular-nums">
+              {clock(mic.seconds)} de {clock(MAX_SECONDS)}
+            </span>
+          )}
+          <Button type="button" variant="outline" onClick={mic.cancel}>
+            <X className="size-4" aria-hidden />
+            Descartar
+          </Button>
+          {mic.state === "ouvindo" && (
+            <Button type="button" onClick={mic.finish}>
+              <Check className="size-4" aria-hidden />
+              Concluir
+            </Button>
+          )}
+        </div>
+      )}
+      {mic.error && !listening && (
+        <div className="px-1 pb-2">
+          <Notice tone="warn">{mic.error}</Notice>
+        </div>
+      )}
+      {dictated && text && !listening && (
+        <p className="px-2 pt-1 pb-2 text-sm text-muted">
+          Texto ditado. Confira nomes, datas e valores antes de enviar.
+        </p>
+      )}
       <div className="flex items-end gap-2">
         <input
           ref={picker}
@@ -153,7 +216,24 @@ export function Composer({
         >
           <Paperclip className="size-4" aria-hidden />
         </Button>
+        {voice && (
+          <Button
+            type="button"
+            variant="outline"
+            className="px-3"
+            aria-label="Ditar"
+            title="A transcrição é feita no seu servidor, e você revisa antes de enviar."
+            disabled={listening}
+            onClick={() => {
+              onListen();
+              void mic.start();
+            }}
+          >
+            <Mic className="size-4" aria-hidden />
+          </Button>
+        )}
         <textarea
+          ref={field}
           aria-label="Mensagem"
           placeholder="Escreva sua mensagem"
           value={text}
@@ -170,7 +250,7 @@ export function Composer({
           </Button>
         ) : (
           <Button
-            disabled={sending || waiting || !text.trim()}
+            disabled={sending || waiting || listening || !text.trim()}
             aria-label="Enviar"
             className="px-3"
           >

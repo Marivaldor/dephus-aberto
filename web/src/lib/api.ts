@@ -179,6 +179,23 @@ export type ToolCall = {
   result: string;
   duration_ms: number;
   action: ActionRequest | null;
+  options: string[][];
+};
+
+export type Voice = {
+  enabled: boolean;
+  read_aloud: boolean;
+  online_voices: boolean;
+  keep_days: number;
+  keep_options: { value: number; label: string }[];
+};
+
+export type Recording = {
+  id: string;
+  context: string;
+  seconds: number;
+  text: string;
+  created_at: string;
 };
 
 export type SkillContent = {

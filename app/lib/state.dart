@@ -86,6 +86,7 @@ abstract final class Paths {
   static const briefing = '/api/v1/briefing';
   static const notices = '/api/v1/notifications';
   static const actions = '/api/v1/actions';
+  static String choose(String call) => '/api/v1/tool-calls/$call/choose';
   static const contexts = '/api/v1/contexts';
   static const stop = '/api/v1/stop';
   static const device = '/api/v1/push/device';

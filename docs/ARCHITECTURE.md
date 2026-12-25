@@ -16,6 +16,7 @@ flowchart LR
   Q --> O[Notion]
   Q --> M[Servidores MCP]
   Q --> T[Tavily<br/>busca na internet]
+  B --> V[voice<br/>transcrição do ditado]
   B --> L[reader<br/>arquivos e modelo de busca]
   Q --> L
   Q --> S[runner<br/>Skills e testes]
@@ -29,6 +30,7 @@ flowchart LR
 - `nginx` é a única porta publicada, e somente em `127.0.0.1`. API e telas ficam na mesma origem, sem CORS.
 - PostgreSQL, Redis, `migrate` e `backup` estão na rede `data`, que não tem saída para a internet.
 - O Redis guarda cache, contadores de tentativas, a fila e os eventos do chat. Se reiniciar, só a resposta em andamento se perde.
+- `voice` transcreve o ditado em um processo descartável. Fica em uma rede própria, só com o `backend`. Se parar, o chat por texto segue normal.
 - `reader` abre arquivos de terceiros. Fica em uma rede própria, sem internet, sem banco e sem segredos. Se parar, os envios esperam e a busca continua por palavras.
 - `runner` roda scripts de Skills e testes de projetos em WebAssembly. Só o `worker` o alcança, por uma rede própria, sem internet, banco ou segredos. Se parar, as Skills com script falham e as correções de código esperam.
 - Só o `worker` chama provedores de IA, o serviço de busca, o GitHub, o Google Agenda, o Notion e os servidores MCP. Ele não recebe conexões e não alcança as telas.
@@ -47,6 +49,7 @@ flowchart LR
 | `memory` | memórias, sugestões, exportação e importação |
 | `knowledge` | arquivos, cópias de textos externos, trechos e busca |
 | `todo` | tarefas |
+| `voice` | ditado, preferências de voz e retenção de áudio |
 | `agenda` | compromissos escritos pelo dono e copiados de calendários externos |
 | `github` | conta, repositórios por contexto, cópia local e envios aprovados |
 | `gcalendar` | Google Agenda: conta de serviço, leitura dos calendários e envios aprovados |

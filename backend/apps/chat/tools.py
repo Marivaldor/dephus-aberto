@@ -9,8 +9,8 @@ import json
 import logging
 import secrets
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
 from time import monotonic
 from typing import Annotated
 
@@ -20,10 +20,11 @@ from pydantic_ai.tools import ToolDefinition
 
 from apps.agenda.models import between, calendars
 from apps.agenda.services import CREATE as CREATE_EVENT
+from apps.agenda.services import RESCHEDULE
 from apps.ai.gateway import Toolbox
 from apps.audit.services import record
-from apps.chat import stream
-from apps.chat.models import FileUse, Message, ToolCall
+from apps.chat import reschedule, stream
+from apps.chat.models import FileUse, Message, Role, ToolCall
 from apps.contexts.models import AutonomyLevel, Context
 from apps.core.db import data_scope
 from apps.gcalendar import services as gcalendar
@@ -59,6 +60,7 @@ class Outcome:
     text: str  # o que o modelo recebe
     shown: str = ""  # o que fica guardado, quando difere
     action: ActionRequest | None = None
+    options: list = field(default_factory=list)  # ações prontas, à espera da escolha do dono
 
 
 class _Arguments(BaseModel):
@@ -96,6 +98,14 @@ class NewEvent(_Arguments):
 
 class NewGoogleEvent(NewEvent):
     calendario: str = Field(default="", max_length=300, description="Vazio se houver só um")
+
+
+class NewTime(_Arguments):
+    compromisso: str = Field(max_length=200, description="Palavras do título, como o dono disse")
+    dias: list[date] = Field(min_length=1, max_length=3, description="AAAA-MM-DD")
+    hora: time | None = Field(
+        default=None, description="HH:MM, só se o dono disse. Sem horário dito, deixe vazio"
+    )
 
 
 class ProjectQuery(_Arguments):
@@ -239,6 +249,82 @@ def _schedule(reply: Message, args: NewEvent) -> tuple[dict, list[str]]:
 def _event(reply: Message, args: NewEvent) -> Outcome:
     arguments, preview = _schedule(reply, args)
     return _propose(reply, CREATE_EVENT, arguments, f"Criar o compromisso {args.titulo}", preview)
+
+
+def _move(event, start: datetime) -> dict:
+    """Uma ação pronta, com tudo o que o dono precisa ver antes de escolher."""
+    was, start = timezone.localtime(event.starts_at), timezone.localtime(start)
+    end = start + (event.ends_at - event.starts_at)
+    preview = [event.title, f"De {was:%d/%m/%Y %H:%M} para {start:%d/%m/%Y %H:%M} até {end:%H:%M}"]
+    if not reschedule.is_free(event, start, end):
+        preview.append("Atenção: já há compromisso neste horário.")
+    return {
+        "arguments": {
+            "compromisso": str(event.pk),
+            "era": event.starts_at.isoformat(),
+            "era_ate": event.ends_at.isoformat(),
+            "inicio": start.isoformat(),
+            "fim": end.isoformat(),
+        },
+        "summary": f"Remarcar {event.title}"[:300],
+        "preview": preview,
+    }
+
+
+def _reschedule(reply: Message, args: NewTime) -> Outcome:
+    events, only_external = reschedule.matching(reply.context, args.compromisso)
+    if only_external:
+        raise Refused("Este compromisso veio do Google Agenda e só pode ser mudado lá.")
+    if not events:
+        raise Refused("Nenhum compromisso futuro deste contexto tem estas palavras no título.")
+    asked = Message.objects.filter(
+        conversation_id=reply.conversation_id, role=Role.USER, created_at__lte=reply.created_at
+    ).latest("created_at")
+    moves = reschedule.moves(events, sorted(set(args.dias)), args.hora, asked.content)
+    if not moves:
+        raise Refused("Não há horário livre nesses dias. Pergunte outro dia ao dono.")
+    options = [_move(*move) for move in moves]
+    if len(options) == 1:
+        only = options[0]
+        return _propose(reply, RESCHEDULE, only["arguments"], only["summary"], only["preview"])
+    if reply.context.autonomy_level < AutonomyLevel.COPILOT:
+        raise Refused("O nível de autonomia deste contexto não permite preparar ações.")
+    if reply.tool_calls.exclude(options=[]).exists():
+        raise Refused("Já há opções à espera do dono nesta resposta.")
+    lines = "\n".join(f"- {o['preview'][0]}: {o['preview'][1]}" for o in options)
+    return Outcome(
+        "O pedido tem mais de um sentido. Nada foi alterado. O dono vê estas opções na tela e "
+        f"escolhe uma. Não escolha por ele.\n{lines}",
+        options=options,
+    )
+
+
+def choose(call: ToolCall, position: int, http=None) -> ActionRequest:
+    """`call` deve vir travada. Tocar na opção, com o compromisso e o horário à vista, é a
+    confirmação do dono: o pedido nasce e é aprovado no mesmo passo."""
+    if call.action_id:
+        raise gate.Refused("Uma opção já foi escolhida.")
+    if not 0 <= position < len(call.options):
+        raise gate.Refused("Esta opção não existe.")
+    if call.created_at < timezone.now() - gate.VALID_FOR:
+        raise gate.Refused("Estas opções venceram. Peça de novo.")
+    option = call.options[position]
+    if datetime.fromisoformat(option["arguments"]["inicio"]) <= timezone.now():
+        raise gate.Refused("Este horário já passou.")
+    request = gate.propose(
+        call.context,
+        RESCHEDULE,
+        option["arguments"],
+        summary=option["summary"],
+        preview=option["preview"],
+        source=SOURCE,
+        always_ask=True,
+    )
+    if request is None:
+        raise gate.Refused("A parada geral ou o nível de autonomia não permite esta ação.")
+    call.action = request
+    call.save(update_fields=["action"])
+    return gate.approve(request, request.fingerprint, http)
 
 
 def _google_event(reply: Message, args: NewGoogleEvent) -> Outcome:
@@ -437,6 +523,15 @@ TOOLS = {
         _event,
         proposes=True,
     ),
+    "remarcar_compromisso": ChatTool(
+        "Remarcar compromisso",
+        "Prepara a mudança de dia ou horário de um compromisso. Só quando o dono pedir. Se ele não "
+        "disse o horário, ou se o nome serve para mais de um, use mesmo assim: o Dephus mostra as "
+        "opções para ele escolher.",
+        NewTime,
+        _reschedule,
+        proposes=True,
+    ),
     "propor_compromisso_google": ChatTool(
         "Propor compromisso no Google Agenda",
         "Prepara um compromisso em um calendário do Google para o dono aprovar. Só quando o dono "
@@ -608,6 +703,7 @@ def _keep(reply, name, label, arguments, ok, outcome: Outcome, started) -> str:
         result=outcome.shown or text,
         duration_ms=round((monotonic() - started) * 1000),
         action=outcome.action,
+        options=outcome.options,
     )
     record(
         "chat.ferramenta",

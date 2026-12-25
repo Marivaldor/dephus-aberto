@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'avatar.dart';
 import 'chat.dart';
 import 'files.dart' as files;
 import 'push.dart';
@@ -88,6 +89,7 @@ abstract final class Paths {
   static const actions = '/api/v1/actions';
   static String choose(String call) => '/api/v1/tool-calls/$call/choose';
   static const contexts = '/api/v1/contexts';
+  static const avatar = '/api/v1/avatar';
   static const stop = '/api/v1/stop';
   static const device = '/api/v1/push/device';
   static String tasks(String context) => '/api/v1/contexts/$context/tasks';
@@ -380,6 +382,14 @@ class AppState extends ChangeNotifier {
     _ => data,
   };
 
+  Look get look => Look.from(copies[Paths.avatar]?.data);
+
+  /// A mudança vale também na web, por isso só acontece com o servidor respondendo.
+  Future<void> changeLook(String part, String value) async {
+    await now('PATCH', Paths.avatar, {part: value});
+    await load(Paths.avatar);
+  }
+
   List<Map> get contexts => _list(copies[Paths.contexts]?.data);
 
   List<Map> tasks(String context) => _list(copies[Paths.tasks(context)]?.data);
@@ -398,6 +408,7 @@ class AppState extends ChangeNotifier {
       await load(Paths.status);
       await _flush();
       final paths = {
+        Paths.avatar, // um servidor mais antigo não tem este endereço, e vale a cara padrão
         Paths.briefing,
         Paths.notices,
         Paths.actions,

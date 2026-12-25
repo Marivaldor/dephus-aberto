@@ -186,6 +186,15 @@ Análise de projetos no chat, a pedido do dono, coberta por `test_github.py` e p
 - [x] 0.21.2: valor de senha ou chave escrita no código não vai mais à IA, no chat e na tela Código
 - [ ] Enviar uma correção real pela tela Código, com o token em Contents e Pull requests de leitura e escrita
 
+
+Visual novo, com avatar (0.22.0), a pedido do dono, coberto por `test_avatar.py`, `screens_test.dart` e pelo teste de navegador:
+
+- [x] Personagem com expressões, na web e no aplicativo
+- [x] Tela Aparência, com a mesma escolha nos dois
+- [x] Início com a conversa, menu em grupos, tema claro e escuro e uso no celular
+- [ ] Conferir o ícone, a barra de status e as fontes em um Android real, com o instalador 0.22.0
+- [ ] Dono avaliar o visual e dizer o que ajustar
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação

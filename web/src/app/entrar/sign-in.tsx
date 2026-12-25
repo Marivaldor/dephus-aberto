@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
-import { Logo } from "@/components/logo";
+import { Avatar } from "@/components/avatar";
 import { Button, CodeField, Field, Loading, Notice } from "@/components/ui";
 import { ApiError, auth, sessionState } from "@/lib/api";
 
@@ -219,10 +219,20 @@ function Shell({
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-5 py-10">
-      <Logo />
-      <div className="mt-8">
-        {title && <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>}
+    <main className="grid min-h-dvh grid-rows-[auto_1fr] md:grid-cols-2 md:grid-rows-1">
+      <div className="flex items-end justify-center bg-stage pt-12 max-md:rounded-b-[1.75rem] md:items-center md:rounded-r-[1.75rem] md:pt-0">
+        {/* No computador ele se senta sobre o próprio nome. */}
+        <div className="text-center">
+          <Avatar className="mx-auto w-40 md:w-64" />
+          <p className="font-display text-7xl leading-none font-semibold tracking-tight max-md:hidden">
+            Dephus
+          </p>
+        </div>
+      </div>
+      <div className="mx-auto flex w-full max-w-sm flex-col px-5 py-10 md:justify-center">
+        {title && (
+          <h1 className="font-display text-3xl font-semibold tracking-tight">{title}</h1>
+        )}
         {subtitle && <p className="mt-1.5 mb-6 text-muted">{subtitle}</p>}
         {children}
       </div>

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../state.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 /// Pedidos do Dephus. Decidir exige o servidor: nada é aprovado a partir da cópia.
@@ -93,7 +94,7 @@ class _RequestCardState extends State<RequestCard> {
         children: [
           Text(
             action['summary'] as String,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontFamily: display, fontSize: 18, fontWeight: FontWeight.w600),
           ),
           Muted(
             '${action['context']}. ${action['tool_label']}. '

@@ -17,6 +17,9 @@ import { MAX_SECONDS, useDictation } from "@/lib/use-dictation";
 
 export type Question = { content: string; attachments: string[]; client_id: string };
 
+/** O que o dono está fazendo aqui, para o avatar acompanhar. */
+export type Activity = "parado" | "atento" | "ouvindo";
+
 type Stored = { id: string; name: string; status: string; error: string };
 type Attached = { key: string; name: string; id: string; state: string; error: string };
 
@@ -30,18 +33,25 @@ export function Composer({
   slug,
   busy,
   voice,
+  placeholder = "Escreva sua mensagem",
+  suggestion = "",
   onListen,
   onSend,
   onStop,
+  onActivity,
 }: {
   slug: string;
   busy: boolean;
   voice: boolean;
+  placeholder?: string;
+  /** Começo de mensagem escolhido pelo dono. Entra no campo e nunca é enviado sozinho. */
+  suggestion?: string;
   onListen: () => void;
   onSend: (question: Question) => Promise<boolean>;
   onStop: () => void;
+  onActivity?: (now: Activity) => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(suggestion);
   const [files, setFiles] = useState<Attached[]>([]);
   const [sending, setSending] = useState(false);
   // O mesmo código enquanto a pergunta é a mesma: repetir um envio sem resposta não a duplica.
@@ -58,6 +68,11 @@ export function Composer({
   }, []);
   const mic = useDictation(slug, receive);
   const listening = mic.state !== "parado";
+  const activity = mic.state === "ouvindo" ? "ouvindo" : text ? "atento" : "parado";
+  useEffect(() => onActivity?.(activity), [activity, onActivity]);
+  useEffect(() => {
+    if (suggestion) field.current?.focus();
+  }, [suggestion]);
   const waiting = files.some((file) => file.state === "enviando" || file.state === "lendo");
   const ready = files.filter((file) => file.state === "pronto");
 
@@ -125,7 +140,7 @@ export function Composer({
   return (
     <form
       onSubmit={submit}
-      className="rounded-xl border border-line bg-panel p-2 focus-within:border-accent"
+      className="rounded-[1.75rem] border-2 border-line bg-panel p-1.5 focus-within:border-accent"
     >
       {files.length > 0 && (
         <ul aria-label="Arquivos anexados" className="space-y-1 px-2 pt-1 pb-2 text-sm">
@@ -195,7 +210,7 @@ export function Composer({
           Texto ditado. Confira nomes, datas e valores antes de enviar.
         </p>
       )}
-      <div className="flex items-end gap-2">
+      <div className="flex items-end gap-1">
         <input
           ref={picker}
           type="file"
@@ -208,19 +223,19 @@ export function Composer({
         <Button
           type="button"
           variant="outline"
-          className="px-3"
+          className="size-11 border-transparent px-0"
           aria-label="Anexar arquivo"
           title="PDF, DOCX, MD, TXT ou CSV, até 10 MB. Fica guardado em Arquivos."
           disabled={files.length >= MAX_FILES}
           onClick={() => picker.current?.click()}
         >
-          <Paperclip className="size-4" aria-hidden />
+          <Paperclip className="size-5" aria-hidden />
         </Button>
         {voice && (
           <Button
             type="button"
             variant="outline"
-            className="px-3"
+            className="size-11 border-transparent px-0"
             aria-label="Ditar"
             title="A transcrição é feita no seu servidor, e você revisa antes de enviar."
             disabled={listening}
@@ -229,19 +244,19 @@ export function Composer({
               void mic.start();
             }}
           >
-            <Mic className="size-4" aria-hidden />
+            <Mic className="size-5" aria-hidden />
           </Button>
         )}
         <textarea
           ref={field}
           aria-label="Mensagem"
-          placeholder="Escreva sua mensagem"
+          placeholder={placeholder}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
           rows={1}
           maxLength={20000}
-          className="field-sizing-content max-h-48 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none"
+          className="field-sizing-content max-h-48 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base outline-none placeholder:text-muted"
         />
         {busy ? (
           <Button type="button" variant="outline" onClick={onStop}>
@@ -252,9 +267,9 @@ export function Composer({
           <Button
             disabled={sending || waiting || listening || !text.trim()}
             aria-label="Enviar"
-            className="px-3"
+            className="size-11 px-0"
           >
-            <ArrowUp className="size-4" aria-hidden />
+            <ArrowUp className="size-5" aria-hidden />
           </Button>
         )}
       </div>

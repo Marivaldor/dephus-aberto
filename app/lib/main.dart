@@ -17,17 +17,17 @@ class DephusApp extends StatelessWidget {
   final AppState state;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Dephus',
-    debugShowCheckedModeBanner: false,
-    theme: dephusTheme(Brightness.light),
-    darkTheme: dephusTheme(Brightness.dark),
-    locale: const Locale('pt', 'BR'),
-    supportedLocales: const [Locale('pt', 'BR')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: ListenableBuilder(
-      listenable: state,
-      builder: (_, _) => switch (state.stage) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: state,
+    builder: (_, _) => MaterialApp(
+      title: 'Dephus',
+      debugShowCheckedModeBanner: false,
+      theme: dephusTheme(Brightness.light, state.look.color),
+      darkTheme: dephusTheme(Brightness.dark, state.look.color),
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: switch (state.stage) {
         Stage.opening => const Scaffold(body: Center(child: CircularProgressIndicator())),
         Stage.signedOut => LoginScreen(state: state),
         Stage.code => CodeScreen(state: state),

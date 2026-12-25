@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
 
@@ -34,3 +34,8 @@ export function useStatus(enabled: boolean) {
   }, [enabled]);
   return status;
 }
+
+export const StatusContext = createContext<Status | null>(null);
+
+/** Os contadores que o menu já lê, para outras partes da tela. */
+export const useCurrentStatus = () => useContext(StatusContext);

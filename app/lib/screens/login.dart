@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../avatar.dart';
 import '../state.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -134,7 +136,8 @@ class _EntryFormState extends State<_EntryForm> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: Center(
+      child: Align(
+        alignment: const Alignment(0, -0.4),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -144,9 +147,23 @@ class _EntryFormState extends State<_EntryForm> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 16,
                 children: [
+                  // Sentado na faixa da cor dele, antes mesmo de saber quem está entrando.
+                  Container(
+                    height: 128,
+                    alignment: Alignment.bottomCenter,
+                    decoration: BoxDecoration(
+                      color: context.palette.stage,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: const Avatar(look: Look(), width: 124),
+                  ),
                   Text(
                     widget.title,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontFamily: display,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   if (widget.notice.isNotEmpty) Notice(widget.notice),
                   ...widget.fields(_submit),

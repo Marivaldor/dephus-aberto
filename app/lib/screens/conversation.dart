@@ -3,14 +3,19 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../avatar.dart';
 import '../chat.dart';
 import '../markdown_view.dart';
 import '../state.dart';
+import '../theme.dart';
 import '../widgets.dart';
 import 'approvals.dart';
 
 const _active = {'queued', 'running'};
 const _maxFiles = 5;
+
+/// Começos de conversa. Só preenchem o campo: quem envia é o dono.
+const _starters = ['O que vence esta semana?', 'Crie uma tarefa para ', 'Me ajude a planejar '];
 
 /// Uma conversa: histórico, resposta sendo escrita e a próxima pergunta.
 class ConversationScreen extends StatefulWidget {
@@ -184,20 +189,25 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     final copy = state.copies[_path], messages = _messages.reversed.toList();
     final refused = state.refused[_path];
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_data?['title'] as String? ?? widget.title ?? 'Nova conversa'),
-        actions: [
-          if (_conversation != null)
-            IconButton(
-              tooltip: 'Excluir conversa',
-              onPressed: state.offline ? null : _delete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-        ],
-      ),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
+            StageBand(
+              look: state.look,
+              mood: _mood,
+              title: _data?['title'] as String? ?? widget.title ?? 'Nova conversa',
+              note: _doing,
+              leading: const BackButton(),
+              action: _conversation == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'Excluir conversa',
+                      onPressed: state.offline ? null : _delete,
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+            ),
+            const SizedBox(height: 8),
             if (state.offline)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -212,6 +222,8 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
                           ? null
                           : const CircularProgressIndicator(),
                     )
+                  : _path == null
+                  ? _start()
                   : ListView.builder(
                       reverse: true, // a última mensagem fica à vista
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -229,6 +241,65 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
       ),
     );
   }
+
+  /// Alguma proposta desta conversa espera a decisão do dono.
+  bool get _asks => _messages.any(
+    (message) => (message['tools'] as List).any(
+      (call) => ((call as Map)['action'] as Map?)?['status'] == 'pendente',
+    ),
+  );
+
+  Mood get _mood => _live != null || _sending
+      ? Mood.thinking
+      : state.offline
+      ? Mood.asleep
+      : _draft.text.isNotEmpty
+      ? Mood.attentive
+      : _asks
+      ? Mood.asking
+      : Mood.ready;
+
+  String get _doing => switch (_mood) {
+    Mood.thinking => _live?.tool.isNotEmpty ?? false ? _live!.tool : 'Pensando na resposta',
+    Mood.asleep => 'Sem conexão',
+    Mood.attentive => 'Acompanhando o que você escreve',
+    Mood.asking => 'Espera a sua aprovação',
+    Mood.ready => 'Pronto para ajudar',
+  };
+
+  Widget _start() => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        spacing: 12,
+        children: [
+          const Text(
+            'O que vamos resolver?',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: display, fontSize: 28, fontWeight: FontWeight.w600),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final text in _starters)
+                OutlinedButton(
+                  onPressed: _sending
+                      ? null
+                      : () {
+                          _text.text = text;
+                          _text.selection = TextSelection.collapsed(offset: text.length);
+                          _edited(text);
+                        },
+                  child: Text(text.endsWith(' ') ? '${text.trim()}…' : text),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 
   String _offlineText(Copy? copy) {
     if (_conversation != null && copy == null) {
@@ -256,9 +327,12 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     final ready =
         !state.offline && !_sending && _uploading.isEmpty && _draft.text.trim().isNotEmpty;
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.outline)),
+        color: colors.surfaceContainer,
+        border: Border.all(color: colors.outline, width: 2),
+        borderRadius: BorderRadius.circular(30),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,17 +375,24 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
                   maxLines: 5,
                   maxLength: 20000,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Mensagem', counterText: ''),
+                  decoration: const InputDecoration(
+                    hintText: 'Mensagem',
+                    counterText: '',
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(vertical: 12),
+                  ),
                 ),
               ),
               if (busy)
-                IconButton(
+                IconButton.filledTonal(
                   tooltip: 'Parar',
                   onPressed: state.offline ? null : _stop,
                   icon: const Icon(Icons.stop),
                 )
               else
-                IconButton(
+                IconButton.filled(
                   tooltip: 'Enviar',
                   onPressed: ready ? _send : null,
                   icon: const Icon(Icons.send),
@@ -359,8 +440,8 @@ class _Question extends StatelessWidget {
         margin: const EdgeInsets.only(left: 40),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: colors.secondaryContainer,
-          borderRadius: BorderRadius.circular(12),
+          color: colors.primary,
+          borderRadius: BorderRadius.circular(22).copyWith(bottomRight: const Radius.circular(6)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,10 +449,13 @@ class _Question extends StatelessWidget {
           children: [
             SelectableText(
               message['content'] as String,
-              style: TextStyle(color: colors.onSecondaryContainer, fontSize: 16),
+              style: TextStyle(color: colors.onPrimary, fontSize: 16),
             ),
             for (final file in (message['attachments'] as List).cast<Map>())
-              Muted('Anexo: ${file['name']}'),
+              Text(
+                'Anexo: ${file['name']}',
+                style: TextStyle(color: colors.onPrimary, fontSize: 14),
+              ),
           ],
         ),
       ),
@@ -411,7 +495,15 @@ class _Reply extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        if (text.isNotEmpty) SelectionArea(child: MarkdownView(text)),
+        if (text.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(22).copyWith(topLeft: const Radius.circular(6)),
+            ),
+            child: SelectionArea(child: MarkdownView(text)),
+          ),
         if (waiting && (tool.isNotEmpty || text.isEmpty))
           Semantics(
             liveRegion: true,

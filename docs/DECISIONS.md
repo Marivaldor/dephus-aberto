@@ -106,6 +106,9 @@
 | 25/12/2026 | O servidor decide se um pedido de remarcação é ambíguo | o modelo de IA tende a preencher o que falta. Só vale o horário que o dono escreveu |
 | 25/12/2026 | Leitura do código pelo chat é uma permissão por repositório, e o código não é copiado | acompanhar títulos não autoriza mandar o código à IA. Ler na hora traz a versão atual e não cria outra cópia. O custo: algumas chamadas ao GitHub por pergunta |
 | 25/12/2026 | Senha escrita no código vira marcador, em vez de tirar o arquivo inteiro | é justamente o arquivo que o dono quer corrigir. A IA aponta o problema sem ver o valor, e o servidor o devolve só no arquivo de origem |
+| 25/12/2026 | Personagem próprio, feito da letra D deitada, no alto das telas | o dono pediu algo parecido com o Muse, da Meta. A ideia do avatar que mostra o que faz foi aproveitada, sem copiar marca nem personagem |
+| 25/12/2026 | Avatar desenhado em código nos dois lados, sem imagem nem biblioteca de animação | leve, funciona sem rede e muda de cor na hora. O custo: `avatar.tsx` e `avatar.dart` precisam mudar juntos |
+| 25/12/2026 | O visual fica no servidor, por dono, e não por contexto | é uma preferência só, igual na web e no celular |
 
 ## Diferenças em relação ao plano original
 

@@ -1,8 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:dephus/avatar.dart';
 import 'package:dephus/main.dart';
+import 'package:dephus/screens/home.dart';
 import 'package:dephus/state.dart';
 import 'package:dephus/store.dart';
+import 'package:dephus/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +22,10 @@ void main() {
       ..physicalSize = const Size(360, 640)
       ..devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    // O avatar que trabalha se move sem parar: com movimento reduzido, a tela chega ao repouso.
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final store = kept ?? MemoryStore();
@@ -52,6 +59,7 @@ void main() {
     await fill('Código do aplicativo autenticador', '123456');
     await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('GitHub: Sem resposta.'), 100);
     expect(find.text('Enviar proposta'), findsOneWidget);
     expect(find.text('GitHub: Sem resposta.'), findsOneWidget);
   });
@@ -138,6 +146,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.pushOn, isTrue);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+  });
+
+  testWidgets('visual: a escolha vale na hora e fica no servidor', (tester) async {
+    final state = await open(tester);
+    expect(find.text(greeting(DateTime.now())), findsOneWidget);
+    await tester.tap(find.text('Mais'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Mudar o visual'), 100);
+    await tester.tap(find.text('Mudar o visual'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ipê'));
+    await tester.pumpAndSettle();
+    expect(server.look['color'], 'ipe');
+    expect(state.look.color, 'ipe');
+    expect(
+      Theme.of(tester.element(find.text('Olhos'))).colorScheme.primary,
+      dephusAccent('ipe', Brightness.light),
+    );
+    server.online = false;
+    await state.sync();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('espere a conexão'), findsOneWidget);
+    await tester.ensureVisible(find.text('Guará'));
+    await tester.tap(find.text('Guará'));
+    await tester.pumpAndSettle();
+    expect(server.look['color'], 'ipe');
+  });
+
+  testWidgets('avatar em todos os humores e acessórios, com movimento', (tester) async {
+    for (final mood in Mood.values) {
+      for (final accessory in ['nenhum', 'broto', 'oculos', 'fones', 'chapeu', 'futuro']) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: dephusTheme(Brightness.light),
+            home: Avatar(
+              look: Look(accessory: accessory),
+              mood: mood,
+              width: 120,
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 6)); // passa de uma piscada
+        expect(tester.takeException(), isNull);
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 
   group('chat', () {

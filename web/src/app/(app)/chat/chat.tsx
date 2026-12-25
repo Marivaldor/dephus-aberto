@@ -1,12 +1,14 @@
 "use client";
 
-import { Paperclip, Plus, Square, Trash2, Volume2 } from "lucide-react";
+import { MessagesSquare, Paperclip, Plus, Square, Trash2, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import type { Mood } from "@/components/avatar";
+import { Stage } from "@/components/stage";
 import { Button, Loading, Notice } from "@/components/ui";
 import { Select } from "@/components/ui/select";
 import {
@@ -21,10 +23,14 @@ import {
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import { useSpeech } from "@/lib/speech";
+import { useCurrentStatus } from "@/lib/status";
 
-import { Composer, type Question } from "./composer";
+import { type Activity, Composer, type Question } from "./composer";
 import { ToolCalls } from "./tool-calls";
 import { useConversation } from "./use-conversation";
+
+/** Começos de conversa. Só preenchem o campo: quem envia é o dono. */
+const STARTERS = ["O que vence esta semana?", "Crie uma tarefa para ", "Me ajude a planejar "];
 
 export function Chat() {
   const router = useRouter();
@@ -40,6 +46,10 @@ export function Chat() {
   const context = contexts.find((c) => c.slug === slug);
   const [voice, setVoice] = useState<Voice | null>(null);
   const blocked = !context || (context.requires_authorization && !context.authorization_reference);
+  const status = useCurrentStatus();
+  const [activity, setActivity] = useState<Activity>("parado");
+  const [starter, setStarter] = useState("");
+  const [showList, setShowList] = useState(false); // só no celular
   const speech = useSpeech(!!voice?.online_voices && !blocked);
 
   useEffect(() => {
@@ -84,6 +94,7 @@ export function Chat() {
   const lastText = messages?.at(-1)?.content;
   const lastTools = messages?.at(-1)?.tools.length; // propostas e opções chegam depois do texto
   useEffect(() => {
+    if (lastText === undefined) return; // conversa nova: o avatar fica à vista
     end.current?.scrollIntoView({ block: "end" });
   }, [lastText, lastTools, id]);
 
@@ -122,18 +133,76 @@ export function Chat() {
     });
 
   const items = list?.slug === slug ? list.items : null;
+  const waiting = messages?.some((m) => m.tools.some((t) => t.action?.status === "pendente"));
+  const mood: Mood = activeId
+    ? "pensando"
+    : speech.speaking
+      ? "falando"
+      : activity !== "parado"
+        ? activity
+        : status?.stopped_at
+          ? "dormindo"
+          : waiting
+            ? "pedindo"
+            : "pronto";
+  const doing = {
+    pensando: tool || "Pensando na resposta",
+    falando: "Lendo em voz alta",
+    ouvindo: "Ouvindo você",
+    atento: "Acompanhando o que você escreve",
+    pedindo: "Espera a sua aprovação",
+    dormindo: "Parada geral ativa. O chat continua",
+    pronto: "Pronto para ajudar",
+  }[mood];
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_14rem]">
+    <div data-wide className="grid grid-cols-1 gap-x-8 lg:grid-cols-[1fr_15rem]">
       <section
         aria-label="Conversa"
-        className="flex min-h-[calc(100dvh-13rem)] min-w-0 flex-col md:min-h-[calc(100dvh-3.5rem)]"
+        className="flex min-h-[calc(100dvh-8rem)] min-w-0 flex-col max-lg:order-last md:min-h-[calc(100dvh-3.5rem)]"
       >
-        <h1 className="text-xl font-semibold tracking-tight">
-          {conversation?.title ?? "Nova conversa"}
-        </h1>
+        <Stage
+          mood={mood}
+          size={id ? "small" : "large"}
+          className={cn("lg:mr-0 lg:w-auto", id && "sticky top-0 z-10 lg:rounded-b-none")}
+        >
+          <h1
+            className={cn(
+              "font-display font-semibold tracking-tight",
+              id ? "truncate text-xl" : "text-4xl sm:text-5xl",
+            )}
+          >
+            {conversation?.title ?? "Nova conversa"}
+          </h1>
+          <p className={cn("truncate", id ? "text-sm" : "mt-2 text-lg")}>{doing}</p>
+          <button
+            type="button"
+            aria-expanded={showList}
+            aria-controls="conversas"
+            onClick={() => {
+              setShowList(!showList);
+              window.scrollTo({ top: 0 });
+            }}
+            className="flex min-h-9 cursor-pointer items-center gap-2 font-display font-medium lg:hidden"
+          >
+            <MessagesSquare className="size-4" aria-hidden />
+            {showList ? "Esconder conversas" : "Ver conversas"}
+          </button>
+        </Stage>
         <div className="flex-1 space-y-6 py-6" aria-live="polite" aria-busy={!!activeId}>
           <Guidance overview={overview} context={context} />
+          {!id && (
+            <ul aria-label="Sugestões" className="flex flex-wrap gap-2">
+              {STARTERS.map((text) => (
+                <li key={text}>
+                  <Button variant="outline" onClick={() => setStarter(text)}>
+                    {text.trim()}
+                    {text.endsWith(" ") && "…"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
           {id && !messages && !error && <Loading />}
           {messages?.map((message) => (
             <Bubble
@@ -157,10 +226,12 @@ export function Chat() {
             </Button>
           )}
           <Composer
-            key={`${slug} ${id ?? "nova"}`}
+            key={`${slug} ${id ?? `nova ${starter}`}`}
             slug={slug}
             busy={!!activeId}
             voice={!!voice?.enabled}
+            suggestion={id ? "" : starter}
+            onActivity={setActivity}
             onListen={speech.stop}
             onSend={send}
             onStop={stop}
@@ -168,7 +239,10 @@ export function Chat() {
         </div>
       </section>
 
-      <aside className="space-y-4 border-t border-line pt-5 lg:order-last lg:border-t-0 lg:pt-0">
+      <aside
+        id="conversas"
+        className={cn("space-y-4 max-lg:pb-12 lg:sticky lg:top-7 lg:block lg:self-start", !showList && "hidden")}
+      >
         <Select
           label="Contexto"
           value={slug}
@@ -180,7 +254,11 @@ export function Chat() {
             </option>
           ))}
         </Select>
-        <Button variant="outline" className="w-full" onClick={() => open()}>
+        <Button variant="outline" className="w-full" onClick={() => {
+            setStarter("");
+            setShowList(false);
+            open();
+          }}>
           <Plus className="size-4" aria-hidden />
           Nova conversa
         </Button>
@@ -195,8 +273,8 @@ export function Chat() {
                   href={`/chat?contexto=${slug}&conversa=${item.id}`}
                   aria-current={item.id === id ? "page" : undefined}
                   className={cn(
-                    "block truncate rounded-lg px-3 py-2 text-sm text-muted hover:text-ink",
-                    item.id === id && "bg-accent-soft text-ink",
+                    "block truncate rounded-full px-3.5 py-2 text-sm text-muted hover:text-ink",
+                    item.id === id && "bg-accent-soft font-medium text-ink",
                   )}
                 >
                   {item.title}
@@ -259,10 +337,10 @@ function Bubble({
 }) {
   if (message.role === "user") {
     return (
-      <div className="ml-auto w-fit max-w-[85%] space-y-2 rounded-xl bg-accent-soft px-4 py-2.5">
+      <div className="ml-auto w-fit max-w-[85%] space-y-2 rounded-[1.375rem] rounded-br-md bg-accent px-4.5 py-3 text-on-accent">
         <p className="break-words whitespace-pre-wrap">{message.content}</p>
         {message.attachments.length > 0 && (
-          <ul aria-label="Anexos" className="space-y-1 text-sm text-muted">
+          <ul aria-label="Anexos" className="space-y-1 text-sm">
             {message.attachments.map((file) => (
               <li key={file.document} className="flex items-center gap-1.5 wrap-anywhere">
                 <Paperclip className="size-3.5 shrink-0" aria-hidden />
@@ -281,14 +359,14 @@ function Bubble({
   return (
     <article aria-label="Resposta do Dephus" className="max-w-[70ch] space-y-3">
       {message.content && (
-        <div className="prose-chat break-words">
+        <div className="prose-chat w-fit max-w-full rounded-[1.375rem] rounded-tl-md bg-accent-soft px-4.5 py-3 break-words">
           <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>
             {message.content}
           </Markdown>
         </div>
       )}
       {waiting && (tool || !message.content) && (
-        <p className="text-muted">{tool ? `${tool}. Continuando…` : "Preparando a resposta…"}</p>
+        <p className="px-1 text-muted">{tool ? `${tool}. Continuando…` : "Preparando a resposta…"}</p>
       )}
       {message.status === "failed" && <Notice>{message.error}</Notice>}
       {(message.status === "stopped" || label) && (

@@ -9,6 +9,7 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `GET /healthz` | o processo responde | nada |
 | `GET /readyz` | banco, Redis e isolamento (só na rede interna) | nada |
 | `GET /api/v1/me` | dados do dono | segundo fator |
+| `GET, PATCH /api/v1/avatar` | visual do Dephus, um por dono: `color` (`buriti`, `ipe`, `guara`, `arara`, `quaresmeira`, `jabuticaba`), `eyes` (`redondos`, `pontinhos`, `risonhos`) e `accessory` (`nenhum`, `broto`, `oculos`, `fones`, `chapeu`) | segundo fator |
 | `GET /api/v1/contexts` | lista de contextos | segundo fator |
 | `GET /api/v1/contexts/{slug}` | um contexto | segundo fator |
 | `PATCH /api/v1/contexts/{slug}` | altera nome, autonomia, IA externa, autorização, sugestão de memórias e retenção | confirmação nos últimos 5 minutos |

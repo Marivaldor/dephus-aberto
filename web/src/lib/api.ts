@@ -182,6 +182,12 @@ export type ToolCall = {
   options: string[][];
 };
 
+export type AvatarLook = {
+  color: "buriti" | "ipe" | "guara" | "arara" | "quaresmeira" | "jabuticaba";
+  eyes: "redondos" | "pontinhos" | "risonhos";
+  accessory: "nenhum" | "broto" | "oculos" | "fones" | "chapeu";
+};
+
 export type Voice = {
   enabled: boolean;
   read_aloud: boolean;

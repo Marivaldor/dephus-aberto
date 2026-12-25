@@ -1,20 +1,63 @@
 @import "tailwindcss";
 
+/* As cores do Cerrado. A escolhida para o avatar pinta também as telas: ver components/avatar.tsx. */
+:root,
+[data-cor="buriti"] {
+  --coat: light-dark(#12a67c, #3fd0a4);
+  --stage: light-dark(#a6e8cf, #0e3f33);
+  --accent: light-dark(#0b6b57, #5cc9ad);
+}
+
+[data-cor="ipe"] {
+  --coat: light-dark(#f5b301, #ffc933);
+  --stage: light-dark(#ffe38a, #4a3700);
+  --accent: light-dark(#7a5400, #f2c14e);
+}
+
+[data-cor="guara"] {
+  --coat: light-dark(#ee5a24, #ff7f50);
+  --stage: light-dark(#ffc7ae, #551f0c);
+  --accent: light-dark(#ad3a10, #ff9c78);
+}
+
+[data-cor="arara"] {
+  --coat: light-dark(#1e78f0, #5aa2ff);
+  --stage: light-dark(#b3d6ff, #0e2f5c);
+  --accent: light-dark(#1459b8, #86b9ff);
+}
+
+[data-cor="quaresmeira"] {
+  --coat: light-dark(#c93fa2, #ee7ccb);
+  --stage: light-dark(#f7c3e6, #4d133d);
+  --accent: light-dark(#9c2378, #f49ad6);
+}
+
+[data-cor="jabuticaba"] {
+  --coat: light-dark(#5b45cf, #9384ff);
+  --stage: light-dark(#cfc8fa, #272057);
+  --accent: light-dark(#4b37b3, #b1a6ff);
+}
+
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f6f7f5, #111514);
-  --panel: light-dark(#ffffff, #191f1d);
-  --ink: light-dark(#17211e, #e8edea);
-  --muted: light-dark(#5a6863, #9aa8a2);
-  --line: light-dark(#dde2de, #2b3431);
-  --accent: light-dark(#0b6b57, #5cc9ad);
-  --on-accent: light-dark(#ffffff, #0c1c17);
-  --accent-soft: light-dark(#e2f0eb, #1c332c);
+  --page: light-dark(#ffffff, #141817);
+  --panel: light-dark(#ffffff, #1d2322);
+  --ink: light-dark(#14201c, #e9eeec);
+  --muted: light-dark(#55635e, #a0ada8);
+  --on-accent: light-dark(#ffffff, #0d1714);
   --danger: light-dark(#a8321f, #f0907c);
   --warn-soft: light-dark(#fbf0d9, #362c17);
   --added: light-dark(#dcf3e2, #17351f);
   --removed: light-dark(#fbe3e1, #42201f);
   --warn: light-dark(#7a5200, #e6bd6a);
+}
+
+/* Depende da cor escolhida, por isso é calculado no elemento que a recebe. */
+:root,
+[data-cor] {
+  --line: color-mix(in oklab, var(--accent) 14%, light-dark(#e3e6e4, #2a312f));
+  --accent-soft: color-mix(in oklab, var(--stage) 42%, var(--page));
+  --frame: color-mix(in oklab, var(--stage) 36%, var(--page));
 }
 
 @theme inline {
@@ -26,18 +69,24 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
+  --color-stage: var(--stage);
+  --color-frame: var(--frame);
   --color-danger: var(--danger);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-added: var(--added);
   --color-removed: var(--removed);
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.375rem;
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-gabarito);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--page);
   color: var(--ink);
+  accent-color: var(--accent);
 }
 
 :focus-visible {
@@ -58,6 +107,7 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -101,5 +151,89 @@ dialog::backdrop {
     border-bottom: 1px solid var(--line);
     padding: 0.375rem 1rem 0.375rem 0;
     text-align: left;
+  }
+}
+
+/* O avatar. Cada humor muda olhos, boca e postura. O desenho está em components/avatar.tsx. */
+@layer components {
+  .avatar :is(.posture, .eyes, .lids, .mouth, .arm-up) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .avatar .posture {
+    transform-origin: 50% 100%;
+    transition: transform 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .avatar .eyes {
+    transition: transform 220ms ease-out;
+  }
+  .avatar .lids {
+    animation: avatar-blink 5.6s infinite;
+  }
+  .avatar[data-humor="atento"] .eyes {
+    transform: translateY(6px);
+  }
+  .avatar[data-humor="ouvindo"] .posture {
+    transform: rotate(-5deg);
+  }
+  .avatar[data-humor="ouvindo"] .eyes {
+    transform: scale(1.12);
+  }
+  .avatar[data-humor="pensando"] .eyes {
+    animation: avatar-read 1.8s ease-in-out infinite;
+  }
+  .avatar[data-humor="pensando"] .posture {
+    animation: avatar-work 0.9s ease-in-out infinite alternate;
+  }
+  .avatar[data-humor="falando"] .mouth {
+    animation: avatar-talk 0.42s ease-in-out infinite alternate;
+  }
+  .avatar .arm-up {
+    transform: rotate(9deg);
+    transform-origin: 50% 90%;
+    animation: avatar-wave 0.7s ease-in-out 4 alternate;
+  }
+  .avatar[data-humor="dormindo"] .posture {
+    animation: avatar-breathe 3.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes avatar-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.5% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes avatar-read {
+  0%,
+  100% {
+    transform: translate(-5px, -4px);
+  }
+  50% {
+    transform: translate(5px, -4px);
+  }
+}
+@keyframes avatar-work {
+  to {
+    transform: scale(1.02, 0.965);
+  }
+}
+@keyframes avatar-talk {
+  from {
+    transform: scaleY(0.35);
+  }
+}
+@keyframes avatar-wave {
+  to {
+    transform: rotate(26deg);
+  }
+}
+@keyframes avatar-breathe {
+  to {
+    transform: scale(1.015, 0.975);
   }
 }

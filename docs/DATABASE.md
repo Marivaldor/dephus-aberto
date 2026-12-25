@@ -16,6 +16,8 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`accounts_user`**: conta do dono, com UUID e login por e-mail.
 
+**`accounts_avatar`**: cor, olhos e acessório do Dephus, no máximo um registro por dono. Isolada por dono.
+
 **`contexts_context`**: `slug`, `name`, `autonomy_level` (0 a 4), `external_ai_allowed`, `requires_authorization`, `authorization_reference`, `suggest_memories`, `chat_tools`, `retention_days`. Uma restrição do banco impede liberar IA externa sem autorização quando ela é exigida. Passado `retention_days` sem uso, a exclusão da conversa é proposta ao dono.
 
 **`audit_auditevent`**: `created_at`, `user_id`, `context_id`, `action`, `target`, `ip`, `details`. Sem chave estrangeira, para que o registro sobreviva à exclusão do usuário.

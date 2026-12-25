@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'avatar.dart';
 import 'state.dart';
+import 'theme.dart';
 
 String formatMoment(DateTime moment) {
   final local = moment.toLocal(), now = DateTime.now();
@@ -29,6 +31,89 @@ String sentences(Iterable<Object?> parts) {
 
 String _two(int value) => '$value'.padLeft(2, '0');
 
+/// Faixa de cor cheia no alto da tela, com o avatar sentado na borda de baixo.
+class StageBand extends StatelessWidget {
+  const StageBand({
+    super.key,
+    required this.look,
+    required this.title,
+    this.mood = Mood.ready,
+    this.note = '',
+    this.large = false,
+    this.leading,
+    this.action,
+  });
+
+  final Look look;
+  final Mood mood;
+  final String title;
+
+  /// O que o Dephus está fazendo ou o que espera pelo dono.
+  final String note;
+  final bool large;
+  final Widget? leading;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.palette.stage,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+    ),
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.only(left: leading == null ? 20 : 4, right: 20, top: large ? 20 : 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (leading != null)
+              Align(alignment: Alignment.center, heightFactor: 1, child: leading),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: large ? 12 : 4, bottom: large ? 24 : 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        maxLines: large ? 3 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: display,
+                          fontSize: large ? 34 : 22,
+                          height: 1.1,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (note.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(top: large ? 8 : 2),
+                        child: Text(
+                          note,
+                          maxLines: large ? 4 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: large ? 16 : 14),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (action != null)
+              Align(alignment: Alignment.center, heightFactor: 1, child: action),
+            const SizedBox(width: 12),
+            Avatar(look: look, mood: mood, width: large ? 132 : 64),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// Aviso em destaque, dentro da página.
 class Notice extends StatelessWidget {
   const Notice(this.text, {super.key, this.danger = false});
@@ -47,7 +132,7 @@ class Notice extends StatelessWidget {
         decoration: BoxDecoration(
           color: danger ? null : colors.tertiaryContainer,
           border: danger ? Border.all(color: colors.error) : null,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Text(
           text,
@@ -68,7 +153,10 @@ class Heading extends StatelessWidget {
     padding: const EdgeInsets.only(top: 24, bottom: 8),
     child: Semantics(
       header: true,
-      child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      child: Text(
+        text,
+        style: const TextStyle(fontFamily: display, fontSize: 20, fontWeight: FontWeight.w600),
+      ),
     ),
   );
 }
@@ -120,6 +208,7 @@ class CopyPage extends StatelessWidget {
     required this.path,
     required this.children,
     this.always = const [],
+    this.header = const [],
   });
 
   final AppState state;
@@ -131,34 +220,45 @@ class CopyPage extends StatelessWidget {
   /// O que aparece mesmo sem cópia, como a fila de envios.
   final List<Widget> always;
 
+  /// Acima de tudo, de ponta a ponta, e rola junto.
+  final List<Widget> header;
+
   @override
   Widget build(BuildContext context) {
-    final copy = state.copies[path];
     return RefreshIndicator(
       onRefresh: state.sync,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
-          if (state.offline)
-            Notice(
-              copy == null
-                  ? 'Sem conexão com o Dephus. Ainda não há cópia desta tela no aparelho.'
-                  : 'Sem conexão com o Dephus. Cópia de ${formatMoment(copy.at)}.',
-            ),
-          ...always,
-          if (copy != null)
-            ...children(copy.data, copy.live)
-          else if (state.refused[path] case final reason?)
-            Padding(padding: const EdgeInsets.only(top: 16), child: Text(reason))
-          else if (!state.offline)
-            const Padding(
-              padding: EdgeInsets.all(48),
-              child: Center(child: CircularProgressIndicator()),
-            ),
+          ...header,
+          for (final child in _body())
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: child),
         ],
       ),
     );
+  }
+
+  List<Widget> _body() {
+    final copy = state.copies[path];
+    return [
+      if (state.offline)
+        Notice(
+          copy == null
+              ? 'Sem conexão com o Dephus. Ainda não há cópia desta tela no aparelho.'
+              : 'Sem conexão com o Dephus. Cópia de ${formatMoment(copy.at)}.',
+        ),
+      ...always,
+      if (copy != null)
+        ...children(copy.data, copy.live)
+      else if (state.refused[path] case final reason?)
+        Padding(padding: const EdgeInsets.only(top: 16), child: Text(reason))
+      else if (!state.offline)
+        const Padding(
+          padding: EdgeInsets.all(48),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+    ];
   }
 }
 

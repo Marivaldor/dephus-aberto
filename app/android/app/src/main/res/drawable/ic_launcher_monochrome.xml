@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O Android pinta de uma cor, conforme o tema do celular. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.5" android:scaleY="0.5" android:translateX="24" android:translateY="24">
+        <path
+            android:fillColor="#ffffff"
+            android:fillType="evenOdd"
+            android:pathData="M14,104V56a46,46 0 0 1 92,0v48q0,6 -6,6H20q-6,0 -6,-6zM29,88V58a31,31 0 0 1 62,0v30q0,7 -7,7H36q-7,0 -7,-7z" />
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M38.5,61a8.5,8.5 0 1 0 17,0a8.5,8.5 0 1 0 -17,0zM64.5,61a8.5,8.5 0 1 0 17,0a8.5,8.5 0 1 0 -17,0z" />
+        <path
+            android:pathData="M53,77q7,7 14,0"
+            android:strokeColor="#ffffff"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.4" />
+    </group>
+</vector>

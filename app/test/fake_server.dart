@@ -21,6 +21,7 @@ class FakeServer {
   bool blocked = false;
   bool recentCode = false;
   String? stoppedAt;
+  final look = {'color': 'buriti', 'eyes': 'redondos', 'accessory': 'nenhum'};
   int clock = 0;
   final requests = <String>[];
   final tasks = <Map<String, dynamic>>[];
@@ -313,6 +314,7 @@ class FakeServer {
     }
     return switch (path) {
       '/api/v1/me' => (200, {'email': 'dono@example.com'}),
+      Paths.avatar => (200, look..addAll(body.cast())),
       Paths.status => (200, {'unread': 0, 'pending': pending.length, 'stopped_at': stoppedAt}),
       Paths.contexts => (
         200,

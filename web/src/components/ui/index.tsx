@@ -12,9 +12,9 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-55",
+        "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4.5 font-display text-[0.9375rem] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-55",
         variant === "primary" && "bg-accent text-on-accent hover:opacity-90",
-        variant === "outline" && "border border-line bg-panel hover:bg-accent-soft",
+        variant === "outline" && "border border-line bg-panel text-ink hover:bg-accent-soft",
         variant === "danger" && "border border-line bg-panel text-danger hover:border-danger",
         className,
       )}
@@ -85,7 +85,7 @@ export function Notice({ tone = "danger", children }: { tone?: "danger" | "warn"
 export function PageHeader({ title, children }: { title: string; children: ReactNode }) {
   return (
     <header className="mb-6 max-w-2xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+      <h1 className="font-display text-3xl font-semibold tracking-tight text-balance">{title}</h1>
       <p className="mt-1.5 text-muted">{children}</p>
     </header>
   );

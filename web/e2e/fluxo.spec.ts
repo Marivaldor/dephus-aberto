@@ -138,7 +138,7 @@ async function voice(page: Page) {
 
   await page.context().grantPermissions(["microphone"]);
   await page.getByRole("button", { name: "Ditar", exact: true }).click();
-  await expect(page.getByText("Ouvindo")).toBeVisible();
+  await expect(page.getByText("Ouvindo você")).toBeVisible();
   await page.waitForTimeout(3500);
   await shot(page, "79-ditado");
   await page.getByRole("button", { name: "Concluir" }).click();
@@ -223,7 +223,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await password(phone);
   await phone.getByLabel("Código").fill(recovery);
   await phone.getByRole("button", { name: "Continuar" }).click();
-  await expect(phone.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
+  await expect(phone.getByRole("heading", { name: /^(Bom dia|Boa tarde|Boa noite)/ })).toBeVisible();
   await shot(phone, "6-celular");
 
   await page.getByRole("link", { name: "Sessões" }).click();
@@ -395,6 +395,17 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await shot(page, "18-inicio");
   await narrow(page, "18-inicio-celular");
 
+  // O visual escolhido pinta a tela na hora e continua depois de recarregar.
+  await page.getByRole("link", { name: "Aparência" }).click();
+  await page.getByText("Arara", { exact: true }).click();
+  await page.getByText("Chapéu", { exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-cor", "arara");
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Arara" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Chapéu" })).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-cor", "arara");
+  await shot(page, "18-aparencia");
+
   // Resumo do dia: aponta o conflito, mantém a pendência e avisa uma única vez.
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   await page.getByRole("link", { name: "Agenda" }).first().click();
@@ -442,6 +453,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
   await shot(page, "23-resumo-celular");
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Agenda" }).first().click();
   await expect(page.getByText("Pessoal, Por telefone")).toBeVisible();
   expect(

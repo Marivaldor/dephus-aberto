@@ -1,17 +1,10 @@
-export function Logo() {
+import { Avatar } from "./avatar";
+
+/** Sentado na linha do nome, com a cor e o acessório que o dono escolheu. */
+export function Logo({ className }: { className?: string }) {
   return (
-    <span className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-      <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <rect width="32" height="32" rx="8" className="fill-accent" />
-        <path
-          d="M10 8h5a8 8 0 0 1 0 16h-5z"
-          fill="none"
-          strokeWidth="3"
-          strokeLinejoin="round"
-          className="stroke-on-accent"
-        />
-        <circle cx="15" cy="16" r="2" className="fill-on-accent" />
-      </svg>
+    <span className="flex items-end gap-2 font-display text-2xl leading-none font-semibold tracking-tight">
+      <Avatar className={className ?? "w-10"} />
       Dephus
     </span>
   );

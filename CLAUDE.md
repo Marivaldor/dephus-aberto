@@ -51,6 +51,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 
 ## Web
 - Next.js 16: a política de conteúdo fica em `src/proxy.ts`. Não adicionar script inline sem nonce.
+- O avatar existe em `web/src/components/avatar.tsx` e em `app/lib/avatar.dart`: mude os dois juntos. As cores vêm de `[data-cor]` em `globals.css` e de `Palette` em `app/lib/theme.dart`. Cor nova entra também em `accounts.models.Color`. Tela não usa cor fixa.
 - Textos em português do Brasil, simples e sem travessão. Tema claro e escuro e uso no celular são obrigatórios.
 
 ## Antes de entregar

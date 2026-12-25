@@ -8,6 +8,7 @@ Assistente pessoal de IA próprio, proativo e modular, hospedado na VPS do dono.
 | --- | --- |
 | Login com segundo fator obrigatório e códigos de recuperação | testes do backend e do navegador |
 | Lista de sessões e encerramento à distância | testes do backend e do navegador |
+| Avatar com expressões e tela Aparência, com o mesmo visual na web e no aplicativo | testes do backend, do aplicativo e do navegador. Falta ver em um celular real |
 | Cinco contextos isolados no próprio banco | testes com o papel real da aplicação |
 | Bloqueio de IA externa por contexto (o contexto Profissional exige autorização formal) | testes do backend e do navegador |
 | Chat em tempo real, com interrupção e retomada após queda | testes do backend e do navegador, com reinício da API no meio da resposta |

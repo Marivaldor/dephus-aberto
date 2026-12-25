@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useEffect } from "react";
 
 import { DailyBriefing } from "@/components/briefing";
-import { Button, Loading, Notice, PageHeader } from "@/components/ui";
+import { Button, Loading, Notice } from "@/components/ui";
 import { Section } from "@/components/ui/section";
 import { type ActionRequest, type AIOverview, api, type Notification } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDate, formatUsd } from "@/lib/format";
 import { refreshStatus } from "@/lib/status";
 import { useLoad } from "@/lib/use-load";
+
+import { Welcome } from "./welcome";
 
 type Inbox = { items: Notification[]; unread: number; held: number };
 
@@ -35,9 +37,7 @@ export default function HomePage() {
   const pending = actions.data?.pending ?? [];
   return (
     <>
-      <PageHeader title="Início">
-        O resumo de hoje, o que depende de você e os avisos do Dephus.
-      </PageHeader>
+      <Welcome unread={inbox.data?.unread} pending={actions.data?.pending.length} />
       {(inbox.error || actions.error) && <Notice>{inbox.error || actions.error}</Notice>}
       {!inbox.data && !inbox.error && <Loading />}
       {inbox.data && (

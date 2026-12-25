@@ -37,6 +37,17 @@ Guarde a chave fora do repositório, com cópia. Quem a tiver pode assinar uma v
 
 A Apple exige conta de desenvolvedor, paga, para manter um aplicativo próprio instalado. O fluxo **iOS** do GitHub só compila, sem assinar, e roda quando você pedir: em repositório privado ele gasta muito mais minutos que o Android.
 
+## Aparência
+
+Em **Mais**, **Mudar o visual**, você escolhe a cor, os olhos e o acessório do Dephus. A escolha vale também na web e exige conexão para ser alterada. Sem rede, o aplicativo usa a última cópia. O avatar mostra o que está acontecendo:
+
+| Expressão | Significado |
+| --- | --- |
+| Olhando para você | pronto |
+| Pensando | prepara a resposta |
+| Mão levantada | espera a sua aprovação |
+| Dormindo | a parada geral está ativa |
+
 ## Chat e anexos
 
 - A resposta aparece enquanto é escrita. Se a conexão cair, o aplicativo continua do último trecho recebido, e você pode parar a resposta.

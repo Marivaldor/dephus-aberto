@@ -5,9 +5,12 @@ import '../widgets.dart';
 
 /// Avisos novos e o resumo do dia, o mesmo que a web mostra.
 class TodayPage extends StatefulWidget {
-  const TodayPage({super.key, required this.state});
+  const TodayPage({super.key, required this.state, required this.header});
 
   final AppState state;
+
+  /// O avatar, com o que espera pelo dono, e o caminho para a conversa.
+  final List<Widget> header;
 
   @override
   State<TodayPage> createState() => _TodayPageState();
@@ -25,6 +28,7 @@ class _TodayPageState extends State<TodayPage> {
   Widget build(BuildContext context) => CopyPage(
     state: state,
     path: Paths.briefing,
+    header: widget.header,
     children: (data, live) => [
       ..._notices(context),
       ..._briefing(context, (data as Map)['today'] as Map?, live),

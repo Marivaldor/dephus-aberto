@@ -1,7 +1,7 @@
 name: dephus
 description: Aplicativo do Dephus para Android e iOS.
 publish_to: none
-version: 0.21.0+4
+version: 0.22.0+5
 
 environment:
   sdk: ^3.14.4
@@ -27,3 +27,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Gabarito
+      fonts:
+        - asset: fonts/Gabarito.ttf
+    - family: Geist
+      fonts:
+        - asset: fonts/Geist.ttf

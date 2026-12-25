@@ -4,6 +4,7 @@ import '../api.dart';
 import '../push.dart';
 import '../state.dart';
 import '../widgets.dart';
+import 'look.dart';
 
 class MorePage extends StatelessWidget {
   const MorePage({super.key, required this.state});
@@ -39,6 +40,19 @@ class MorePage extends StatelessWidget {
         ),
         const Heading('Notificações'),
         _Notices(state: state),
+        const Heading('Aparência'),
+        const Text('A cor, os olhos e o acessório do Dephus, aqui e na web.'),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => LookScreen(state: state)),
+            ),
+            child: const Text('Mudar o visual'),
+          ),
+        ),
         const Heading('Este aparelho'),
         Text('Conectado a ${state.server?.host}.'),
         const SizedBox(height: 4),

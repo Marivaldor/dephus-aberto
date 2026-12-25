@@ -4,6 +4,17 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.22.0 (25/12/2026)
+
+Visual novo na web e no aplicativo, com o avatar do Dephus.
+
+- O Dephus ganhou um personagem, desenhado a partir da letra D da marca. Ele fica no alto das telas principais e mostra o que está acontecendo: pronto, trabalhando, ouvindo, falando, esperando aprovação ou dormindo, com a parada geral ativa.
+- Tela **Aparência**, na web e no aplicativo: seis cores, três olhares e quatro acessórios. A escolha vale nos dois e pinta o painel inteiro.
+- O início abre com a conversa: escreva, dite ou anexe ali mesmo, e o Dephus segue no chat.
+- Menu da web em grupos, e um botão **Menu** no celular. O chat mostra balões e sugestões para começar.
+- Ícone novo no Android e no iPhone. As animações param para quem pede menos movimento no aparelho.
+- A atualização inclui uma migração do banco, que só cria a tabela do visual.
+
 ## 0.21.2 (25/12/2026)
 
 - Segurança: o valor de uma senha ou chave escrita no código, como `SECRET_KEY = "..."` ou `default="..."`, é trocado por um marcador antes de ir à IA. Vale para o chat e para a tela Código, incluindo o texto do problema e as falhas dos testes. Até a 0.21.1, esse valor era enviado.

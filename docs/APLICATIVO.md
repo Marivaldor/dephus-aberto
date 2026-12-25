@@ -1,13 +1,13 @@
 # Aplicativo
 
-Aplicativo do Dephus para Android e iPhone, em `app/`. Mostra o resumo do dia, avisos, chat, tarefas e aprovações, e tem a parada geral. Notificações com o aplicativo fechado e voz vêm nas próximas entregas.
+Aplicativo do Dephus para Android e iPhone, em `app/`. Mostra o resumo do dia, avisos, chat, tarefas e aprovações, e tem a parada geral. Voz vem na próxima entrega.
 
 ## Plataformas testadas
 
 | Plataforma | Situação |
 | --- | --- |
 | Android 15, em emulador | entra, guarda, reabre sem rede, sincroniza e apaga ao sair, a cada envio de código, com servidor fictício |
-| Android, em aparelho real | ainda não. O instalador é gerado pela integração contínua |
+| Android, em aparelho real | ainda não. O instalador é gerado pela integração contínua, no fluxo Aplicativo |
 | iPhone | o projeto existe, mas ainda não foi compilado |
 | Regras e telas | testadas no computador, com o servidor simulado e com uma instalação de verdade, só com dados fictícios |
 
@@ -45,6 +45,23 @@ A Apple exige conta de desenvolvedor, paga, para manter um aplicativo próprio i
 - O anexo vale para o resto da conversa: os 5 mais recentes acompanham cada pergunta. De um arquivo grande vai só uma parte, e o modelo é orientado a avisar.
 - **Foto e PDF escaneado não servem ainda.** O leitor do Dephus só extrai texto, sem reconhecer imagem.
 - A cópia temporária que o celular cria ao escolher o arquivo é apagada logo depois da leitura.
+
+## Notificações com o aplicativo fechado
+
+Só no Android, em aparelho com Google Play Services. No iPhone faltam a conta de desenvolvedor da Apple e a chave de notificações dela.
+
+1. No painel web, abra **Celular** e siga os passos para criar o seu projeto no Firebase. São dois arquivos: o `google-services.json` do aplicativo e a chave da conta de serviço.
+2. No aplicativo, abra **Mais** e ligue **Avisar com o aplicativo fechado**. O Android pede a permissão.
+3. No painel, clique em **Enviar aviso de teste**.
+
+- A tela bloqueada mostra só "Você tem 2 avisos novos". O assunto é lido do servidor, com o aplicativo aberto.
+- Silêncio, limite diário e agrupamento são os mesmos do painel. A parada geral também suspende estes avisos.
+- O envio sai em até um minuto. Avisos lidos no painel antes disso não tocam o celular.
+- Contexto que exige autorização formal não gera notificação, nem com a autorização registrada.
+- O celular precisa alcançar o servidor para mostrar o assunto. A notificação chega mesmo fora da VPN.
+- Sair do aplicativo, ou encerrar a sessão dele pela web, tira o aparelho da lista.
+
+O instalador é o mesmo para todos e não traz projeto nenhum. Nada é registrado no Google antes de você ligar.
 
 ## Sem rede
 

@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'api.dart';
 import 'chat.dart';
 import 'files.dart' as files;
+import 'push.dart';
 import 'store.dart';
 
 enum Stage { opening, signedOut, code, ready }
@@ -87,6 +88,7 @@ abstract final class Paths {
   static const actions = '/api/v1/actions';
   static const contexts = '/api/v1/contexts';
   static const stop = '/api/v1/stop';
+  static const device = '/api/v1/push/device';
   static String tasks(String context) => '/api/v1/contexts/$context/tasks';
   static String conversations(String context) => '/api/v1/contexts/$context/conversations';
   static String documents(String context) => '/api/v1/contexts/$context/documents';
@@ -96,14 +98,16 @@ abstract final class Paths {
 }
 
 class AppState extends ChangeNotifier {
-  AppState({required this.store, http.Client? client, this.pickFile = files.pickFile})
-    : _client = client ?? http.Client();
+  AppState({required this.store, http.Client? client, this.pickFile = files.pickFile, Push? push})
+    : _client = client ?? http.Client(),
+      push = push ?? FirebasePush();
 
   /// Conversas guardadas no aparelho para ler sem rede: as abertas mais recentemente.
   static const _keptConversations = 20;
 
   final Store store;
   final Future<files.Picked?> Function() pickFile;
+  final Push push;
   final http.Client _client;
 
   Stage stage = Stage.opening;
@@ -115,6 +119,10 @@ class AppState extends ChangeNotifier {
   final copies = <String, Copy>{};
   List<Pending> queue = [];
   final drafts = <String, Draft>{};
+
+  /// O dono ligou as notificações neste aparelho.
+  bool pushOn = false;
+  StreamSubscription<void>? _arrivals;
 
   /// A conversa na tela, a única relida a cada sincronização.
   String? viewing;
@@ -156,9 +164,11 @@ class AppState extends ChangeNotifier {
         drafts[draft.key] = draft;
       }
     }
+    pushOn = await store.read('push') != null;
     stage = Stage.ready;
     notifyListeners();
     await sync();
+    if (pushOn) await _refreshPush();
   }
 
   // Sessão
@@ -225,12 +235,59 @@ class AppState extends ChangeNotifier {
     queue = [];
     drafts.clear();
     viewing = null;
+    if (pushOn) unawaited(_silence());
     offline = false;
     notice = text;
     stage = Stage.signedOut;
     notifyListeners();
     await store.clear();
     if (server != null) await store.write('server', '$server');
+  }
+
+  // Notificações com o aplicativo fechado
+
+  Future<void> enablePush() async {
+    final session = _session;
+    await _register(ask: true);
+    if (session != _session) return;
+    await store.write('push', 'sim');
+    pushOn = true;
+    notifyListeners();
+  }
+
+  Future<void> _register({required bool ask}) async {
+    final options = (await now('GET', Paths.device) as Map)['options'];
+    if (options == null) {
+      throw const PushError('Antes, configure o Firebase no painel web, em Celular.');
+    }
+    final code = await push.enable((options as Map).cast(), ask: ask);
+    await now('PUT', Paths.device, {'fid': code, 'name': 'Celular Android'});
+    _arrivals ??= push.arrived.listen((_) => unawaited(sync()));
+  }
+
+  /// O código do aparelho pode mudar, e o projeto também. Sem rede, fica para a próxima abertura.
+  Future<void> _refreshPush() async {
+    try {
+      await _register(ask: false);
+    } on ApiError {
+      return;
+    } on PushError {
+      return; // a permissão foi retirada: o Android já não mostra nada
+    }
+  }
+
+  Future<void> disablePush() async {
+    await now('DELETE', Paths.device);
+    await store.delete('push');
+    await _silence();
+    notifyListeners();
+  }
+
+  Future<void> _silence() async {
+    pushOn = false;
+    unawaited(_arrivals?.cancel());
+    _arrivals = null;
+    await push.disable();
   }
 
   // Leitura
@@ -573,6 +630,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(_arrivals?.cancel());
     _client.close();
     super.dispose();
   }

@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    paths-ignore: ["docs/**", "*.md"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -78,70 +80,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
-
-  aplicativo:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with: { flutter-version: 3.50.4, cache: true }
-      - run: flutter pub get --enforce-lockfile
-      - run: dart format --output none --set-exit-if-changed .
-      - run: flutter analyze
-      - run: flutter test
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21 }
-      - run: flutter build apk --release --target-platform android-arm64
-      - name: Conferir permissões, cópia de segurança e tráfego sem cifra
-        run: |
-          apk=build/app/outputs/flutter-apk/app-release.apk
-          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
-          "$aapt2" dump badging "$apk" | grep -E "^(package|minSdk|targetSdk|uses-permission|application-label:)"
-          test "$("$aapt2" dump permissions "$apk" | grep -c "uses-permission: name='android")" = 1
-          "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifesto.txt
-          grep -q "allowBackup.*=false" manifesto.txt
-          grep -q "usesCleartextTraffic.*=false" manifesto.txt
-          ! grep -q "debuggable.*=true" manifesto.txt
-      - uses: actions/upload-artifact@v5
-        with:
-          name: dephus-android
-          path: app/build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 14
-
-  android:
-    name: aplicativo no emulador Android
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with: { flutter-version: 3.50.4, cache: true }
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21 }
-      - name: Liberar a virtualização e espaço em disco
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
-            sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Compilar antes de ligar o emulador, que disputa a máquina
-        working-directory: app
-        run: flutter build apk --debug --target-platform android-x64 --target integration_test/aparelho_test.dart
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          target: google_apis
-          disk-size: 4096M
-          emulator-boot-timeout: 300
-          working-directory: app
-          disable-animations: true
-          script: flutter test integration_test
 
   instalacao:
     name: instalação completa, navegador e restauração

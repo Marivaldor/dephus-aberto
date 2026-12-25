@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dephus/files.dart';
+import 'package:dephus/push.dart';
 import 'package:dephus/state.dart';
 import 'package:dephus/store.dart';
 import 'package:http/http.dart' as http;
@@ -33,6 +35,12 @@ class FakeServer {
   /// O `Last-Event-ID` de cada conexão.
   final resumed = <String?>[];
   int _event = 0;
+
+  /// Identificação do projeto do Firebase, quando o dono já configurou.
+  Map<String, String>? options;
+
+  /// Códigos dos aparelhos registrados.
+  final devices = <String>{};
 
   /// Situações que o servidor devolve enquanto lê um arquivo.
   List<String> readings = ['pronto'];
@@ -265,6 +273,12 @@ class FakeServer {
       final error = status == 'falhou' ? 'O arquivo está protegido por senha.' : '';
       return (200, {'id': 'arquivo-1', 'name': 'manual.pdf', 'status': status, 'error': error});
     }
+    if (path == '/api/v1/push/device') {
+      if (method == 'GET') return (200, {'options': options});
+      if (method == 'PUT') devices.add(body['fid'] as String);
+      if (method == 'DELETE') devices.clear();
+      return (204, null);
+    }
     return switch (path) {
       '/api/v1/me' => (200, {'email': 'dono@example.com'}),
       Paths.status => (200, {'unread': 0, 'pending': pending.length, 'stopped_at': stoppedAt}),
@@ -314,10 +328,45 @@ class FakeServer {
   }
 }
 
-Future<AppState> signedIn(FakeServer server, Store store, {Picked? file}) async {
-  final state = AppState(store: store, client: server.client, pickFile: () async => file);
+Future<AppState> signedIn(FakeServer server, Store store, {Picked? file, Push? push}) async {
+  final state = AppState(
+    store: store,
+    client: server.client,
+    pickFile: () async => file,
+    push: push ?? FakePush(),
+  );
   await state.open();
   await state.login('dephus.exemplo.com.br', 'dono@example.com', 'certa');
   await state.submitCode('123456');
   return state;
+}
+
+/// O sistema do aparelho, sem o Google.
+class FakePush implements Push {
+  FakePush({this.allowed = true});
+
+  bool allowed;
+  String code = 'aparelho-1';
+  Map<String, dynamic>? kept;
+  final asked = <bool>[];
+  final _arrivals = StreamController<void>.broadcast();
+
+  void arrive() => _arrivals.add(null);
+
+  @override
+  bool supported = true;
+
+  @override
+  Future<String> enable(Map<String, dynamic> options, {required bool ask}) async {
+    asked.add(ask);
+    if (!allowed) throw const PushError('O Android não permitiu.');
+    kept = options;
+    return code;
+  }
+
+  @override
+  Future<void> disable() async => kept = null;
+
+  @override
+  Stream<void> get arrived => _arrivals.stream;
 }

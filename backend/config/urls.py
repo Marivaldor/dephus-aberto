@@ -30,6 +30,7 @@ urlpatterns = [
     path("api/v1/", include("apps.heartbeat.urls")),
     path("api/v1/", include("apps.briefing.urls")),
     path("api/v1/", include("apps.telegram.urls")),
+    path("api/v1/", include("apps.push.urls")),
     path("api/v1/", include("apps.automations.urls")),
     path("api/v1/", include("apps.operations.urls")),
 ]

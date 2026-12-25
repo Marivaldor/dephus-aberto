@@ -1038,3 +1038,14 @@ export type FixDetail = Fix & {
   can: { cancel: boolean; analyze: boolean; edit: boolean; push: boolean; pull: boolean };
   push_allowed: boolean;
 };
+
+export type Push = {
+  state: "" | "pronto" | "suspenso";
+  state_label: string;
+  project: string;
+  error: string;
+  sent_at: string | null;
+  testing: boolean;
+  simulated: boolean;
+  devices: { id: string; name: string; created_at: string }[];
+};

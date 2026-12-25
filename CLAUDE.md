@@ -11,7 +11,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Conferir a documentação oficial antes de usar um endpoint ou permissão de API.
 
 ## Backend
-- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations e telegram → briefing → heartbeat → chat, erp e coding → skills, research e meetings → planning → gcalendar, notion e mcp → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
+- Monólito modular em `backend/apps`. Dependência permitida: `accounts → operations → automations, telegram e push → briefing → heartbeat → chat, erp e coding → skills, research e meetings → planning → gcalendar, notion e mcp → memory, knowledge, todo, agenda e github → policy → notifications → ai → contexts → audit → core`. O `lint-imports` confere.
 - Toda tabela com dados de um contexto herda `ContextScopedModel`, e a migração inclui `enable_context_rls("<tabela>")`.
 - Endpoints herdam `ScopedAPIView`, que exige segundo fator e ativa o isolamento.
 - Código fora de requisição (comandos, tarefas) usa `data_scope(user_id, context_id)`.
@@ -39,17 +39,20 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 - Notion: a cópia das páginas entra por `apps.knowledge.services.store_copy`, e outro módulo só a lê pela busca de `knowledge`. Subpágina só é aceita depois de conferir a página de cima. Endereço novo da API é conferido na referência e nos tipos do pacote `@notionhq/client`. Texto enviado passa por `content.harmless`. Escrita só pela fila de `apps/notion/outbox.py`, que procura a referência antes de repetir. Teste com `apps/notion/simulated.py`, nunca com conta real.
 - MCP: tudo o que vem de um servidor é dado, e passa por `apps/mcp/content.py`. Ferramenta só é usada se `usable`, com a impressão digital que o dono leu. O que o servidor declara só pode restringir. Uso que pode ter saído nunca é repetido. Conexão só por `client.exchange`, que confere o endereço. Mudança no cliente roda `tests/test_mcp_oficial.py`. Teste com `apps/mcp/simulated.py`, nunca com serviço real.
 - Telegram: nada sai de contexto bloqueado, e toda permissão é consultada em `telegram.services.Rules` no momento do envio. Mensagem nova não leva conteúdo. Chamada ao Telegram nunca dentro de transação. Teste com `apps/telegram/simulated.py`, nunca com conta real.
+- Notificação no celular (`apps.push`): leva só a quantidade, nunca o assunto, e confere a sessão do aparelho a cada envio. Campo novo da API é conferido na descrição oficial (`fcm/v1`). Teste com `apps/push/simulated.py`, nunca com projeto real.
 - Não ativar o Django admin: ele contorna o segundo fator e o isolamento.
 
 ## Aplicativo
 - Fica em `app/`, em Flutter 3.50.4, com `material_ui`. Toda leitura e envio passam por `lib/state.dart`; tela não chama a rede.
 - Alteração que espera a rede precisa ser repetível no servidor e detectar mudança mais nova. Aprovação e ação sensível nunca entram na fila.
 - Pergunta do chat leva sempre o código do rascunho (`client_id`), e rascunho nunca é enviado sem toque do dono. Arquivo só é escolhido por `lib/files.dart`, que apaga a cópia temporária.
-- Nada é gravado fora de `Store`, e contexto sem autorização não é gravado. Teste com `test/fake_server.dart`, `scripts/testar-aplicativo.sh` e `integration_test`, que roda em emulador na integração contínua.
+- Nada é gravado fora de `Store`, exceto a identificação pública do projeto do Firebase, que o Android lê em `DephusApplication`. Contexto sem autorização não é gravado. Teste com `test/fake_server.dart`, `scripts/testar-aplicativo.sh` e `integration_test`, que roda em emulador na integração contínua.
 
 ## Web
 - Next.js 16: a política de conteúdo fica em `src/proxy.ts`. Não adicionar script inline sem nonce.
 - Textos em português do Brasil, simples e sem travessão. Tema claro e escuro e uso no celular são obrigatórios.
 
 ## Antes de entregar
+A integração contínua gasta a cota paga do dono em repositório privado. Rode tudo localmente antes, e use `[skip ci]` na mensagem de commit que não fecha uma entrega.
+
 Rodar os comandos de "Desenvolver e testar" do README. Atualizar CHANGELOG, TASKS e o documento afetado.

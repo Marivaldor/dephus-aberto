@@ -16,6 +16,9 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `GET, POST /api/v1/contexts/{slug}/conversations` | lista ou inicia conversa com `{"content", "client_id", "attachments"}`. Só `content` é obrigatório. `client_id` (UUID) repetido devolve a conversa já criada, com 200. `attachments` recebe até 5 códigos de arquivos prontos do mesmo contexto | segundo fator |
 | `GET, PATCH, DELETE /api/v1/conversations/{id}` | lê com as mensagens, renomeia ou exclui | segundo fator |
 | `POST /api/v1/conversations/{id}/messages` | envia mensagem, com o mesmo corpo | segundo fator |
+| `GET, PUT, DELETE /api/v1/push` | situação das notificações no celular, gravação dos arquivos do Firebase (`key` e `app`, como texto) ou desligamento | segundo fator; recente para gravar |
+| `POST /api/v1/push/test` | envia um aviso de teste aos aparelhos | segundo fator |
+| `GET, PUT, DELETE /api/v1/push/device` | usado pelo aplicativo: identificação do projeto, registro com `{"fid", "name"}` e retirada. Vale para a sessão atual | segundo fator |
 | `GET /api/v1/messages/{id}/events` | resposta em tempo real (SSE): `delta`, `reset`, `done`. Aceita `Last-Event-ID` | segundo fator |
 | `POST /api/v1/messages/{id}/stop` | interrompe a resposta | segundo fator |
 | `GET, POST /api/v1/contexts/{slug}/memories` | lista (com `?status=`) ou cria memória. `replaces` indica a que será substituída | segundo fator |

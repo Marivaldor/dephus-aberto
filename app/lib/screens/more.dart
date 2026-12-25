@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api.dart';
+import '../push.dart';
 import '../state.dart';
 import '../widgets.dart';
 
@@ -35,6 +37,8 @@ class MorePage extends StatelessWidget {
             child: Text(stopped ? 'Retomar' : 'Parar tudo'),
           ),
         ),
+        const Heading('Notificações'),
+        _Notices(state: state),
         const Heading('Este aparelho'),
         Text('Conectado a ${state.server?.host}.'),
         const SizedBox(height: 4),
@@ -69,5 +73,60 @@ class MorePage extends StatelessWidget {
       if (sure != true) return;
     }
     await state.logout();
+  }
+}
+
+class _Notices extends StatefulWidget {
+  const _Notices({required this.state});
+
+  final AppState state;
+
+  @override
+  State<_Notices> createState() => _NoticesState();
+}
+
+class _NoticesState extends State<_Notices> {
+  bool _busy = false;
+  String _problem = '';
+
+  Future<void> _change(bool on) async {
+    setState(() {
+      _busy = true;
+      _problem = '';
+    });
+    var problem = '';
+    try {
+      await (on ? widget.state.enablePush() : widget.state.disablePush());
+    } on PushError catch (error) {
+      problem = error.message;
+    } on ApiError catch (error) {
+      problem = error.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _problem = problem;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    if (!state.push.supported) {
+      return const Text('Ainda não funcionam no iPhone. Os avisos aparecem ao abrir o aplicativo.');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Avisar com o aplicativo fechado'),
+          subtitle: const Text('A tela bloqueada mostra só a quantidade de avisos, sem o assunto.'),
+          value: state.pushOn,
+          onChanged: _busy ? null : _change,
+        ),
+        if (_problem.isNotEmpty) Notice(_problem),
+      ],
+    );
   }
 }

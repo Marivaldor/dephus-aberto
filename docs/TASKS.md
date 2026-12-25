@@ -150,6 +150,16 @@ Aceite da 4.2, coberto por `test_chat_attachments.py`, pelo teste de navegador e
 - [x] Contexto sem autorização não deixa conversa nem rascunho gravados no aparelho
 - [ ] Repetir com um modelo de IA real e em um celular real
 
+Aceite da 4.3, coberto por `test_push.py`, pelo teste de navegador e, em `app/`, por `test`:
+
+- [x] A notificação leva só a quantidade, sem assunto e sem contexto
+- [x] Aviso lido, antigo ou de contexto sem autorização não toca o celular
+- [x] Sessão encerrada deixa de receber
+- [x] Pausa pedida pelo Google é respeitada, e chave recusada suspende os envios
+- [ ] Confirmar a escolha do Firebase com o dono
+- [ ] Compilar o instalador e passar no emulador (integração contínua parada por falta de cota)
+- [ ] Receber um aviso em um Android real, com um projeto real do Firebase
+
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese
 - [ ] Ligar tarefas, automações e conversas a um plano, para filtrar tudo por projeto na Operação

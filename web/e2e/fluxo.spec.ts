@@ -1107,6 +1107,48 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.getByRole("button", { name: /Confirmar: apagar/ }).click();
   await expect(page.getByLabel("Token do bot")).toBeVisible();
 
+  // Celular: arquivos do Firebase, aparelho registrado, aviso de teste sem assunto e desligar.
+  const push = (command: string) => execSync(`${MANAGE} celular_simulado ${command}`).toString();
+  const json = (name: string, text: string) => ({
+    name,
+    mimeType: "application/json",
+    buffer: Buffer.from(text),
+  });
+  await page.getByRole("link", { name: "Celular" }).click();
+  const files = {
+    app: page.getByLabel("Arquivo google-services.json"),
+    key: page.getByLabel("Arquivo da chave privada"),
+  };
+  await narrow(page, "74-celular-configurar-celular");
+  await files.app.setInputFiles(json("google-services.json", "{}"));
+  await files.key.setInputFiles(json("chave.json", push("chave")));
+  await page.getByRole("button", { name: "Gravar" }).click();
+  await confirmCode(page);
+  await expect(page.getByText(/não é o arquivo google-services.json/)).toBeVisible();
+  await files.app.setInputFiles(json("google-services.json", push("aplicativo")));
+  await page.getByRole("button", { name: "Gravar" }).click();
+  await confirmCode(page);
+  await expect(page.getByText("Projeto: projeto-ficticio")).toBeVisible();
+  const registered = await page.evaluate(async () => {
+    const token = document.cookie.match(/csrftoken=([^;]+)/)?.[1] ?? "";
+    const answer = await fetch("/api/v1/push/device", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": token },
+      body: JSON.stringify({ fid: "aparelho-de-teste", name: "Celular Android" }),
+    });
+    return answer.status;
+  });
+  expect(registered).toBe(204);
+  await page.reload();
+  await page.getByRole("button", { name: "Enviar aviso de teste" }).click();
+  await expect(page.getByText(/Último envio aceito/)).toBeVisible({ timeout: 30_000 });
+  expect(push("ver")).toMatch(/Você tem \d+ avisos? novos?\./);
+  await shot(page, "75-celular");
+  await narrow(page, "76-celular-celular");
+  await page.getByRole("button", { name: "Desligar" }).click();
+  await page.getByRole("button", { name: /Confirmar: apagar chave/ }).click();
+  await expect(page.getByText("Não configurado")).toBeVisible();
+
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page.getByLabel("E-mail")).toBeVisible();
   expect(problems).toEqual([]);

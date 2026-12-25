@@ -4,6 +4,15 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.20.0 (em desenvolvimento)
+
+Entrega 4.3: notificações no celular.
+
+- Aviso no Android com o aplicativo fechado, pelo projeto do Firebase do dono. Mostra só a quantidade.
+- Tela **Celular** no painel, com situação, aparelhos e aviso de teste.
+- Encerrar a sessão do aplicativo tira o aparelho da lista.
+- Falta compilar o instalador e testar em emulador e com um projeto real.
+
 ## 0.19.0 (25/12/2026)
 
 Entrega 4.2: chat e anexos no aplicativo.

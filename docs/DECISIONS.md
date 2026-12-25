@@ -96,6 +96,10 @@
 | 25/12/2026 | Rascunho do chat só sai quando o dono toca em Enviar, mesmo com a rede de volta | cada pergunta gasta dinheiro e pode gerar propostas. O assunto pode ter mudado |
 | 25/12/2026 | Anexo é um arquivo comum do contexto, ligado à pergunta | reaproveita leitura isolada, limite de espaço, exclusão e citações. O custo: ele também entra na busca do contexto |
 | 25/12/2026 | Exibição própria do Markdown no aplicativo, sobre o pacote `markdown` | o pacote de tela do Flutter foi encerrado, e assim nenhuma imagem é carregada nem link esconde o destino |
+| 25/12/2026 | Notificação pelo Firebase, com o projeto do próprio dono, informado pelo servidor ao aplicativo | gratuito e sem outro aplicativo no celular. O instalador continua igual para todos. O custo: o Google sabe que um aviso chegou e quando. Proposta, à espera da escolha do dono |
+| 25/12/2026 | A notificação leva só a quantidade | não expõe o assunto na tela bloqueada nem ao Google |
+| 25/12/2026 | Destino pelo código de instalação (`fid`), e não pelo `token` | o Firebase descontinuou o `token` |
+| 25/12/2026 | Instalador e emulador em um fluxo separado, que só roda quando `app/` muda ou a pedido | são a parte mais demorada, e a cota mensal do GitHub em repositório privado acabou |
 
 ## Diferenças em relação ao plano original
 

@@ -62,11 +62,12 @@ flowchart LR
 | `heartbeat` | coletores, sinais e decisões |
 | `briefing` | resumo do dia, só leitura |
 | `telegram` | conta vinculada, permissões por contexto, leitura e envio de mensagens |
+| `push` | notificações no celular, pelo Firebase |
 | `automations` | automações do dono: gatilhos, condições, ações e histórico |
 | `operations` | central de operação: lê os outros módulos e repassa comandos |
 | `accounts` | dono, login, segundo fator, eventos de autenticação |
 
-Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations` e `telegram`, nem `gcalendar`, `notion` e `mcp`, nem `skills`, `research` e `meetings`, nem `memory`, `knowledge`, `todo`, `agenda` e `github`. O `import-linter` impede o contrário.
+Um módulo só importa os que estão acima dele nesta tabela, `chat` e `erp` não se conhecem, nem `automations`, `telegram` e `push`, nem `gcalendar`, `notion` e `mcp`, nem `skills`, `research` e `meetings`, nem `memory`, `knowledge`, `todo`, `agenda` e `github`. O `import-linter` impede o contrário.
 
 ## Caminho de uma requisição
 
@@ -213,6 +214,16 @@ Um processo próprio repete quatro passos: envia o que está na fila, atualiza a
 4. **Envio.** O estado "enviando" é gravado antes da chamada. Queda ou resposta incerta vira "sem confirmação" e não se repete. A exceção é o "Pensando...", que não tem conteúdo nem efeito.
 5. **Aprovação.** O envio guarda a impressão digital da versão mostrada, e o portão confere de novo ao aprovar.
 6. **Troca ou desconexão.** Cada transação confere se o token em uso ainda é o gravado. Se mudou, o que chegou é descartado.
+
+## Notificações no celular
+
+O `worker` faz uma rodada por minuto, com uma trava. Nenhuma chamada acontece dentro de uma transação.
+
+1. **O que envia.** O que `notifications` entregou na última hora, não foi lido e ainda não tocou o celular. Vários avisos viram uma notificação só.
+2. **Repetição.** O aviso é marcado depois que o Firebase aceita. Uma queda no meio pode repetir o envio, que então ocupa o lugar do anterior na tela.
+3. **Aparelho.** O aplicativo busca no servidor a identificação do projeto, pede a permissão e registra o código da instalação. O código é atualizado a cada abertura e apagado quando o Firebase informa que não vale mais.
+4. **Falhas.** Pausa pedida pelo Google é respeitada. Chave recusada suspende os envios até o dono gravar outra.
+5. **Android.** A identificação do projeto, que não é segredo, fica nas preferências do aplicativo. Assim o Android mostra a notificação sem abrir o aplicativo.
 
 ## GitHub
 

@@ -50,3 +50,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // A mesma versão usada pelo pacote firebase_core: mude as duas juntas.
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-common")
+}

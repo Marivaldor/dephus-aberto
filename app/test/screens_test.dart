@@ -126,6 +126,20 @@ void main() {
     expect(server.tasks.map((t) => t['title']), contains('Comprar papel'));
   });
 
+  testWidgets('notificações: liga pela tela Mais e mostra o motivo da recusa', (tester) async {
+    final state = await open(tester);
+    await tester.tap(find.text('Mais'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('painel web'), findsOneWidget);
+    server.options = {'projectId': 'projeto-ficticio'};
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(state.pushOn, isTrue);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+  });
+
   group('chat', () {
     final message = find.widgetWithText(TextField, 'Mensagem');
     final send = find.byTooltip('Enviar');

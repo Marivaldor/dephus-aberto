@@ -3,6 +3,7 @@
 library;
 
 import 'package:dephus/main.dart';
+import 'package:dephus/push.dart';
 import 'package:dephus/state.dart';
 import 'package:dephus/store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,5 +95,20 @@ void main() {
       expect(await store.read(key), isNull, reason: key);
     }
     expect(await store.read('server'), 'https://dephus.exemplo.com.br');
+  });
+
+  testWidgets('sem permissão, o Android guarda o projeto e recusa o registro', (tester) async {
+    const options = {
+      'projectId': 'projeto-ficticio',
+      'messagingSenderId': '123456789012',
+      'appId': '1:123456789012:android:abcdef0123456789',
+      'apiKey': 'chave-publica-ficticia',
+    };
+    final push = FirebasePush();
+    await expectLater(
+      push.enable(options, ask: false),
+      throwsA(isA<PushError>().having((e) => e.message, 'texto', contains('não permitiu'))),
+    );
+    await push.disable();
   });
 }

@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.heartbeat",
     "apps.briefing",
     "apps.telegram",
+    "apps.push",
     "apps.automations",
     "apps.operations",
     "apps.accounts",
@@ -171,6 +172,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60,
         "options": {"expires": 50},
     },
+    "celular": {
+        "task": "apps.push.tasks.tick",
+        "schedule": 60,
+        "options": {"expires": 50},
+    },
     "sinal-do-worker": {
         "task": "apps.operations.tasks.pulse",
         "schedule": 60,
@@ -210,6 +216,7 @@ NOTION_URL = "https://api.notion.com"
 MCP_PRIVATE_HOSTS = env("DEPHUS_MCP_PRIVATE_HOSTS", "").replace(",", " ").split()
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105
 GOOGLE_CALENDAR_URL = "https://www.googleapis.com/calendar/v3"
+FIREBASE_URL = "https://fcm.googleapis.com/v1"
 
 # Login com ChatGPT. Só ligue com o código aberto ou com liberação da OpenAI (docs/PROVIDERS.md).
 CHATGPT_PLAN = env_bool("DEPHUS_CHATGPT_PLAN")

@@ -3,7 +3,7 @@
     <!-- Sem cópia de segurança do sistema: os dados do aplicativo só existem neste aparelho. -->
     <application
         android:label="Dephus"
-        android:name="${applicationName}"
+        android:name=".DephusApplication"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher">
@@ -25,6 +25,22 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Nada é registrado no Google antes de o dono ligar as notificações. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/aviso" />
         <!-- Lido pela ferramenta do Flutter. -->
         <meta-data
             android:name="flutterEmbedding"

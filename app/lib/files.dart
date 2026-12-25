@@ -44,9 +44,7 @@ Future<Picked?> pickFile() async {
   } finally {
     // O sistema entrega uma cópia sem cifra na pasta temporária do aplicativo.
     const phones = {TargetPlatform.android, TargetPlatform.iOS};
-    if (!kIsWeb &&
-        phones.contains(defaultTargetPlatform) &&
-        file.path.isNotEmpty) {
+    if (!kIsWeb && phones.contains(defaultTargetPlatform) && file.path.isNotEmpty) {
       try {
         await File(file.path).delete();
       } on FileSystemException {

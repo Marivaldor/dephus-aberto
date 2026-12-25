@@ -23,25 +23,16 @@ void main() {
     expect(server.requests.where((r) => r.contains('push')), isEmpty);
   });
 
-  test(
-    'liga, e ao reabrir atualiza o código sem pedir a permissão de novo',
-    () async {
-      await state.enablePush();
-      expect(
-        (state.pushOn, '${server.devices}', '${push.asked}'),
-        (true, '{aparelho-1}', '[true]'),
-      );
+  test('liga, e ao reabrir atualiza o código sem pedir a permissão de novo', () async {
+    await state.enablePush();
+    expect((state.pushOn, '${server.devices}', '${push.asked}'), (true, '{aparelho-1}', '[true]'));
 
-      push.code = 'aparelho-2';
-      final again = AppState(store: store, client: server.client, push: push);
-      await again.open();
-      expect(again.pushOn, isTrue);
-      expect(
-        (server.devices.last, '${push.asked}'),
-        ('aparelho-2', '[true, false]'),
-      );
-    },
-  );
+    push.code = 'aparelho-2';
+    final again = AppState(store: store, client: server.client, push: push);
+    await again.open();
+    expect(again.pushOn, isTrue);
+    expect((server.devices.last, '${push.asked}'), ('aparelho-2', '[true, false]'));
+  });
 
   test('sem projeto ou sem permissão, continua desligado e explica', () async {
     push.allowed = false;
@@ -49,38 +40,20 @@ void main() {
     server.options = null;
     await expectLater(
       state.enablePush(),
-      throwsA(
-        isA<PushError>().having(
-          (e) => e.message,
-          'texto',
-          contains('painel web'),
-        ),
-      ),
+      throwsA(isA<PushError>().having((e) => e.message, 'texto', contains('painel web'))),
     );
-    expect(
-      (state.pushOn, server.devices.length, store.values['push']),
-      (false, 0, null),
-    );
+    expect((state.pushOn, server.devices.length, store.values['push']), (false, 0, null));
   });
 
-  test(
-    'desligar, sair e perder a sessão apagam o registro do aparelho',
-    () async {
-      await state.enablePush();
-      await state.disablePush();
-      expect(
-        (state.pushOn, server.devices.length, push.kept),
-        (false, 0, null),
-      );
+  test('desligar, sair e perder a sessão apagam o registro do aparelho', () async {
+    await state.enablePush();
+    await state.disablePush();
+    expect((state.pushOn, server.devices.length, push.kept), (false, 0, null));
 
-      await state.enablePush();
-      await state.logout();
-      expect(
-        (state.pushOn, push.kept, store.values['push']),
-        (false, null, null),
-      );
-    },
-  );
+    await state.enablePush();
+    await state.logout();
+    expect((state.pushOn, push.kept, store.values['push']), (false, null, null));
+  });
 
   test('aviso com o aplicativo aberto só atualiza a tela', () async {
     await state.enablePush();

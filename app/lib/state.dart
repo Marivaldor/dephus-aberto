@@ -93,23 +93,17 @@ abstract final class Paths {
   static const stop = '/api/v1/stop';
   static const device = '/api/v1/push/device';
   static String tasks(String context) => '/api/v1/contexts/$context/tasks';
-  static String conversations(String context) =>
-      '/api/v1/contexts/$context/conversations';
-  static String documents(String context) =>
-      '/api/v1/contexts/$context/documents';
+  static String conversations(String context) => '/api/v1/contexts/$context/conversations';
+  static String documents(String context) => '/api/v1/contexts/$context/documents';
   static String document(String id) => '/api/v1/documents/$id';
   static const _conversation = '/api/v1/conversations/';
   static String conversation(String id) => '$_conversation$id';
 }
 
 class AppState extends ChangeNotifier {
-  AppState({
-    required this.store,
-    http.Client? client,
-    this.pickFile = files.pickFile,
-    Push? push,
-  }) : _client = client ?? http.Client(),
-       push = push ?? FirebasePush();
+  AppState({required this.store, http.Client? client, this.pickFile = files.pickFile, Push? push})
+    : _client = client ?? http.Client(),
+      push = push ?? FirebasePush();
 
   /// Conversas guardadas no aparelho para ler sem rede: as abertas mais recentemente.
   static const _keptConversations = 20;
@@ -185,11 +179,7 @@ class AppState extends ChangeNotifier {
   Future<void> login(String address, String email, String password) async {
     final found = serverAddress(address);
     if (found == null) {
-      throw const ApiError(
-        400,
-        'server',
-        'Confira o endereço. Ele precisa usar https.',
-      );
+      throw const ApiError(400, 'server', 'Confira o endereço. Ele precisa usar https.');
     }
     final api = Api(_client, server: found);
     final code = await api.login(email.trim(), password);
@@ -212,9 +202,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _enter(Api api) async {
-    await api.get(
-      '/api/v1/me',
-    ); // recusa a conta que ainda não ligou o segundo fator
+    await api.get('/api/v1/me'); // recusa a conta que ainda não ligou o segundo fator
     await store.write('token', api.token);
     _session++;
     stage = Stage.ready;
@@ -273,9 +261,7 @@ class AppState extends ChangeNotifier {
   Future<void> _register({required bool ask}) async {
     final options = (await now('GET', Paths.device) as Map)['options'];
     if (options == null) {
-      throw const PushError(
-        'Antes, configure o Firebase no painel web, em Celular.',
-      );
+      throw const PushError('Antes, configure o Firebase no painel web, em Celular.');
     }
     final code = await push.enable((options as Map).cast(), ask: ask);
     await now('PUT', Paths.device, {'fid': code, 'name': 'Celular Android'});
@@ -346,11 +332,8 @@ class AppState extends ChangeNotifier {
   }
 
   void _dropOldConversations() {
-    final kept =
-        copies.keys
-            .where((path) => path.startsWith(Paths._conversation))
-            .toList()
-          ..sort((a, b) => copies[b]!.at.compareTo(copies[a]!.at));
+    final kept = copies.keys.where((path) => path.startsWith(Paths._conversation)).toList()
+      ..sort((a, b) => copies[b]!.at.compareTo(copies[a]!.at));
     kept.skip(_keptConversations).forEach(copies.remove);
   }
 
@@ -379,9 +362,7 @@ class AppState extends ChangeNotifier {
           Paths.conversations(slug),
         ],
     };
-    if (blocked.contains(path) ||
-        (data is Map && blocked.contains(data['context'])))
-      return null;
+    if (blocked.contains(path) || (data is Map && blocked.contains(data['context']))) return null;
     return _without(blocked, data);
   }
 
@@ -389,19 +370,15 @@ class AppState extends ChangeNotifier {
   bool reserved(String context) {
     final row = contexts.where((row) => row['slug'] == context).firstOrNull;
     return row == null ||
-        row['requires_authorization'] == true &&
-            row['authorization_reference'] == '';
+        row['requires_authorization'] == true && row['authorization_reference'] == '';
   }
 
   static dynamic _without(Set<Object?> blocked, dynamic data) => switch (data) {
     final List rows => [
       for (final row in rows)
-        if (row is! Map || !blocked.contains(row['context']))
-          _without(blocked, row),
+        if (row is! Map || !blocked.contains(row['context'])) _without(blocked, row),
     ],
-    final Map fields => fields.map(
-      (key, value) => MapEntry(key, _without(blocked, value)),
-    ),
+    final Map fields => fields.map((key, value) => MapEntry(key, _without(blocked, value))),
     _ => data,
   };
 
@@ -417,15 +394,13 @@ class AppState extends ChangeNotifier {
 
   List<Map> tasks(String context) => _list(copies[Paths.tasks(context)]?.data);
 
-  static List<Map> _list(dynamic data) =>
-      data is List ? data.cast<Map>() : const [];
+  static List<Map> _list(dynamic data) => data is List ? data.cast<Map>() : const [];
 
   Map? _find(String context, Object? id) =>
       tasks(context).where((task) => task['id'] == id).firstOrNull;
 
   /// Envia o que esperava a rede e relê o que já estava na tela.
-  Future<void> sync() =>
-      _syncing ??= _sync().whenComplete(() => _syncing = null);
+  Future<void> sync() => _syncing ??= _sync().whenComplete(() => _syncing = null);
 
   Future<void> _sync() async {
     final session = _session;
@@ -456,8 +431,7 @@ class AppState extends ChangeNotifier {
 
   /// O que a sincronização não relê: a situação, que já veio, e conversas fora da tela.
   bool _rests(String path) =>
-      path == Paths.status ||
-      path.startsWith(Paths._conversation) && path != viewing;
+      path == Paths.status || path.startsWith(Paths._conversation) && path != viewing;
 
   // Alterações
 
@@ -486,12 +460,7 @@ class AppState extends ChangeNotifier {
   Future<void> createTask(String context, String title) {
     final id = newId();
     return _add(
-      Pending(
-        id: id,
-        context: context,
-        title: title,
-        body: {'title': title, 'client_id': id},
-      ),
+      Pending(id: id, context: context, title: title, body: {'title': title, 'client_id': id}),
     );
   }
 
@@ -549,8 +518,7 @@ class AppState extends ChangeNotifier {
   Future<void>? _flushing;
   Pending? _sending;
 
-  Future<void> _flush() =>
-      _flushing ??= _send().whenComplete(() => _flushing = null);
+  Future<void> _flush() => _flushing ??= _send().whenComplete(() => _flushing = null);
 
   Future<void> _send() async {
     final session = _session;
@@ -562,27 +530,17 @@ class AppState extends ChangeNotifier {
         if (row.task == null) {
           await now('POST', Paths.tasks(row.context), row.body);
         } else {
-          final fresh = await now(
-            'PATCH',
-            '/api/v1/tasks/${row.task}',
-            row.body,
-          );
+          final fresh = await now('PATCH', '/api/v1/tasks/${row.task}', row.body);
           if (session == _session) _replace(row.context, fresh as Map);
         }
       } on ApiError catch (error) {
         // Situação passageira: a ordem é mantida e o envio continua depois.
-        if (error.offline ||
-            error.ended ||
-            error.status == 429 ||
-            error.status >= 500)
-          rethrow;
+        if (error.offline || error.ended || error.status == 429 || error.status >= 500) rethrow;
         if (error.status == 409 && await _already(row)) {
           await discard(row);
           continue;
         }
-        row.problem = error.status == 404
-            ? 'A tarefa não existe mais.'
-            : error.message;
+        row.problem = error.status == 404 ? 'A tarefa não existe mais.' : error.message;
         await _saveQueue();
         notifyListeners();
         continue;
@@ -598,10 +556,7 @@ class AppState extends ChangeNotifier {
     final path = Paths.tasks(context), copy = copies[path];
     if (copy == null) return;
     copies[path] = Copy(
-      [
-        for (final task in tasks(context))
-          task['id'] == fresh['id'] ? fresh : task,
-      ],
+      [for (final task in tasks(context)) task['id'] == fresh['id'] ? fresh : task],
       copy.at,
       live: copy.live,
     );
@@ -622,8 +577,7 @@ class AppState extends ChangeNotifier {
       Draft(context: context, conversation: conversation);
 
   Future<void> saveDraft(Draft draft) {
-    if (stage != Stage.ready)
-      return Future.value(); // a tela fechou porque a sessão terminou
+    if (stage != Stage.ready) return Future.value(); // a tela fechou porque a sessão terminou
     draft.isEmpty ? drafts.remove(draft.key) : drafts[draft.key] = draft;
     return _saveDrafts();
   }
@@ -646,11 +600,7 @@ class AppState extends ChangeNotifier {
     };
     final String id;
     if (conversation == null) {
-      final created = await now(
-        'POST',
-        Paths.conversations(draft.context),
-        body,
-      );
+      final created = await now('POST', Paths.conversations(draft.context), body);
       id = (created as Map)['id'] as String;
     } else {
       await now('POST', '${Paths.conversation(conversation)}/messages', body);
@@ -667,9 +617,7 @@ class AppState extends ChangeNotifier {
   /// Guarda o arquivo no contexto e espera o servidor terminar de ler.
   Future<Attached> attach(String context, files.Picked file) async {
     var stored = await _live(
-      (api) => api.upload(Paths.documents(context), file.name, file.bytes, {
-        'reuse': 'true',
-      }),
+      (api) => api.upload(Paths.documents(context), file.name, file.bytes, {'reuse': 'true'}),
     ) as Map;
     while (stored['status'] != 'pronto') {
       if (stored['status'] == 'falhou') {
@@ -683,11 +631,8 @@ class AppState extends ChangeNotifier {
 
   LiveReply follow(String message, {required VoidCallback onDone}) => LiveReply(
     id: message,
-    events: (last, stop) => _api!.events(
-      '/api/v1/messages/$message/events',
-      last: last,
-      stop: stop,
-    ),
+    events: (last, stop) =>
+        _api!.events('/api/v1/messages/$message/events', last: last, stop: stop),
     onLost: () {
       _disconnected();
       notifyListeners();

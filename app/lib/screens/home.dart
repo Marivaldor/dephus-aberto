@@ -49,8 +49,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  void _watch() =>
-      _timer = Timer.periodic(_every, (_) => unawaited(state.sync()));
+  void _watch() => _timer = Timer.periodic(_every, (_) => unawaited(state.sync()));
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState now) {
@@ -70,9 +69,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (unread == 1) '1 aviso é novo',
       if (unread > 1) '$unread avisos são novos',
     ];
-    return news.isEmpty
-        ? 'Nada espera por você agora.'
-        : '${news.join(' e ')}.';
+    return news.isEmpty ? 'Nada espera por você agora.' : '${news.join(' e ')}.';
   }
 
   Future<void> _talk() => Navigator.push(
@@ -104,9 +101,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           if (stopped)
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Notice(
-                'Parada geral ativa. O Dephus não age sozinho até você retomar.',
-              ),
+              child: Notice('Parada geral ativa. O Dephus não age sozinho até você retomar.'),
             ),
           Expanded(
             child: switch (_tab) {
@@ -138,18 +133,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         selectedIndex: _tab,
         onDestinationSelected: (tab) => setState(() => _tab = tab),
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            label: 'Hoje',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline),
-            label: 'Chat',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.checklist),
-            label: 'Tarefas',
-          ),
+          const NavigationDestination(icon: Icon(Icons.today_outlined), label: 'Hoje'),
+          const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Chat'),
+          const NavigationDestination(icon: Icon(Icons.checklist), label: 'Tarefas'),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: waiting > 0,
@@ -189,10 +175,7 @@ class _TalkButton extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Fale com o Dephus',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: colors.onSurfaceVariant,
-                    ),
+                    style: TextStyle(fontSize: 16, color: colors.onSurfaceVariant),
                   ),
                 ),
                 CircleAvatar(

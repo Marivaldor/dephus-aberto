@@ -28,9 +28,7 @@ class DephusApp extends StatelessWidget {
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: switch (state.stage) {
-        Stage.opening => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
+        Stage.opening => const Scaffold(body: Center(child: CircularProgressIndicator())),
         Stage.signedOut => LoginScreen(state: state),
         Stage.code => CodeScreen(state: state),
         Stage.ready => HomeScreen(state: state),

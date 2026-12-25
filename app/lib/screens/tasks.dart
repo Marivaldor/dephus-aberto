@@ -72,10 +72,7 @@ class _TasksPageState extends State<TasksPage> {
                     maxLength: 200,
                     textCapitalization: TextCapitalization.sentences,
                     onSubmitted: (_) => _create(),
-                    decoration: const InputDecoration(
-                      labelText: 'Nova tarefa',
-                      counterText: '',
-                    ),
+                    decoration: const InputDecoration(labelText: 'Nova tarefa', counterText: ''),
                   ),
                 ),
                 FilledButton(onPressed: _create, child: const Text('Criar')),
@@ -105,18 +102,14 @@ class _TasksPageState extends State<TasksPage> {
           contentPadding: EdgeInsets.zero,
           title: Text(row.title),
           subtitle: Text(switch (row) {
-            Pending(:final problem) when problem.isNotEmpty =>
-              'Não foi aceita. $problem',
+            Pending(:final problem) when problem.isNotEmpty => 'Não foi aceita. $problem',
             Pending(task: null) => 'Nova. Espera a conexão.',
             _ =>
               row.body['done'] == true
                   ? 'Concluir. Espera a conexão.'
                   : 'Reabrir. Espera a conexão.',
           }),
-          trailing: TextButton(
-            onPressed: () => state.discard(row),
-            child: const Text('Descartar'),
-          ),
+          trailing: TextButton(onPressed: () => state.discard(row), child: const Text('Descartar')),
         ),
     ];
   }
@@ -124,18 +117,14 @@ class _TasksPageState extends State<TasksPage> {
   List<Widget> _tasks() {
     final waiting = {
       for (final row in state.queue)
-        if (row.task != null && row.problem.isEmpty)
-          row.task: row.body['done'] as bool,
+        if (row.task != null && row.problem.isEmpty) row.task: row.body['done'] as bool,
     };
     bool done(Map task) => waiting[task['id']] ?? task['done_at'] != null;
     final rows = state.tasks(_context);
     final open = rows.where((task) => !done(task)), closed = rows.where(done);
     return [
       if (rows.isEmpty)
-        const Padding(
-          padding: EdgeInsets.only(top: 16),
-          child: Text('Nenhuma tarefa aqui.'),
-        ),
+        const Padding(padding: EdgeInsets.only(top: 16), child: Text('Nenhuma tarefa aqui.')),
       if (open.isNotEmpty) const Heading('Em aberto'),
       for (final task in open) _tile(task, false),
       if (closed.isNotEmpty) const Heading('Concluídas'),
@@ -145,8 +134,7 @@ class _TasksPageState extends State<TasksPage> {
 
   Widget _tile(Map task, bool done) {
     final details = [
-      if (task['due_date'] != null)
-        'Prazo ${formatDay(task['due_date'] as String)}',
+      if (task['due_date'] != null) 'Prazo ${formatDay(task['due_date'] as String)}',
       if (task['responsible'] != '') 'Responsável: ${task['responsible']}',
     ];
     return CheckboxListTile(
@@ -154,8 +142,7 @@ class _TasksPageState extends State<TasksPage> {
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
       value: done,
-      onChanged: (value) =>
-          unawaited(state.setDone(_context, task, done: value!)),
+      onChanged: (value) => unawaited(state.setDone(_context, task, done: value!)),
       title: Text(task['title'] as String),
       subtitle: details.isEmpty ? null : Text(sentences(details)),
     );

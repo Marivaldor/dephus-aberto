@@ -6,36 +6,12 @@ const display = 'Gabarito';
 /// As cores do Cerrado, iguais às da web em `web/src/app/globals.css`. Cada uma em claro e escuro:
 /// corpo do avatar, faixa do alto e destaque.
 const _colors = {
-  'buriti': (
-    (0xff12a67c, 0xff3fd0a4),
-    (0xffa6e8cf, 0xff0e3f33),
-    (0xff0b6b57, 0xff5cc9ad),
-  ),
-  'ipe': (
-    (0xfff5b301, 0xffffc933),
-    (0xffffe38a, 0xff4a3700),
-    (0xff7a5400, 0xfff2c14e),
-  ),
-  'guara': (
-    (0xffee5a24, 0xffff7f50),
-    (0xffffc7ae, 0xff551f0c),
-    (0xffad3a10, 0xffff9c78),
-  ),
-  'arara': (
-    (0xff1e78f0, 0xff5aa2ff),
-    (0xffb3d6ff, 0xff0e2f5c),
-    (0xff1459b8, 0xff86b9ff),
-  ),
-  'quaresmeira': (
-    (0xffc93fa2, 0xffee7ccb),
-    (0xfff7c3e6, 0xff4d133d),
-    (0xff9c2378, 0xfff49ad6),
-  ),
-  'jabuticaba': (
-    (0xff5b45cf, 0xff9384ff),
-    (0xffcfc8fa, 0xff272057),
-    (0xff4b37b3, 0xffb1a6ff),
-  ),
+  'buriti': ((0xff12a67c, 0xff3fd0a4), (0xffa6e8cf, 0xff0e3f33), (0xff0b6b57, 0xff5cc9ad)),
+  'ipe': ((0xfff5b301, 0xffffc933), (0xffffe38a, 0xff4a3700), (0xff7a5400, 0xfff2c14e)),
+  'guara': ((0xffee5a24, 0xffff7f50), (0xffffc7ae, 0xff551f0c), (0xffad3a10, 0xffff9c78)),
+  'arara': ((0xff1e78f0, 0xff5aa2ff), (0xffb3d6ff, 0xff0e2f5c), (0xff1459b8, 0xff86b9ff)),
+  'quaresmeira': ((0xffc93fa2, 0xffee7ccb), (0xfff7c3e6, 0xff4d133d), (0xff9c2378, 0xfff49ad6)),
+  'jabuticaba': ((0xff5b45cf, 0xff9384ff), (0xffcfc8fa, 0xff272057), (0xff4b37b3, 0xffb1a6ff)),
 };
 
 /// O que o tema do Material não tem.
@@ -44,8 +20,7 @@ class Palette extends ThemeExtension<Palette> {
 
   factory Palette.of(String color, Brightness brightness) {
     final (coat, stage, _) = _colors[color] ?? _colors['buriti']!;
-    int pick((int, int) pair) =>
-        brightness == Brightness.light ? pair.$1 : pair.$2;
+    int pick((int, int) pair) => brightness == Brightness.light ? pair.$1 : pair.$2;
     return Palette(coat: Color(pick(coat)), stage: Color(pick(stage)));
   }
 
@@ -60,10 +35,8 @@ class Palette extends ThemeExtension<Palette> {
       Palette(coat: coat ?? this.coat, stage: stage ?? this.stage);
 
   @override
-  Palette lerp(Palette? other, double t) => Palette(
-    coat: Color.lerp(coat, other?.coat, t)!,
-    stage: Color.lerp(stage, other?.stage, t)!,
-  );
+  Palette lerp(Palette? other, double t) =>
+      Palette(coat: Color.lerp(coat, other?.coat, t)!, stage: Color.lerp(stage, other?.stage, t)!);
 }
 
 /// Cor de destaque de uma escolha, para mostrar as que ainda não valem.
@@ -83,15 +56,11 @@ ThemeData dephusTheme(Brightness brightness, [String color = 'buriti']) =>
     _themes[(brightness, color)] ??= _build(brightness, color);
 
 ThemeData _build(Brightness brightness, String color) {
-  Color pick(int light, int dark) =>
-      Color(brightness == Brightness.light ? light : dark);
+  Color pick(int light, int dark) => Color(brightness == Brightness.light ? light : dark);
   final palette = Palette.of(color, brightness);
-  final page = pick(0xffffffff, 0xff141817),
-      panel = pick(0xffffffff, 0xff1d2322);
-  final ink = pick(0xff14201c, 0xffe9eeec),
-      muted = pick(0xff55635e, 0xffa0ada8);
-  final accent = dephusAccent(color, brightness),
-      onAccent = pick(0xffffffff, 0xff0d1714);
+  final page = pick(0xffffffff, 0xff141817), panel = pick(0xffffffff, 0xff1d2322);
+  final ink = pick(0xff14201c, 0xffe9eeec), muted = pick(0xff55635e, 0xffa0ada8);
+  final accent = dephusAccent(color, brightness), onAccent = pick(0xffffffff, 0xff0d1714);
   final line = Color.lerp(pick(0xffe3e6e4, 0xff2a312f), accent, 0.14)!;
   final soft = Color.lerp(page, palette.stage, 0.42)!;
   final scheme = ColorScheme(
@@ -116,11 +85,7 @@ ThemeData _build(Brightness brightness, String color) {
     outlineVariant: line,
   );
   const size = Size(64, 48);
-  const label = TextStyle(
-    fontFamily: display,
-    fontSize: 16,
-    fontWeight: FontWeight.w500,
-  );
+  const label = TextStyle(fontFamily: display, fontSize: 16, fontWeight: FontWeight.w500);
   final field = OutlineInputBorder(
     borderRadius: BorderRadius.circular(16),
     borderSide: BorderSide(color: line),
@@ -148,12 +113,7 @@ ThemeData _build(Brightness brightness, String color) {
       indicatorColor: palette.stage,
       elevation: 0,
       labelTextStyle: WidgetStatePropertyAll(
-        TextStyle(
-          fontFamily: display,
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          color: ink,
-        ),
+        TextStyle(fontFamily: display, fontSize: 13, fontWeight: FontWeight.w500, color: ink),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(

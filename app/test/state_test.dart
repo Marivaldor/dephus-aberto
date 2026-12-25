@@ -17,22 +17,10 @@ void main() {
   });
 
   test('só aceita endereço https, salvo o próprio aparelho', () {
-    expect(
-      serverAddress(' dephus.exemplo.com.br '),
-      Uri.parse('https://dephus.exemplo.com.br'),
-    );
+    expect(serverAddress(' dephus.exemplo.com.br '), Uri.parse('https://dephus.exemplo.com.br'));
     expect(serverAddress('https://dephus.local:8443/entrar')?.path, '');
-    expect(
-      serverAddress('http://localhost:8080'),
-      Uri.parse('http://localhost:8080'),
-    );
-    for (final bad in [
-      'http://dephus.exemplo.com.br',
-      'ftp://a',
-      '',
-      'https://eu@a.com',
-      '//',
-    ]) {
+    expect(serverAddress('http://localhost:8080'), Uri.parse('http://localhost:8080'));
+    for (final bad in ['http://dephus.exemplo.com.br', 'ftp://a', '', 'https://eu@a.com', '//']) {
       expect(serverAddress(bad), isNull, reason: bad);
     }
   });
@@ -41,10 +29,7 @@ void main() {
     final empty = MemoryStore();
     final other = AppState(store: empty, client: server.client);
     await other.open();
-    await expectLater(
-      other.login('a.com', 'x', 'errada'),
-      throwsA(isA<ApiError>()),
-    );
+    await expectLater(other.login('a.com', 'x', 'errada'), throwsA(isA<ApiError>()));
     await other.login('a.com', 'x', 'certa');
     expect(other.stage, Stage.code);
     expect(empty.values.containsKey('token'), isFalse);
@@ -61,40 +46,30 @@ void main() {
     expect((copy.data as Map)['today'], isNotNull);
   });
 
-  test(
-    'tarefa criada sem rede sobrevive ao fechamento e chega uma vez',
-    () async {
-      server.online = false;
-      await state.createTask('pessoal', 'Sem rede');
-      expect(server.tasks, isEmpty);
+  test('tarefa criada sem rede sobrevive ao fechamento e chega uma vez', () async {
+    server.online = false;
+    await state.createTask('pessoal', 'Sem rede');
+    expect(server.tasks, isEmpty);
 
-      final again = AppState(store: store, client: server.client);
-      await again.open();
-      expect(again.queue.single.title, 'Sem rede');
-      server
-        ..online = true
-        ..loseAnswer = true; // chega, mas a confirmação se perde
-      await again.sync();
-      expect(again.queue, hasLength(1));
-      await again.sync();
-      expect(again.queue, isEmpty);
-      expect(server.tasks.single['title'], 'Sem rede');
-    },
-  );
+    final again = AppState(store: store, client: server.client);
+    await again.open();
+    expect(again.queue.single.title, 'Sem rede');
+    server
+      ..online = true
+      ..loseAnswer = true; // chega, mas a confirmação se perde
+    await again.sync();
+    expect(again.queue, hasLength(1));
+    await again.sync();
+    expect(again.queue, isEmpty);
+    expect(server.tasks.single['title'], 'Sem rede');
+  });
 
   test('sincronizações ao mesmo tempo não repetem o envio', () async {
     server.online = false;
     await state.createTask('pessoal', 'Uma só');
     server.online = true;
-    await Future.wait([
-      state.sync(),
-      state.sync(),
-      state.createTask('pessoal', 'Outra'),
-    ]);
-    expect(
-      server.requests.where((r) => r == 'POST ${Paths.tasks('pessoal')}'),
-      hasLength(2),
-    );
+    await Future.wait([state.sync(), state.sync(), state.createTask('pessoal', 'Outra')]);
+    expect(server.requests.where((r) => r == 'POST ${Paths.tasks('pessoal')}'), hasLength(2));
     expect(server.tasks, hasLength(2));
   });
 

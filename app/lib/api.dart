@@ -33,11 +33,7 @@ Uri? serverAddress(String text) {
   if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) return null;
   final here = {'localhost', '127.0.0.1', '10.0.2.2'}.contains(uri.host);
   if (uri.scheme != 'https' && !(uri.scheme == 'http' && here)) return null;
-  return Uri(
-    scheme: uri.scheme,
-    host: uri.host,
-    port: uri.hasPort ? uri.port : null,
-  );
+  return Uri(scheme: uri.scheme, host: uri.host, port: uri.hasPort ? uri.port : null);
 }
 
 class Api {
@@ -63,12 +59,7 @@ class Api {
     return _exchange(request, _timeout);
   }
 
-  Future<dynamic> upload(
-    String path,
-    String name,
-    List<int> bytes,
-    Map<String, String> fields,
-  ) {
+  Future<dynamic> upload(String path, String name, List<int> bytes, Map<String, String> fields) {
     final request = http.MultipartRequest('POST', server.replace(path: path))
       ..fields.addAll(fields)
       ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: name));
@@ -87,9 +78,8 @@ class Api {
     _identify(request);
     final http.Response answer;
     try {
-      answer = await http.Response.fromStream(
-        await client.send(request).timeout(limit),
-      ).timeout(limit);
+      answer = await http.Response.fromStream(await client.send(request).timeout(limit))
+          .timeout(limit);
     } on Exception {
       throw _offline;
     }
@@ -108,11 +98,7 @@ class Api {
     required String last,
     required Future<void> stop,
   }) async* {
-    final request = http.AbortableRequest(
-      'GET',
-      server.replace(path: path),
-      abortTrigger: stop,
-    );
+    final request = http.AbortableRequest('GET', server.replace(path: path), abortTrigger: stop);
     _identify(request);
     request.headers['Accept'] = 'text/event-stream';
     if (last.isNotEmpty) request.headers['Last-Event-ID'] = last;
@@ -173,8 +159,7 @@ class Api {
       }
     }
     if (data case {'code': final String found}) code = found;
-    if (status >= 500)
-      text = 'O Dephus não conseguiu responder. Tente em instantes.';
+    if (status >= 500) text = 'O Dephus não conseguiu responder. Tente em instantes.';
     return ApiError(status, code, text);
   }
 
@@ -182,10 +167,7 @@ class Api {
   Future<bool> login(String email, String password) async {
     token = '';
     try {
-      await send('POST', '$_auth/auth/login', {
-        'email': email,
-        'password': password,
-      });
+      await send('POST', '$_auth/auth/login', {'email': email, 'password': password});
       return false;
     } on ApiError catch (error) {
       if (error.status == 401 && token.isNotEmpty) return true;

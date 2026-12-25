@@ -4,6 +4,12 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.21.2 (25/12/2026)
+
+- Segurança: o valor de uma senha ou chave escrita no código, como `SECRET_KEY = "..."` ou `default="..."`, é trocado por um marcador antes de ir à IA. Vale para o chat e para a tela Código, incluindo o texto do problema e as falhas dos testes. Até a 0.21.1, esse valor era enviado.
+- Na tela Código, o valor volta ao aplicar a edição, só no arquivo de origem.
+- A tela GitHub e a documentação mostram as permissões do token para enviar correções.
+
 ## 0.21.1 (25/12/2026)
 
 - O chat abre o projeto, o README e os arquivos dos repositórios em que você ligar **Permitir leitura do código**, na tela GitHub. Nasce desligado e exige Contents, em leitura, no token.

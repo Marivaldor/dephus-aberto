@@ -91,7 +91,7 @@ class Snapshot:
     beat: Callable[[], None]
 
     def read(self, path: str) -> tuple[str, str]:
-        """O texto, ou o motivo para não o entregar."""
+        """O texto, sem os valores de senhas e chaves, ou o motivo para não o entregar."""
         if reason := source.blocked(path):
             return "", reason
         if path not in self.files:
@@ -99,7 +99,8 @@ class Snapshot:
         if self.files[path].get("size", 0) > source.MAX_FILE:
             return "", "grande demais"
         self.beat()
-        return source.as_text(_blob(self.api, self.name, self.files[path]))
+        text, reason = source.as_text(_blob(self.api, self.name, self.files[path]))
+        return source.hide(text, path).text, reason
 
 
 def browse(context: Context, name: str, beat) -> Snapshot:

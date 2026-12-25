@@ -25,6 +25,8 @@ Cada passo é separado do seguinte:
 | Pull request | outra aprovação, depois que o ramo chegou | GitHub |
 | Merge e publicação | o Dephus não faz | você, por fora |
 
+No token do GitHub, copiar o projeto pede **Contents** em leitura. Enviar o ramo pede **Contents** em leitura e escrita, e abrir o pull request, **Pull requests** em leitura e escrita. **Workflows** não deve ser necessário, porque o Dephus não altera fluxos. Conferido em 25/12/2026 na lista oficial de permissões do GitHub, e ainda não com um envio real.
+
 O ramo se chama `dephus/<código>-<versão>`. Um ramo já enviado nunca é reescrito: um ajuste gera outro ramo.
 
 **Atenção:** enviar um ramo pode disparar os fluxos do GitHub Actions do repositório, que rodam o código do ramo com as permissões do próprio repositório. Confira isso antes de ligar o envio.
@@ -33,7 +35,8 @@ O ramo se chama `dephus/<código>-<versão>`. Um ramo já enviado nunca é reesc
 
 - Até 300 arquivos de texto, 200 KB por arquivo e 3 MB no total. O .zip pode ter até 10 MB.
 - Ficam de fora: `.env`, chaves, arquivos com jeito de segredo, dependências instaladas, imagens e binários. A tela lista cada um e o motivo.
-- O filtro de segredos reconhece nomes e formatos conhecidos. Uma senha comum escrita no meio do código passa. Confira antes de enviar.
+- O filtro de segredos reconhece nomes e formatos conhecidos. Um arquivo com chave de formato conhecido fica de fora.
+- Senha ou chave escrita no código, como `SENHA = "..."`, fica na cópia dentro do Dephus, mas vai à IA como um marcador, `OCULTO_...`. Ao aplicar a edição, o valor volta, só no mesmo arquivo. Edição que leva o marcador a outro arquivo é recusada. O filtro reconhece as formas comuns e pode falhar: confira antes de enviar.
 
 ## Como os testes rodam
 

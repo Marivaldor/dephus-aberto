@@ -20,6 +20,7 @@ from apps.coding.models import Fix, Workspace
 from apps.contexts.models import AutonomyLevel, Context
 from apps.core.crypto import encrypt
 from apps.core.db import activate_scope
+from apps.core.source import hide
 from apps.github import code, outbox, simulated, sync
 from apps.github import tasks as github_tasks
 from apps.github.models import Connection, Repository, State, Submission
@@ -336,6 +337,47 @@ def test_edits_are_checked_one_by_one():
         assert not changes and len(refused) == 1, bad
     warned = project.warnings(files, {"test_b.py": "w", "b.py": None, "requirements.txt": "x"})
     assert len(warned) == 3
+
+
+def test_the_ai_never_sees_a_written_password(signed_in, owner, queue, monkeypatch):
+    """A senha some do código, do problema e das falhas, e volta só no arquivo de origem."""
+    files = {
+        "ajustes.py": 'SECRET_KEY = "valor-ficticio"\nDEBUG = True\n',
+        "test_ajustes.py": "import ajustes\ndef test_chave():\n    assert not ajustes.SECRET_KEY,"
+        " ajustes.SECRET_KEY\n",
+    }
+    sent, ask = [], work._Step.ask
+
+    def spy(step, system, prompt):
+        sent.append(prompt)
+        return ask(step, system, prompt)
+
+    monkeypatch.setattr(work._Step, "ask", spy)
+    problem = (
+        "A chave valor-ficticio falha. troque `DEBUG = True` por `DEBUG = False` em ajustes.py"
+    )
+    path, _plan = from_zip(signed_in, queue, problem, files)
+    done = edited(signed_in, queue, path)
+    assert len(sent) >= 3 and all("OCULTO_" in prompt for prompt in sent)
+    assert not any("valor-ficticio" in prompt for prompt in sent)
+    assert "valor-ficticio" in done["after"]["rows"][0]["detail"]  # o dono vê a falha inteira
+    activate_scope(owner.pk)
+    assert Workspace.objects.get().changes["ajustes.py"] == files["ajustes.py"].replace(
+        "True", "False"
+    )
+
+
+def test_hidden_values_only_return_to_their_file():
+    files = {"a.py": 'SENHA = "valor-ficticio"\nx = 1\n', "b.py": "y = 1\n"}
+    seen = hide(files["a.py"], "a.py")
+    mark = next(iter(seen.values))
+    swap = {"path": "a.py", "find": f'SENHA = "{mark}"', "replace": 'SENHA = config("SENHA")'}
+    assert project.apply(files, {}, [swap])[0] == {"a.py": 'SENHA = config("SENHA")\nx = 1\n'}
+    whole = {"path": "a.py", "content": seen.text.replace("x = 1", "x = 2")}
+    assert project.apply(files, {}, [whole])[0]["a.py"] == files["a.py"].replace("x = 1", "x = 2")
+    for path in ("b.py", "c.py"):
+        changes, refused = project.apply(files, {}, [{"path": path, "content": f'k = "{mark}"'}])
+        assert not changes and "valor oculto" in refused[0]
 
 
 def test_patch_applies_and_reverts_with_git(tmp_path):

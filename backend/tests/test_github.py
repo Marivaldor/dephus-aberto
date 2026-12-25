@@ -631,6 +631,19 @@ def test_chat_never_opens_secrets_nor_invented_paths(signed_in, owner, repositor
     assert reply["tools"][0]["result"].startswith("Arquivos enviados: 1 de 6")
 
 
+def test_chat_never_receives_a_written_password(signed_in, owner, repository, queue):
+    enable_chat(owner)
+    allow_code(signed_in, repository)
+    code = 'SECRET_KEY = config("SECRET_KEY", default="valor-ficticio")\nDEBUG = True\n'
+    change_code(**{"ajustes.py": code, "README.md": "# Loja\n\nSENHA=valor-ficticio\n"})
+    reply = ask_files(signed_in, owner, queue, "ajustes.py", "README.md")
+    assert "DEBUG = True" in reply["content"] and "OCULTO_" in reply["content"]
+    order = json.dumps({"repositorio": APP})
+    tree = talk(signed_in, owner, queue, f"use ver_projeto_github {order}")
+    assert "SENHA=OCULTO_" in tree["content"]
+    assert "valor-ficticio" not in reply["content"] + tree["content"]
+
+
 def test_long_file_is_cut_and_continues(signed_in, owner, repository, queue):
     enable_chat(owner)
     allow_code(signed_in, repository)

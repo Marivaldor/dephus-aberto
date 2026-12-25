@@ -380,7 +380,8 @@ function TokenForm({ save }: { save: (token: string) => Promise<boolean> }) {
         <li>
           Em permissões, dê leitura a Issues, Pull requests, Actions e Contents. Contents permite ao
           chat analisar o código dos projetos que você liberar. Para o Dephus criar issues e
-          comentar, troque Issues para leitura e escrita.
+          comentar, troque Issues para leitura e escrita. Para enviar correções da tela Código, troque também
+          Contents e Pull requests para leitura e escrita.
         </li>
         <li>Cole o token aqui. Ele é cifrado e não aparece de novo.</li>
       </ol>

@@ -55,11 +55,13 @@ O chat vê a lista de arquivos e o README e escolhe o que abrir, sempre no ramo 
 
 Não são abertos: arquivos com cara de segredo (`.env`, chaves, credenciais), textos com algo parecido com uma chave, arquivos com mais de 200 mil bytes, atalhos e pastas como `node_modules`. O filtro procura padrões comuns e pode falhar.
 
+Senha ou chave escrita no meio do código, como `SECRET_KEY = "..."`, `default="..."` ou `postgres://usuario:senha@servidor`, chega à IA como um marcador, `OCULTO_...`. A IA vê que existe um segredo ali, e não o valor. Isso vale desde a versão 0.21.2. O que uma conversa anterior já citou continua nela, então troque a chave e comece outra conversa.
+
 ## Escrever no GitHub
 
 Nasce desligado em cada repositório. Com **Permitir propostas de escrita** ligado e o contexto no nível Copiloto, o chat prepara uma issue ou um comentário. O pedido mostra o texto exato e se o repositório é público. Nada sai sem a sua aprovação no painel: não há autorização permanente nem aprovação pelo Telegram para isso.
 
-**Permitir envio de código** é outra permissão, também desligada de início. Com ela, a tela [Código](CODIGO.md) prepara um ramo novo e, depois, um pull request, cada um com a sua aprovação. Enviar um ramo pode disparar os fluxos do Actions. O Dephus não integra pull request, não altera o ramo principal e não apaga nada.
+**Permitir envio de código** é outra permissão, também desligada de início. Com ela, a tela [Código](CODIGO.md) prepara um ramo novo e, depois, um pull request, cada um com a sua aprovação. O token precisa de **Contents** e **Pull requests**, em leitura e escrita, e de **Issues**, em leitura, para corrigir a partir de uma issue. Enviar um ramo pode disparar os fluxos do Actions. O Dephus não integra pull request, não altera o ramo principal e não apaga nada.
 
 O GitHub não aceita chave de repetição. Por isso o texto leva uma marca invisível, `<!-- dephus:... -->`, só com um número aleatório. Se a confirmação se perder, o Dephus procura a marca duas vezes, com um e três minutos de espera, e só repete se não a encontrar.
 

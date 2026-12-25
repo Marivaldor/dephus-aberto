@@ -6,7 +6,7 @@ import io
 import re
 import zipfile
 
-from apps.core.source import MAX_FILE, SECRET_TEXT, as_text, blocked, ignored, safe
+from apps.core.source import MAX_FILE, SECRET_TEXT, as_text, blocked, hide, ignored, safe
 
 MAX_ZIP = 10 * 1024**2
 MAX_FILES = 300
@@ -105,9 +105,20 @@ def _root(names: list[str]) -> str:
     return first if first and all(name.startswith(first) for name in names) else ""
 
 
+def _revealed(edit: dict, before: str) -> dict | None:
+    """A edição com os valores que a IA só viu como marcadores, pelo texto que ela recebeu."""
+    hidden, found = hide(before, edit["path"]), dict(edit)
+    for key in ("find", "replace", "content"):
+        if isinstance(edit.get(key), str):
+            found[key] = hidden.restore(edit[key])
+            if found[key] is None:
+                return None
+    return found
+
+
 def apply(files: dict, changes: dict, edits: list) -> tuple[dict, list[str]]:
     """Aplica as edições da IA sobre a cópia. Devolve as mudanças e o que foi recusado."""
-    changes, refused = dict(changes), []
+    before, changes, refused = {**files, **changes}, dict(changes), []
     for edit in edits[:60]:
         path = edit.get("path") if isinstance(edit, dict) else None
         if not isinstance(path, str) or not safe(path):
@@ -116,6 +127,8 @@ def apply(files: dict, changes: dict, edits: list) -> tuple[dict, list[str]]:
         now = changes.get(path, files.get(path))
         if _PROTECTED.search(path) or blocked(path) or ignored(path):
             refused.append(f"{path}: este arquivo não pode ser alterado por aqui.")
+        elif (edit := _revealed(edit, before.get(path) or "")) is None:
+            refused.append(f"{path}: a edição usa um valor oculto que não é deste arquivo.")
         elif edit.get("delete") is True:
             if now is None:
                 refused.append(f"{path}: o arquivo não existe.")

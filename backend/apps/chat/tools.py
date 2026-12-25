@@ -688,7 +688,8 @@ TOOLS = {
     "ler_arquivos_github": ChatTool(
         "Ler arquivos no GitHub",
         "Lê até 6 arquivos de um repositório, no ramo principal. Peça de uma vez os que importam "
-        "para a pergunta, e cite o caminho ao falar deles.",
+        "para a pergunta, e cite o caminho ao falar deles. OCULTO_... marca uma senha ou chave que "
+        "está escrita no arquivo e que o Dephus escondeu: aponte o problema, sem usar o marcador.",
         CodeFiles,
         _project_files,
         available=_has_code,

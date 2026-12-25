@@ -1,6 +1,6 @@
 # GitHub
 
-Issues, pull requests e testes dos repositórios escolhidos, no painel, nos avisos, no resumo e no chat. Testado só com um GitHub fictício: nenhuma conta ou repositório real foi usado até aqui.
+Issues, pull requests e testes dos repositórios escolhidos, no painel, nos avisos, no resumo e no chat. Testado com um GitHub fictício. Com a conta real do dono, em 25/12/2026, foram usadas a conexão e a leitura do código pelo chat. Avisos, resumo, propostas e envios ainda não foram conferidos com conta real.
 
 ## Conectar
 

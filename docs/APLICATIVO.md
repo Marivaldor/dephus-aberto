@@ -1,6 +1,6 @@
 # Aplicativo
 
-Aplicativo do Dephus para Android e iPhone, em `app/`. Mostra o resumo do dia, avisos, tarefas e aprovações, e tem a parada geral. Chat, anexos, notificações e voz vêm nas próximas entregas.
+Aplicativo do Dephus para Android e iPhone, em `app/`. Mostra o resumo do dia, avisos, chat, tarefas e aprovações, e tem a parada geral. Notificações com o aplicativo fechado e voz vêm nas próximas entregas.
 
 ## Plataformas testadas
 
@@ -37,17 +37,31 @@ Guarde a chave fora do repositório, com cópia. Quem a tiver pode assinar uma v
 
 A Apple exige conta de desenvolvedor, paga, para manter um aplicativo próprio instalado. O fluxo **iOS** do GitHub só compila, sem assinar, e roda quando você pedir: em repositório privado ele gasta muito mais minutos que o Android.
 
+## Chat e anexos
+
+- A resposta aparece enquanto é escrita. Se a conexão cair, o aplicativo continua do último trecho recebido, e você pode parar a resposta.
+- Propostas feitas na conversa podem ser aprovadas ali mesmo, com as mesmas regras da tela Aprovações.
+- **Anexar arquivo** aceita PDF, DOCX, MD, TXT e CSV, com até 10 MB e 5 por pergunta. O arquivo é guardado em Arquivos, no contexto da conversa, e a pergunta só sai depois que ele foi lido.
+- O anexo vale para o resto da conversa: os 5 mais recentes acompanham cada pergunta. De um arquivo grande vai só uma parte, e o modelo é orientado a avisar.
+- **Foto e PDF escaneado não servem ainda.** O leitor do Dephus só extrai texto, sem reconhecer imagem.
+- A cópia temporária que o celular cria ao escolher o arquivo é apagada logo depois da leitura.
+
 ## Sem rede
 
 | O que | Sem conexão |
 | --- | --- |
 | Resumo, avisos, tarefas e aprovações já lidos | aparecem, com a hora da cópia |
+| Conversas | as 20 lidas mais recentemente aparecem |
+| Escrever uma pergunta | fica como rascunho cifrado. Só é enviada quando você tocar em Enviar |
+| Anexar arquivo | não funciona. Precisa do servidor |
 | Criar, concluir e reabrir tarefa | entra na fila e é enviado depois, uma única vez |
 | Aprovar, recusar e retomar | não funciona. Precisa do servidor |
 
 Se a tarefa mudou em outro lugar, o envio não a sobrescreve. Ela aparece em **Ainda não enviadas**, com o motivo, até você descartar.
 
-Um contexto que exige autorização formal e ainda não a tem só aparece com conexão.
+Se a rede cair no meio de um envio, o aplicativo avisa que não houve confirmação. Enviar de novo não repete a pergunta. Se você mudar o texto antes, vira outra pergunta.
+
+Um contexto que exige autorização formal e ainda não a tem só aparece com conexão. Nele, rascunhos e tarefas à espera da rede somem ao fechar o aplicativo.
 
 ## Segurança
 

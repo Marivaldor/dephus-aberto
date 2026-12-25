@@ -2,6 +2,8 @@
 /// de teste e destas variáveis: DEPHUS_URL, DEPHUS_EMAIL, DEPHUS_PASSWORD e DEPHUS_TOTP.
 library;
 
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -112,6 +114,40 @@ void main() {
     expect(mine().single['title'], '$mark na web');
     expect(mine().single['done_at'], isNotNull);
     await state.discard(state.queue.single);
+
+    // Conversa com anexo: a confirmação se perde, e enviar de novo não repete a pergunta.
+    final file = (
+      name: '$mark.txt',
+      bytes: utf8.encode('$mark. A sala azul fecha às dezoito horas.'),
+    );
+    final attached = await state.attach('pessoal', file);
+    expect((await state.attach('pessoal', file)).id, attached.id);
+    final draft = state.draft('pessoal', null)..edit(text: 'Resuma o $mark', files: [attached]);
+    network.loseAnswer = true;
+    await expectLater(state.ask(draft), throwsA(isA<ApiError>()));
+    final conversation = await state.ask(draft);
+    await state.load(Paths.conversations('pessoal'));
+    final list = state.copies[Paths.conversations('pessoal')]!.data as List;
+    expect(list.where((row) => '${(row as Map)['title']}'.contains(mark)), hasLength(1));
+
+    Future<List<Map>> messages() async {
+      await state.load(Paths.conversation(conversation));
+      return ((state.copies[Paths.conversation(conversation)]!.data as Map)['messages'] as List)
+          .cast<Map>();
+    }
+
+    final [question, waiting] = await messages();
+    expect(((question['attachments'] as List).single as Map)['name'], file.name);
+    final done = Completer<void>();
+    final reply = state.follow(waiting['id'] as String, onDone: done.complete);
+    await done.future.timeout(const Duration(seconds: 60));
+    final answered = (await messages()).last;
+    expect(answered['status'], 'done', reason: '${answered['error']}');
+    expect(reply.text.trim(), (answered['content'] as String).trim());
+    expect((answered['files'] as List).map((f) => (f as Map)['name']), contains(file.name));
+    reply.dispose();
+    await state.now('DELETE', Paths.conversation(conversation));
+    await state.now('DELETE', Paths.document(attached.id));
 
     // A parada geral vale na hora, e o código recente continua valendo na sessão guardada.
     await state.now('POST', Paths.stop);

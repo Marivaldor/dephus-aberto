@@ -36,6 +36,8 @@ Os papéis nascem em `infra/postgres/10-roles.sh`, na criação do volume. As pe
 
 **`chat_fileuse`**: trechos entregues ao modelo em cada resposta. Some junto com o arquivo ou com a resposta.
 
+**`chat_attachment`**: arquivos que o dono anexou a uma pergunta, sem repetição. Some junto com o arquivo ou com a pergunta. `chat_message.client_id` é o código que o aparelho dá à pergunta, único por dono, para ela não se repetir.
+
 **`chat_toolcall`**: cada ferramenta pedida pelo modelo em uma resposta, com argumentos, resultado, duração e a proposta gerada. Some junto com a resposta. Da busca em arquivos, guarda só a quantidade de trechos.
 
 **`skills_skill`** e **`skills_skillversion`**: nome, versão ativa e situação; e cada versão, com o `SKILL.md`, o script, os testes e o resultado deles. O conteúdo de uma versão não é alterado pela aplicação. Isoladas por contexto.

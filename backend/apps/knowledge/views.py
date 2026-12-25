@@ -99,7 +99,8 @@ class DocumentListView(ContextView):
             limit = services.MAX_FILE // 1024**2
             raise exceptions.ValidationError({"file": [f"O arquivo passa de {limit} MB."]})
         try:
-            document = services.add(self.context, sent.name, sent.read())
+            reuse = request.data.get("reuse") == "true"
+            document = services.add(self.context, sent.name, sent.read(), reuse=reuse)
         except services.Refused as exc:
             raise exceptions.ValidationError({"file": [str(exc)]}) from exc
         return Response(DocumentSerializer(_documents().get(pk=document.pk)).data, status=201)

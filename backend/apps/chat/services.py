@@ -11,22 +11,43 @@ from pydantic_ai.messages import (
 )
 
 from apps.chat import stream
-from apps.chat.models import ACTIVE, Conversation, FileUse, MemoryUse, Message, Role, Status
+from apps.chat.models import (
+    ACTIVE,
+    Attachment,
+    Conversation,
+    FileUse,
+    MemoryUse,
+    Message,
+    Role,
+    Status,
+)
 from apps.knowledge import services as knowledge
 from apps.memory import services as memory
 
 LOST_AFTER = timedelta(seconds=90)
 HISTORY_BYTES = 60_000
+ATTACHED_FILES = 5  # os mais recentes de cada conversa
 
 
-def ask(conversation: Conversation, text: str) -> tuple[Message, Message]:
+def ask(
+    conversation: Conversation, text: str, *, documents=(), client_id=None
+) -> tuple[Message, Message]:
     """Grava a pergunta e agenda a resposta para depois da confirmação da transação."""
     common = {
         "owner_id": conversation.owner_id,
         "context_id": conversation.context_id,
         "conversation": conversation,
     }
-    question = Message.objects.create(role=Role.USER, content=text, **common)
+    question = Message.objects.create(role=Role.USER, content=text, client_id=client_id, **common)
+    Attachment.objects.bulk_create(
+        Attachment(
+            owner_id=conversation.owner_id,
+            context_id=conversation.context_id,
+            message=question,
+            document=document,
+        )
+        for document in documents
+    )
     reply = Message.objects.create(role=Role.ASSISTANT, status=Status.QUEUED, **common)
     conversation.save(update_fields=["updated_at"])
     from apps.chat.tasks import generate_reply
@@ -35,13 +56,13 @@ def ask(conversation: Conversation, text: str) -> tuple[Message, Message]:
     return question, reply
 
 
-def start(context, text: str) -> tuple[Conversation, Message]:
+def start(context, text: str, **sent) -> tuple[Conversation, Message]:
     """Abre uma conversa com a primeira pergunta. Devolve também a resposta que virá."""
     title = " ".join(text.split())[:80]
     conversation = Conversation.objects.create(
         owner_id=context.owner_id, context=context, title=title
     )
-    return conversation, ask(conversation, text)[1]
+    return conversation, ask(conversation, text, **sent)[1]
 
 
 def fail_if_lost(message: Message) -> Message:
@@ -89,7 +110,11 @@ def build_prompt(reply: Message) -> list:
         MemoryUse(owner_id=reply.owner_id, context_id=reply.context_id, message=reply, memory=item)
         for item in memories
     )
-    chunks = knowledge.recall(reply.context, question.content)
+    documents = Attachment.objects.filter(message__conversation_id=reply.conversation_id)
+    documents = documents.order_by("-message__created_at", "pk").values_list("document", flat=True)
+    documents = list(dict.fromkeys(documents))[:ATTACHED_FILES]
+    attached, partial = knowledge.attached(reply.context, question.content, documents)
+    chunks = attached + knowledge.recall(reply.context, question.content, skip=attached)
     FileUse.objects.bulk_create(
         FileUse(
             owner_id=reply.owner_id,
@@ -101,7 +126,7 @@ def build_prompt(reply: Message) -> list:
         for number, chunk in enumerate(chunks, 1)
     )
     system = system_prompt(reply.context.name) + memory.as_prompt(memories)
-    system += knowledge.as_prompt(chunks)
+    system += knowledge.attached_as_prompt(attached, partial) + knowledge.as_prompt(chunks)
     chosen, size = [], len(system.encode())
     for message in history[:200]:
         length = len(message.content.encode())

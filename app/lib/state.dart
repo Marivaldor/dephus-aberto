@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'chat.dart';
+import 'files.dart' as files;
 import 'store.dart';
 
 enum Stage { opening, signedOut, code, ready }
@@ -86,12 +88,22 @@ abstract final class Paths {
   static const contexts = '/api/v1/contexts';
   static const stop = '/api/v1/stop';
   static String tasks(String context) => '/api/v1/contexts/$context/tasks';
+  static String conversations(String context) => '/api/v1/contexts/$context/conversations';
+  static String documents(String context) => '/api/v1/contexts/$context/documents';
+  static String document(String id) => '/api/v1/documents/$id';
+  static const _conversation = '/api/v1/conversations/';
+  static String conversation(String id) => '$_conversation$id';
 }
 
 class AppState extends ChangeNotifier {
-  AppState({required this.store, http.Client? client}) : _client = client ?? http.Client();
+  AppState({required this.store, http.Client? client, this.pickFile = files.pickFile})
+    : _client = client ?? http.Client();
+
+  /// Conversas guardadas no aparelho para ler sem rede: as abertas mais recentemente.
+  static const _keptConversations = 20;
 
   final Store store;
+  final Future<files.Picked?> Function() pickFile;
   final http.Client _client;
 
   Stage stage = Stage.opening;
@@ -102,6 +114,10 @@ class AppState extends ChangeNotifier {
   bool offline = false;
   final copies = <String, Copy>{};
   List<Pending> queue = [];
+  final drafts = <String, Draft>{};
+
+  /// A conversa na tela, a única relida a cada sincronização.
+  String? viewing;
 
   /// O que alguma tela já pediu, mesmo que ainda não tenha sido lido.
   final _asked = <String>{};
@@ -133,6 +149,12 @@ class AppState extends ChangeNotifier {
     }
     if (await store.readJson('queue') case final List rows) {
       queue = [for (final row in rows) Pending.fromJson((row as Map).cast())];
+    }
+    if (await store.readJson('drafts') case final List rows) {
+      for (final row in rows) {
+        final draft = Draft.fromJson((row as Map).cast());
+        drafts[draft.key] = draft;
+      }
     }
     stage = Stage.ready;
     notifyListeners();
@@ -201,6 +223,8 @@ class AppState extends ChangeNotifier {
     _asked.clear();
     refused.clear();
     queue = [];
+    drafts.clear();
+    viewing = null;
     offline = false;
     notice = text;
     stage = Stage.signedOut;
@@ -220,6 +244,7 @@ class AppState extends ChangeNotifier {
       final data = await api.get(path);
       if (session != _session) return;
       copies[path] = Copy(data, DateTime.now(), live: true);
+      if (path.startsWith(Paths._conversation)) _dropOldConversations();
       refused.remove(path);
       offline = false;
     } on ApiError catch (error) {
@@ -237,6 +262,19 @@ class AppState extends ChangeNotifier {
       if (session == _session) await _saveCopies();
     }
     notifyListeners();
+  }
+
+  /// Tira do aparelho o que acabou de ser excluído no servidor.
+  void forget(String path) {
+    copies.remove(path);
+    _asked.remove(path);
+    unawaited(_saveCopies());
+  }
+
+  void _dropOldConversations() {
+    final kept = copies.keys.where((path) => path.startsWith(Paths._conversation)).toList()
+      ..sort((a, b) => copies[b]!.at.compareTo(copies[a]!.at));
+    kept.skip(_keptConversations).forEach(copies.remove);
   }
 
   void _disconnected() {
@@ -257,12 +295,22 @@ class AppState extends ChangeNotifier {
     if (copies[Paths.contexts] == null) return null;
     final blocked = {
       for (final row in contexts)
-        if (row['requires_authorization'] == true && row['authorization_reference'] == '') ...[
+        if (row['slug'] case final String slug when reserved(slug)) ...[
           row['name'],
-          Paths.tasks(row['slug'] as String),
+          slug,
+          Paths.tasks(slug),
+          Paths.conversations(slug),
         ],
     };
-    return blocked.contains(path) ? null : _without(blocked, data);
+    if (blocked.contains(path) || (data is Map && blocked.contains(data['context']))) return null;
+    return _without(blocked, data);
+  }
+
+  /// O contexto espera autorização formal, ou ainda não se sabe: nada dele fica no aparelho.
+  bool reserved(String context) {
+    final row = contexts.where((row) => row['slug'] == context).firstOrNull;
+    return row == null ||
+        row['requires_authorization'] == true && row['authorization_reference'] == '';
   }
 
   static dynamic _without(Set<Object?> blocked, dynamic data) => switch (data) {
@@ -298,7 +346,7 @@ class AppState extends ChangeNotifier {
         Paths.contexts,
         ...copies.keys,
         ..._asked,
-      }..remove(Paths.status);
+      }..removeWhere(_rests);
       for (final path in paths) {
         if (session != _session) return;
         try {
@@ -312,13 +360,20 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// O que a sincronização não relê: a situação, que já veio, e conversas fora da tela.
+  bool _rests(String path) =>
+      path == Paths.status || path.startsWith(Paths._conversation) && path != viewing;
+
   // Alterações
 
   /// Faz algo que só vale com o servidor respondendo, como aprovar.
-  Future<dynamic> now(String method, String path, [Object? body]) async {
+  Future<dynamic> now(String method, String path, [Object? body]) =>
+      _live((api) => api.send(method, path, body));
+
+  Future<dynamic> _live(Future<dynamic> Function(Api api) action) async {
     final session = _session;
     try {
-      return await _api!.send(method, path, body);
+      return await action(_api!);
     } on ApiError catch (error) {
       if (error.ended && session == _session) {
         await _forget('Sua sessão terminou. Entre de novo.');
@@ -386,7 +441,10 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> _saveQueue() => store.writeJson('queue', [for (final row in queue) row.toJson()]);
+  Future<void> _saveQueue() => store.writeJson('queue', [
+    for (final row in queue)
+      if (!reserved(row.context)) row.toJson(),
+  ]);
 
   Future<void>? _flushing;
   Pending? _sending;
@@ -442,6 +500,76 @@ class AppState extends ChangeNotifier {
     final task = _find(row.context, row.task);
     return task != null && (task['done_at'] != null) == row.body['done'];
   }
+
+  // Chat
+
+  Draft draft(String context, String? conversation) =>
+      drafts[Draft.keyOf(context, conversation)] ??
+      Draft(context: context, conversation: conversation);
+
+  Future<void> saveDraft(Draft draft) {
+    if (stage != Stage.ready) return Future.value(); // a tela fechou porque a sessão terminou
+    draft.isEmpty ? drafts.remove(draft.key) : drafts[draft.key] = draft;
+    return _saveDrafts();
+  }
+
+  Future<void> _saveDrafts() => store.writeJson('drafts', [
+    for (final draft in drafts.values)
+      if (!reserved(draft.context)) draft.toJson(),
+  ]);
+
+  /// Envia a pergunta e devolve a conversa. Se a confirmação se perder, o rascunho continua, e
+  /// enviar de novo não repete a pergunta.
+  Future<String> ask(Draft draft) async {
+    final session = _session, conversation = draft.conversation;
+    draft.tried = true;
+    await saveDraft(draft);
+    final body = {
+      'content': draft.text,
+      'attachments': [for (final file in draft.files) file.id],
+      'client_id': draft.code,
+    };
+    final String id;
+    if (conversation == null) {
+      final created = await now('POST', Paths.conversations(draft.context), body);
+      id = (created as Map)['id'] as String;
+    } else {
+      await now('POST', '${Paths.conversation(conversation)}/messages', body);
+      id = conversation;
+    }
+    if (session == _session) {
+      drafts.remove(draft.key);
+      await _saveDrafts();
+      notifyListeners();
+    }
+    return id;
+  }
+
+  /// Guarda o arquivo no contexto e espera o servidor terminar de ler.
+  Future<Attached> attach(String context, files.Picked file) async {
+    var stored = await _live(
+      (api) => api.upload(Paths.documents(context), file.name, file.bytes, {'reuse': 'true'}),
+    ) as Map;
+    while (stored['status'] != 'pronto') {
+      if (stored['status'] == 'falhou') {
+        throw ApiError(400, 'unreadable', stored['error'] as String);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      stored = await now('GET', Paths.document(stored['id'] as String)) as Map;
+    }
+    return (id: stored['id'] as String, name: stored['name'] as String);
+  }
+
+  LiveReply follow(String message, {required VoidCallback onDone}) => LiveReply(
+    id: message,
+    events: (last, stop) =>
+        _api!.events('/api/v1/messages/$message/events', last: last, stop: stop),
+    onLost: () {
+      _disconnected();
+      notifyListeners();
+    },
+    onDone: onDone,
+  );
 
   @override
   void dispose() {

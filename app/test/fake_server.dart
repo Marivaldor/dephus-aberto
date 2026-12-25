@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dephus/files.dart';
 import 'package:dephus/state.dart';
 import 'package:dephus/store.dart';
 import 'package:http/http.dart' as http;
@@ -20,12 +21,30 @@ class FakeServer {
   final tasks = <Map<String, dynamic>>[];
   List<Map<String, dynamic>> pending = [];
 
+  /// Conversas por código, com as mensagens.
+  final conversations = <String, Map<String, dynamic>>{};
+  final _sent = <String, String>{};
+
+  /// Cada item é uma conexão de resposta em tempo real: os passos que ela traz antes de fechar.
+  List<List<(String, String)>> streams = [
+    [('delta', 'Resposta '), ('delta', '**pronta**'), ('done', '')],
+  ];
+
+  /// O `Last-Event-ID` de cada conexão.
+  final resumed = <String?>[];
+  int _event = 0;
+
+  /// Situações que o servidor devolve enquanto lê um arquivo.
+  List<String> readings = ['pronto'];
+
   late final client = MockClient((request) async {
     if (!online) throw http.ClientException('sem rede');
     requests.add('${request.method} ${request.url.path}');
+    if (request.url.path.endsWith('/events')) return _events(request);
+    final json = request.headers['content-type']?.startsWith('application/json') ?? false;
     final (status, body) = _route(
       request,
-      request.body.isEmpty ? const {} : jsonDecode(request.body) as Map<String, dynamic>,
+      json ? jsonDecode(request.body) as Map<String, dynamic> : const {},
     );
     if (loseAnswer && request.method != 'GET') {
       loseAnswer = false;
@@ -53,19 +72,125 @@ class FakeServer {
     return row;
   }
 
-  void addRequest({bool destructive = false}) => pending = [
-    {
-      'id': 'pedido-1',
-      'context': 'Pessoal',
-      'tool_label': 'Criar tarefas',
-      'summary': 'Criar a tarefa Comprar etiquetas',
-      'preview': ['Comprar etiquetas'],
-      'fingerprint': 'abc',
-      'destructive': destructive,
-      'external': false,
-      'expires_at': '2026-12-26T10:00:00-03:00',
-    },
-  ];
+  void addRequest({bool destructive = false}) => pending = [_action(destructive)];
+
+  Map<String, dynamic> _action(bool destructive) => {
+    'id': 'pedido-1',
+    'context': 'Pessoal',
+    'tool_label': 'Criar tarefas',
+    'summary': 'Criar a tarefa Comprar etiquetas',
+    'preview': ['Comprar etiquetas'],
+    'fingerprint': 'abc',
+    'destructive': destructive,
+    'external': false,
+    'expires_at': '2026-12-26T10:00:00-03:00',
+    'status': 'pendente',
+    'status_label': 'Aguarda aprovação',
+    'result': '',
+  };
+
+  Map<String, dynamic> _message(String role, String content, {List<Object?> files = const []}) => {
+    'id': 'mensagem-${clock++}',
+    'role': role,
+    'status': role == 'user' ? 'done' : 'queued',
+    'content': content,
+    'model': '',
+    'error': '',
+    'attachments': [
+      for (final file in files) {'document': file, 'name': 'manual.pdf'},
+    ],
+    'memories': <Object>[],
+    'files': <Object>[],
+    'tools': <Object>[],
+  };
+
+  /// Uma conversa que começou em outro aparelho.
+  String addConversation(String title, {String context = 'pessoal', String? reply}) {
+    final id = 'conversa-${conversations.length}';
+    conversations[id] = {
+      'id': id,
+      'title': title,
+      'context': context,
+      'updated_at': _now(),
+      'messages': [
+        _message('user', title),
+        if (reply != null) {..._message('assistant', reply), 'status': 'done'},
+      ],
+    };
+    return id;
+  }
+
+  /// A última resposta passa a trazer uma proposta que espera o dono.
+  void propose(String conversation) {
+    addRequest();
+    final reply = (conversations[conversation]!['messages'] as List).last as Map;
+    reply['tools'] = [
+      {'label': 'Criar tarefa', 'ok': true, 'result': 'Aguarda.', 'action': pending.single},
+    ];
+  }
+
+  Map<String, dynamic> get _active => conversations.values
+      .expand((row) => row['messages'] as List)
+      .cast<Map<String, dynamic>>()
+      .firstWhere((message) => message['status'] == 'queued');
+
+  http.Response _events(http.Request request) {
+    resumed.add(request.headers['Last-Event-ID']);
+    final text = StringBuffer('retry: 1000\n\n: aguardando\n\n');
+    for (final (name, data) in streams.isEmpty ? const <(String, String)>[] : streams.removeAt(0)) {
+      final reply = _active;
+      if (name == 'delta') reply['content'] = '${reply['content']}$data';
+      if (name == 'done') reply['status'] = 'done';
+      text.write('id: ${++_event}-0\nevent: $name\ndata: ${jsonEncode(data)}\n\n');
+    }
+    return http.Response(
+      '$text',
+      200,
+      headers: {'content-type': 'text/event-stream; charset=utf-8'},
+    );
+  }
+
+  (int, Object?) _chat(http.Request request, Map<String, dynamic> body) {
+    final parts = request.url.path.split('/'), method = request.method;
+    if (parts[3] == 'messages') {
+      _active['status'] = 'stopped';
+      return (202, null);
+    }
+    if (parts[3] == 'contexts') {
+      if (method == 'GET') {
+        final rows = conversations.values.where((row) => row['context'] == parts[4]);
+        return (
+          200,
+          [
+            for (final row in rows) {...row}..remove('messages'),
+          ],
+        );
+      }
+      final code = body['client_id'] as String;
+      final id = _sent[code] ??= addConversation(body['content'] as String, context: parts[4]);
+      final messages = conversations[id]!['messages'] as List;
+      if (messages.length == 1) {
+        messages
+          ..clear()
+          ..add(_message('user', body['content'] as String, files: body['attachments'] as List))
+          ..add(_message('assistant', ''));
+      }
+      return (201, conversations[id]);
+    }
+    final row = conversations[parts[4]];
+    if (row == null) return (404, {'detail': 'Não encontrado.'});
+    if (method == 'DELETE') {
+      conversations.remove(parts[4]);
+      return (204, null);
+    }
+    if (method == 'POST' && !_sent.containsKey(body['client_id'])) {
+      _sent[body['client_id'] as String] = parts[4];
+      (row['messages'] as List)
+        ..add(_message('user', body['content'] as String, files: body['attachments'] as List))
+        ..add(_message('assistant', ''));
+    }
+    return (200, method == 'POST' ? row['messages'] : row);
+  }
 
   (int, Object?) _route(http.Request request, Map<String, dynamic> body) {
     final path = request.url.path, method = request.method;
@@ -132,6 +257,14 @@ class FakeServer {
       task['done_at'] = body['done'] == true ? task['updated_at'] : null;
       return (200, task);
     }
+    if (path.contains('/conversations') || path.startsWith('/api/v1/messages/')) {
+      return _chat(request, body);
+    }
+    if (path.contains('/documents')) {
+      final status = readings.length > 1 ? readings.removeAt(0) : readings.single;
+      final error = status == 'falhou' ? 'O arquivo está protegido por senha.' : '';
+      return (200, {'id': 'arquivo-1', 'name': 'manual.pdf', 'status': status, 'error': error});
+    }
     return switch (path) {
       '/api/v1/me' => (200, {'email': 'dono@example.com'}),
       Paths.status => (200, {'unread': 0, 'pending': pending.length, 'stopped_at': stoppedAt}),
@@ -181,8 +314,8 @@ class FakeServer {
   }
 }
 
-Future<AppState> signedIn(FakeServer server, Store store) async {
-  final state = AppState(store: store, client: server.client);
+Future<AppState> signedIn(FakeServer server, Store store, {Picked? file}) async {
+  final state = AppState(store: store, client: server.client, pickFile: () async => file);
   await state.open();
   await state.login('dephus.exemplo.com.br', 'dono@example.com', 'certa');
   await state.submitCode('123456');

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dephus/main.dart';
 import 'package:dephus/state.dart';
 import 'package:dephus/store.dart';
@@ -12,16 +14,17 @@ void main() {
   setUp(() => server = FakeServer());
 
   /// Tela de celular pequeno, com letra maior que a padrão.
-  Future<AppState> open(WidgetTester tester, {bool enter = true}) async {
+  Future<AppState> open(WidgetTester tester, {bool enter = true, MemoryStore? kept}) async {
     tester.view
       ..physicalSize = const Size(360, 640)
       ..devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    final store = MemoryStore();
+    final store = kept ?? MemoryStore();
+    final file = (name: 'manual.pdf', bytes: Uint8List(3));
     final state = enter
-        ? await signedIn(server, store)
+        ? await signedIn(server, store, file: file)
         : AppState(store: store, client: server.client);
     if (!enter) await state.open();
     await tester.pumpWidget(DephusApp(state: state));
@@ -121,5 +124,122 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nova. Espera a conexão.'), findsNothing);
     expect(server.tasks.map((t) => t['title']), contains('Comprar papel'));
+  });
+
+  group('chat', () {
+    final message = find.widgetWithText(TextField, 'Mensagem');
+    final send = find.byTooltip('Enviar');
+    bool canSend(WidgetTester tester) =>
+        tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send)).onPressed != null;
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Future<AppState> chat(WidgetTester tester, {MemoryStore? kept}) async {
+      final state = await open(tester, kept: kept);
+      await tap(tester, find.text('Chat').last);
+      return state;
+    }
+
+    testWidgets('pergunta com anexo e resposta formatada', (tester) async {
+      await chat(tester);
+      await tap(tester, find.text('Nova conversa'));
+      expect(canSend(tester), isFalse);
+      await tap(tester, find.byTooltip('Anexar arquivo'));
+      expect(find.text('manual.pdf'), findsOneWidget);
+      await tester.enterText(message, 'Resuma');
+      await tester.pump();
+      await tap(tester, send);
+      expect(find.text('Resposta pronta', findRichText: true), findsOneWidget);
+      expect(find.text('Anexo: manual.pdf'), findsOneWidget);
+      expect(tester.widget<TextField>(message).controller!.text, isEmpty);
+      final sent = server.conversations.values.single['messages'] as List;
+      expect(((sent.first as Map)['attachments'] as List).single['document'], 'arquivo-1');
+      await tap(tester, find.byType(BackButton));
+      expect(find.text('Resuma'), findsOneWidget);
+    });
+
+    testWidgets('arquivo que não pôde ser lido não entra na pergunta', (tester) async {
+      server.readings = ['falhou'];
+      await chat(tester);
+      await tap(tester, find.text('Nova conversa'));
+      await tap(tester, find.byTooltip('Anexar arquivo'));
+      expect(find.textContaining('protegido por senha'), findsOneWidget);
+      expect(find.text('manual.pdf'), findsNothing);
+    });
+
+    testWidgets('sem rede, lê a cópia e guarda o rascunho até o dono enviar', (tester) async {
+      server.addConversation('Orçamento da sala', reply: 'São três propostas.');
+      final kept = MemoryStore();
+      final state = await chat(tester, kept: kept);
+      await tap(tester, find.text('Orçamento da sala'));
+      server.online = false;
+      await state.sync();
+      await tester.enterText(message, 'Qual a mais barata?');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.text('São três propostas.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('fica guardado como rascunho'), findsOneWidget);
+      expect(canSend(tester), isFalse);
+      expect(kept.values['drafts'], contains('mais barata'));
+
+      server.online = true;
+      await state.sync();
+      await tester.pumpAndSettle();
+      // A conexão voltou, e nada saiu sozinho.
+      expect(
+        server.requests.where((r) => r.startsWith('POST') && r.endsWith('/messages')),
+        isEmpty,
+      );
+      await tap(tester, send);
+      expect(find.text('Resposta pronta', findRichText: true), findsOneWidget);
+      expect(kept.values['drafts'], '[]');
+    });
+
+    testWidgets('confirmação perdida: enviar de novo não repete a pergunta', (tester) async {
+      await chat(tester);
+      await tap(tester, find.text('Nova conversa'));
+      await tester.enterText(message, 'Uma vez só');
+      await tester.pump();
+      server.loseAnswer = true;
+      await tap(tester, send);
+      expect(find.textContaining('Ainda sem confirmação'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 31)); // a sincronização periódica
+      await tap(tester, send);
+      expect(server.conversations, hasLength(1));
+      expect(server.conversations.values.single['messages'], hasLength(2));
+    });
+
+    testWidgets('proposta dentro da conversa pode ser aprovada', (tester) async {
+      server.propose(server.addConversation('Crie a tarefa', reply: 'Propus a tarefa.'));
+      await chat(tester);
+      await tap(tester, find.text('Crie a tarefa'));
+      await tester.ensureVisible(find.text('Aprovar'));
+      await tap(tester, find.text('Aprovar'));
+      expect(server.requests, contains('POST /api/v1/actions/pedido-1/approve'));
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+    });
+
+    testWidgets('sessão encerrada com a conversa aberta volta para a entrada', (tester) async {
+      server.addConversation('Assunto', reply: 'Certo.');
+      final state = await chat(tester);
+      await tap(tester, find.text('Assunto'));
+      server.sessionEnded = true;
+      await state.sync();
+      await tester.pumpAndSettle();
+      expect(find.text('Entrar no Dephus'), findsOneWidget);
+    });
+
+    testWidgets('excluir pede confirmação e apaga a cópia', (tester) async {
+      final id = server.addConversation('Assunto', reply: 'Certo.');
+      final state = await chat(tester);
+      await tap(tester, find.text('Assunto'));
+      await tap(tester, find.byTooltip('Excluir conversa'));
+      await tap(tester, find.text('Excluir'));
+      expect(server.conversations, isEmpty);
+      expect(state.copies.keys, isNot(contains(Paths.conversation(id))));
+      expect(find.text('Nenhuma conversa neste contexto.'), findsOneWidget);
+    });
   });
 }

@@ -27,7 +27,7 @@ class ApprovalsPage extends StatelessWidget {
             padding: EdgeInsets.only(top: 16),
             child: Text('Nada depende da sua aprovação agora.'),
           ),
-        for (final action in pending) _Request(state: state, action: action, live: live),
+        for (final action in pending) RequestCard(state: state, action: action, live: live),
         if (history.isNotEmpty) const Heading('Histórico'),
         for (final action in history.take(20))
           ListTile(
@@ -40,18 +40,26 @@ class ApprovalsPage extends StatelessWidget {
   );
 }
 
-class _Request extends StatefulWidget {
-  const _Request({required this.state, required this.action, required this.live});
+/// Um pedido, com o que será feito e os botões de decisão.
+class RequestCard extends StatefulWidget {
+  const RequestCard({
+    super.key,
+    required this.state,
+    required this.action,
+    required this.live,
+    this.onDecided,
+  });
 
   final AppState state;
   final Map action;
   final bool live;
+  final VoidCallback? onDecided;
 
   @override
-  State<_Request> createState() => _RequestState();
+  State<RequestCard> createState() => _RequestCardState();
 }
 
-class _RequestState extends State<_Request> {
+class _RequestCardState extends State<RequestCard> {
   bool _busy = false;
 
   Future<void> _decide(String verb) async {
@@ -65,6 +73,7 @@ class _RequestState extends State<_Request> {
       }),
     );
     if (mounted) setState(() => _busy = false);
+    widget.onDecided?.call();
     await widget.state.sync();
   }
 

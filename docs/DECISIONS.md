@@ -93,6 +93,9 @@
 | 24/12/2026 | Instalador Android fora da loja, feito pela integração contínua | uso pessoal, sem conta paga. No iPhone a conta de desenvolvedor da Apple é obrigatória |
 | 24/12/2026 | Gemini como modelo principal, no lugar da DeepSeek, por escolha do dono | Helium sugerido, e Flash-Lite como opção barata. A DeepSeek segue no catálogo. Rever o custo depois de um mês de uso |
 | 24/12/2026 | Pedidos ao Gemini com registro desligado, sem gravação no cache e com raciocínio baixo | privacidade e custo previsível. O começo do prompt muda a cada pergunta, então o cache pouco ajudaria. Rever se a qualidade cair |
+| 25/12/2026 | Rascunho do chat só sai quando o dono toca em Enviar, mesmo com a rede de volta | cada pergunta gasta dinheiro e pode gerar propostas. O assunto pode ter mudado |
+| 25/12/2026 | Anexo é um arquivo comum do contexto, ligado à pergunta | reaproveita leitura isolada, limite de espaço, exclusão e citações. O custo: ele também entra na busca do contexto |
+| 25/12/2026 | Exibição própria do Markdown no aplicativo, sobre o pacote `markdown` | o pacote de tela do Flutter foi encerrado, e assim nenhuma imagem é carregada nem link esconde o destino |
 
 ## Diferenças em relação ao plano original
 

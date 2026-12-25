@@ -103,7 +103,8 @@ O banco é a fonte única. O Markdown exportado contém dados pessoais e não de
 3. O texto é dividido em trechos de cerca de 1.000 caracteres, por página e título, e já pode ser buscado por palavras.
 4. O `reader` calcula um vetor por trecho com o modelo `multilingual-e5-small` (licença MIT). A ordem dos resultados soma as duas buscas.
 5. No chat, vão ao modelo de IA até 6 trechos, e só os que têm metade das palavras da pergunta ou significado próximo. Eles entram como dados, entre marcas sorteadas a cada pergunta, e ficam registrados na resposta.
-6. Se `worker` ou `reader` cair, a varredura de cada minuto retoma de onde parou.
+6. Um arquivo anexado à pergunta vai inteiro, quando pequeno. De um grande vão os trechos mais próximos da pergunta e o começo. O limite é de 24 KB para os 5 anexos mais recentes da conversa, e o modelo é avisado quando algo ficou de fora.
+7. Se `worker` ou `reader` cair, a varredura de cada minuto retoma de onde parou.
 
 A nota de corte foi medida com perguntas fictícias em português que quase não repetem palavras da resposta (`reader/tests/test_model.py`): cerca de 3 em cada 4 perguntas com resposta passam, e 1 em cada 10 sem relação também passa. A resposta certa ficou entre os três primeiros resultados em 28 de 32 casos. São amostras pequenas: convém rever com arquivos reais.
 

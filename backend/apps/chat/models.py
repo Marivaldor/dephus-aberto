@@ -1,7 +1,7 @@
 from django.db import models
 
 from apps.core.db import ContextScopedModel
-from apps.knowledge.models import Chunk
+from apps.knowledge.models import Chunk, Document
 from apps.memory.models import MemoryItem
 from apps.policy.models import ActionRequest
 
@@ -46,6 +46,8 @@ class Message(ContextScopedModel):
     error = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True)
+    # Escolhido por quem envia: repetir um envio sem confirmação não repete a pergunta.
+    client_id = models.UUIDField(null=True)
 
     class Meta:
         ordering = ["created_at"]
@@ -56,11 +58,27 @@ class Message(ContextScopedModel):
                 fields=["conversation"],
                 condition=models.Q(status__in=["queued", "running"]),
                 name="chat_single_active_reply",
-            )
+            ),
+            models.UniqueConstraint(fields=["owner", "client_id"], name="chat_sent_once"),
         ]
 
     def __str__(self):
         return f"{self.role}: {self.content[:40]}"
+
+
+class Attachment(ContextScopedModel):
+    """Arquivo que o dono anexou a uma pergunta. Vale para o resto da conversa."""
+
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="attachments")
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="attachments")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["message", "document"], name="chat_attached_once")
+        ]
+
+    def __str__(self):
+        return f"{self.message_id} {self.document_id}"
 
 
 class MemoryUse(ContextScopedModel):

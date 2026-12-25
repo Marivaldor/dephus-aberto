@@ -11,11 +11,12 @@ from rest_framework.response import Response
 
 from apps.audit.services import record
 from apps.chat import services, stream
-from apps.chat.models import ACTIVE, Conversation, FileUse, Message, ToolCall
+from apps.chat.models import ACTIVE, Conversation, FileUse, Message, Role, ToolCall
 from apps.contexts.models import Context
 from apps.core.api import ScopedAPIView
 from apps.core.db import activate_scope, data_scope
-from apps.knowledge.models import Chunk
+from apps.knowledge.models import Chunk, Document
+from apps.knowledge.models import Status as FileStatus
 from apps.memory.models import MemoryItem
 from apps.policy.views import ActionSerializer
 
@@ -62,7 +63,13 @@ class ToolCallSerializer(serializers.ModelSerializer):
         return call.action and ActionSerializer(call.action).data
 
 
+class AttachmentSerializer(serializers.Serializer):
+    document = serializers.UUIDField(source="document_id")
+    name = serializers.CharField(source="document.name")
+
+
 class MessageSerializer(serializers.ModelSerializer):
+    attachments = AttachmentSerializer(many=True, read_only=True)
     memories = serializers.SerializerMethodField()
     files = UsedFileSerializer(source="file_uses", many=True, read_only=True)
     tools = ToolCallSerializer(source="tool_calls", many=True, read_only=True)
@@ -77,6 +84,7 @@ class MessageSerializer(serializers.ModelSerializer):
             "model",
             "error",
             "created_at",
+            "attachments",
             "memories",
             "files",
             "tools",
@@ -89,6 +97,27 @@ class MessageSerializer(serializers.ModelSerializer):
 
 class QuestionSerializer(serializers.Serializer):
     content = serializers.CharField(max_length=20_000)
+    client_id = serializers.UUIDField(required=False)
+    attachments = serializers.ListField(
+        child=serializers.UUIDField(), max_length=services.ATTACHED_FILES, default=list
+    )
+
+    def validate_attachments(self, codes):
+        """O escopo já é o do contexto da conversa: um arquivo de outro não é encontrado."""
+        found = Document.objects.in_bulk(codes)
+        for code in codes:
+            document = found.get(code)
+            if document is None:
+                raise serializers.ValidationError("Um dos arquivos não existe mais.")
+            if document.status != FileStatus.READY:
+                raise serializers.ValidationError(
+                    f"{document.name}: {document.get_status_display().lower()}."
+                )
+            if not document.use_in_chat:
+                raise serializers.ValidationError(
+                    f'{document.name} está com "Usar no chat" desligado em Arquivos.'
+                )
+        return list(found.values())
 
 
 def _used_files():
@@ -97,10 +126,22 @@ def _used_files():
     return Prefetch("file_uses", uses)
 
 
-def _question(request) -> str:
+def _sent(request) -> Message | None:
+    """A pergunta que este mesmo envio já gravou, quando só a confirmação se perdeu."""
+    code = serializers.UUIDField(required=False, allow_null=True)
+    code = code.run_validation(request.data.get("client_id"))
+    known = code and Message.objects.select_related("conversation").filter(client_id=code).first()
+    return known or None
+
+
+def _question(request) -> tuple[str, dict]:
     serializer = QuestionSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    return serializer.validated_data["content"]
+    data = serializer.validated_data
+    return data["content"], {
+        "documents": data["attachments"],
+        "client_id": data.get("client_id"),
+    }
 
 
 class ChatView(ScopedAPIView):
@@ -122,7 +163,14 @@ class ConversationListView(ChatView):
         return Response(ConversationSerializer(recent, many=True).data)
 
     def post(self, request, slug):
-        conversation, _ = services.start(self.context, _question(request))
+        if known := _sent(request):
+            return Response(ConversationSerializer(known.conversation).data)
+        text, sent = _question(request)
+        try:
+            with transaction.atomic():
+                conversation, _ = services.start(self.context, text, **sent)
+        except IntegrityError as exc:
+            raise ReplyInProgress() from exc
         return Response(ConversationSerializer(conversation).data, status=201)
 
 
@@ -130,7 +178,10 @@ class ConversationView(ChatView):
     def get(self, request, pk):
         conversation = self.conversation(pk)
         messages = conversation.messages.prefetch_related(
-            "memory_uses__memory", _used_files(), "tool_calls__action__context"
+            "attachments__document",
+            "memory_uses__memory",
+            _used_files(),
+            "tool_calls__action__context",
         )
         messages = [services.fail_if_lost(m) for m in messages]
         return Response(
@@ -165,12 +216,17 @@ class ConversationView(ChatView):
 class MessagesView(ChatView):
     def post(self, request, pk):
         conversation = self.conversation(pk)
-        text = _question(request)
+        if known := _sent(request):
+            reply = conversation.messages.filter(
+                role=Role.ASSISTANT, created_at__gte=known.created_at
+            ).first()
+            return Response(MessageSerializer([known, reply], many=True).data)
+        text, sent = _question(request)
         for message in conversation.messages.filter(status__in=ACTIVE):
             services.fail_if_lost(message)
         try:
             with transaction.atomic():
-                created = services.ask(conversation, text)
+                created = services.ask(conversation, text, **sent)
         except IntegrityError as exc:
             raise ReplyInProgress() from exc
         return Response(MessageSerializer(created, many=True).data, status=201)

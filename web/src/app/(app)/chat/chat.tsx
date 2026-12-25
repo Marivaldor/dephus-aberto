@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUp, Plus, Square, Trash2 } from "lucide-react";
+import { Paperclip, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 
+import { Composer, type Question } from "./composer";
 import { ToolCalls } from "./tool-calls";
 import { useConversation } from "./use-conversation";
 
@@ -76,17 +77,14 @@ export function Chat() {
     }
   }
 
-  const send = (content: string) =>
+  const send = (question: Question) =>
     attempt(async () => {
       if (id) {
-        await api(`/api/v1/conversations/${id}/messages`, "POST", { content });
+        await api(`/api/v1/conversations/${id}/messages`, "POST", question);
         await reload();
       } else {
-        const created = await api<Conversation>(
-          `/api/v1/contexts/${slug}/conversations`,
-          "POST",
-          { content },
-        );
+        const path = `/api/v1/contexts/${slug}/conversations`;
+        const created = await api<Conversation>(path, "POST", question);
         open(created.id);
       }
     });
@@ -127,7 +125,13 @@ export function Chat() {
         </div>
         <div className="sticky bottom-0 space-y-3 bg-page pb-4">
           {(error || actionError) && <Notice>{error || actionError}</Notice>}
-          <Composer key={id ?? "nova"} busy={!!activeId} onSend={send} onStop={stop} />
+          <Composer
+            key={`${slug} ${id ?? "nova"}`}
+            slug={slug}
+            busy={!!activeId}
+            onSend={send}
+            onStop={stop}
+          />
         </div>
       </section>
 
@@ -220,9 +224,21 @@ function Bubble({
 }) {
   if (message.role === "user") {
     return (
-      <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-accent-soft px-4 py-2.5 break-words whitespace-pre-wrap">
-        {message.content}
-      </p>
+      <div className="ml-auto w-fit max-w-[85%] space-y-2 rounded-xl bg-accent-soft px-4 py-2.5">
+        <p className="break-words whitespace-pre-wrap">{message.content}</p>
+        {message.attachments.length > 0 && (
+          <ul aria-label="Anexos" className="space-y-1 text-sm text-muted">
+            {message.attachments.map((file) => (
+              <li key={file.document} className="flex items-center gap-1.5 wrap-anywhere">
+                <Paperclip className="size-3.5 shrink-0" aria-hidden />
+                <Link href={`/arquivos/${file.document}`} className="underline">
+                  {file.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     );
   }
   const label = overview?.models.find((m) => m.key === message.model)?.label ?? message.model;
@@ -320,62 +336,6 @@ function PendingMemories({ slug, busy }: { slug: string; busy: boolean }) {
     <Link href={`/memorias?contexto=${slug}`} className="block text-sm text-accent underline">
       {count === 1 ? "1 memória para revisar" : `${count} memórias para revisar`}
     </Link>
-  );
-}
-
-function Composer({
-  busy,
-  onSend,
-  onStop,
-}: {
-  busy: boolean;
-  onSend: (text: string) => Promise<boolean>;
-  onStop: () => void;
-}) {
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-
-  async function submit(event?: FormEvent) {
-    event?.preventDefault();
-    if (!text.trim() || busy || sending) return;
-    setSending(true);
-    if (await onSend(text)) setText("");
-    setSending(false);
-  }
-
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      void submit();
-    }
-  }
-
-  return (
-    <form
-      onSubmit={submit}
-      className="flex items-end gap-2 rounded-xl border border-line bg-panel p-2 focus-within:border-accent"
-    >
-      <textarea
-        aria-label="Mensagem"
-        placeholder="Escreva sua mensagem"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={onKeyDown}
-        rows={1}
-        maxLength={20000}
-        className="field-sizing-content max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none"
-      />
-      {busy ? (
-        <Button type="button" variant="outline" onClick={onStop}>
-          <Square className="size-4" aria-hidden />
-          Parar
-        </Button>
-      ) : (
-        <Button disabled={sending || !text.trim()} aria-label="Enviar" className="px-3">
-          <ArrowUp className="size-4" aria-hidden />
-        </Button>
-      )}
-    </form>
   );
 }
 

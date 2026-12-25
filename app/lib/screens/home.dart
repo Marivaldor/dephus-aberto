@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../state.dart';
 import '../widgets.dart';
 import 'approvals.dart';
+import 'chat.dart';
 import 'more.dart';
 import 'tasks.dart';
 import 'today.dart';
@@ -56,7 +57,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final status = state.copies[Paths.status]?.data as Map?;
     final waiting = status?['pending'] as int? ?? 0;
     final stopped = status?['stopped_at'] != null;
-    const titles = ['Hoje', 'Tarefas', 'Aprovações', 'Mais'];
+    const titles = ['Hoje', 'Chat', 'Tarefas', 'Aprovações', 'Mais'];
     return Scaffold(
       appBar: AppBar(title: Text(titles[_tab])),
       body: Column(
@@ -69,8 +70,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Expanded(
             child: switch (_tab) {
               0 => TodayPage(state: state),
-              1 => TasksPage(state: state),
-              2 => ApprovalsPage(state: state),
+              1 => ChatPage(state: state),
+              2 => TasksPage(state: state),
+              3 => ApprovalsPage(state: state),
               _ => MorePage(state: state),
             },
           ),
@@ -81,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onDestinationSelected: (tab) => setState(() => _tab = tab),
         destinations: [
           const NavigationDestination(icon: Icon(Icons.today_outlined), label: 'Hoje'),
+          const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Chat'),
           const NavigationDestination(icon: Icon(Icons.checklist), label: 'Tarefas'),
           NavigationDestination(
             icon: Badge(

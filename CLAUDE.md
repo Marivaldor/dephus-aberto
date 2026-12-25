@@ -44,6 +44,7 @@ Leia `docs/ARCHITECTURE.md` e `docs/DECISIONS.md` antes de mudar a estrutura.
 ## Aplicativo
 - Fica em `app/`, em Flutter 3.50.4, com `material_ui`. Toda leitura e envio passam por `lib/state.dart`; tela não chama a rede.
 - Alteração que espera a rede precisa ser repetível no servidor e detectar mudança mais nova. Aprovação e ação sensível nunca entram na fila.
+- Pergunta do chat leva sempre o código do rascunho (`client_id`), e rascunho nunca é enviado sem toque do dono. Arquivo só é escolhido por `lib/files.dart`, que apaga a cópia temporária.
 - Nada é gravado fora de `Store`, e contexto sem autorização não é gravado. Teste com `test/fake_server.dart`, `scripts/testar-aplicativo.sh` e `integration_test`, que roda em emulador na integração contínua.
 
 ## Web

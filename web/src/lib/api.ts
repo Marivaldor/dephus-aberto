@@ -164,6 +164,7 @@ export type Message = {
   model: string;
   error: string;
   created_at: string;
+  attachments: { document: string; name: string }[];
   memories: Pick<Memory, "id" | "kind" | "text" | "origin" | "origin_conversation" | "created_at">[];
   files: { number: number; document: string; name: string; position: number; page: number | null }[];
   tools: ToolCall[];

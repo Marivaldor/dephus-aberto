@@ -45,13 +45,21 @@ async function password(page: Page, value = PASSWORD) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
-/** O código só é pedido se a última confirmação passou de cinco minutos. */
+/** O servidor pede o código de novo a cada cinco minutos, em qualquer alteração sensível. */
+async function answerCode(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Confirme que é você" });
+  await page.addLocatorHandler(dialog, async () => {
+    await dialog.getByRole("textbox").fill(await totp());
+    await dialog.getByRole("button", { name: "Confirmar alteração" }).click();
+  });
+}
+
+/** Espera a confirmação terminar, quando ela aparece. */
 async function confirmCode(page: Page) {
   await page.waitForTimeout(1000);
-  if (await page.getByRole("dialog").isVisible()) {
-    await page.getByRole("dialog").getByRole("textbox").fill(await totp());
-    await page.getByRole("button", { name: "Confirmar alteração" }).click();
-  }
+  await expect(page.getByRole("dialog", { name: "Confirme que é você" })).toBeHidden({
+    timeout: 40_000,
+  });
 }
 
 /** Confere e fotografa a tela atual em um celular, no tema escuro. */
@@ -110,6 +118,8 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.getByRole("dialog").getByRole("textbox").fill(await totp());
   await shot(page, "4-confirmacao");
   await page.getByRole("button", { name: "Confirmar alteração" }).click();
+  await confirmCode(page);
+  await answerCode(page);
   await expect(work.getByRole("alert")).toBeVisible(); // falta a autorização formal
   await work.getByLabel("Autorização formal").fill("Parecer de teste 001/2026");
   await work.getByRole("button", { name: "Salvar alterações" }).click();
@@ -149,13 +159,8 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await page.getByLabel("Modelo principal").selectOption("simulado:indisponivel");
   await page.getByLabel("Modelo reserva").selectOption("simulado:fluente");
   await page.getByRole("button", { name: "Salvar modelos e teto" }).click();
-  const dialog = page.getByRole("dialog");
+  await confirmCode(page);
   const saved = page.getByRole("button", { name: "Salvar modelos e teto" });
-  await expect(dialog.or(page.locator("button:disabled", { hasText: "Salvar modelos" }))).toBeVisible();
-  if (await dialog.isVisible()) {
-    await dialog.getByRole("textbox").fill(await totp());
-    await page.getByRole("button", { name: "Confirmar alteração" }).click();
-  }
   await expect(saved).toBeDisabled();
 
   await page.getByRole("link", { name: "Chat", exact: true }).click();
@@ -414,7 +419,23 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await expect(replies.last()).toContainText("O primeiro é este [1].");
   await replies.last().getByText("Trechos de arquivos enviados ao modelo").click();
   await shot(page, "25-chat-arquivos");
-  await replies.last().getByRole("link", { name: "manual-projetor.pdf, página 2" }).click();
+  // Anexo novo: vai com a pergunta, mesmo sem palavras em comum.
+  await page.getByLabel("Anexar arquivos").setInputFiles({
+    name: "ata-ficticia.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("A sala azul fecha às dezoito horas."),
+  });
+  await expect(page.getByRole("list", { name: "Arquivos anexados" })).toContainText("ata-ficticia");
+  await page.getByLabel("Mensagem").fill("Resuma o anexo");
+  await expect(page.getByRole("button", { name: "Enviar", exact: true })).toBeEnabled({
+    timeout: 20_000,
+  });
+  await page.getByLabel("Mensagem").press("Enter");
+  await expect(replies).toHaveCount(2);
+  await expect(page.getByRole("list", { name: "Anexos" })).toContainText("ata-ficticia.txt");
+  await expect(replies.last()).toContainText("Trechos recebidos");
+  await shot(page, "9d-chat-anexo");
+  await replies.first().getByRole("link", { name: "manual-projetor.pdf, página 2" }).click();
   await expect(page.locator("#trecho-2")).toContainText("coberta por dezoito meses");
   await expect(page.locator("#trecho-2")).toHaveAttribute("aria-current", "true");
   await expect(page.locator("#trecho-2")).toBeInViewport();
@@ -426,6 +447,10 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   const manual = stored.filter({ hasText: "manual-projetor.pdf" });
   await manual.getByRole("button", { name: "Excluir manual-projetor.pdf" }).click();
   await manual.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(stored).toHaveCount(2);
+  const attached = stored.filter({ hasText: "ata-ficticia.txt" });
+  await attached.getByRole("button", { name: "Excluir ata-ficticia.txt" }).click();
+  await attached.getByRole("button", { name: "Confirmar exclusão" }).click();
   await expect(stored).toHaveCount(1);
   await page.getByRole("link", { name: "Chat", exact: true }).click();
   await page.getByRole("link", { name: "Qual a garantia da lâmpada?" }).click();
@@ -733,9 +758,6 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await moved.getByRole("button", { name: "Aprovar" }).click();
   await expect(page.getByText(/A parada geral está ativa/)).toBeVisible();
   await page.getByRole("button", { name: "Retomar" }).click();
-  await expect(
-    page.getByText("Parada geral ativa").or(page.getByRole("dialog")).first(),
-  ).toBeVisible();
   await confirmCode(page);
   await expect(page.getByText("Parada geral ativa")).toBeHidden();
   await moved.getByRole("button", { name: "Aprovar" }).click();
@@ -1053,6 +1075,7 @@ test("do primeiro acesso à auditoria", async ({ page, browser }) => {
   await confirmCode(page);
   await expect(page.getByText("Configurado, sem conta vinculada")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Gerar código" }).click();
+  await confirmCode(page);
   const line = await page.getByLabel("Linha de vínculo").innerText();
   send('enviar "/start codigo-errado" --conta 2000');
   await narrow(page, "45-telegram-vinculo-celular");

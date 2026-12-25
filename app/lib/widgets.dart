@@ -85,6 +85,33 @@ class Muted extends StatelessWidget {
   );
 }
 
+/// Escolha do contexto, no alto de uma tela.
+class ContextField extends StatelessWidget {
+  const ContextField({
+    super.key,
+    required this.state,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final AppState state;
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    key: ValueKey(state.contexts.length),
+    initialValue: value,
+    isExpanded: true,
+    decoration: const InputDecoration(labelText: 'Contexto'),
+    items: [
+      for (final row in state.contexts)
+        DropdownMenuItem(value: row['slug'] as String, child: Text(row['name'] as String)),
+    ],
+    onChanged: (slug) => onChanged(slug!),
+  );
+}
+
 /// Página que lê um endereço, mostra a cópia sem rede e atualiza ao puxar.
 class CopyPage extends StatelessWidget {
   const CopyPage({

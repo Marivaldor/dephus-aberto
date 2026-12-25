@@ -24,7 +24,7 @@
 Fase 4, aplicativo:
 
 - [x] Entrega 4.1: entrada, resumo, avisos, tarefas, aprovações, parada geral e uso sem rede
-- [ ] Entrega 4.2: chat, anexos e rascunhos sem rede
+- [x] Entrega 4.2: chat, anexos e rascunhos sem rede
 - [ ] Entrega 4.3: notificações no celular, sem conteúdo na tela bloqueada
 - [ ] Entrega 4.4: Modo Voz (F07)
 
@@ -140,6 +140,15 @@ Aceite da 4.1, coberto por `test_app.py` e, em `app/`, por `test`, `test_servido
 - [x] Sessão encerrada ou saída apaga os dados do aparelho
 - [x] O armazenamento cifrado guarda e apaga em um emulador com Android 15
 - [ ] Usar em um Android e em um iPhone reais
+
+Aceite da 4.2, coberto por `test_chat_attachments.py`, pelo teste de navegador e, em `app/`, por `test`, `test_servidor` e `integration_test`:
+
+- [x] Pergunta com confirmação perdida é enviada de novo sem se repetir
+- [x] Rascunho sobrevive ao fechamento e só sai quando o dono envia
+- [x] Resposta em tempo real continua do ponto em que a conexão caiu
+- [x] Anexo de outro contexto, desmarcado ou não lido é recusado
+- [x] Contexto sem autorização não deixa conversa nem rascunho gravados no aparelho
+- [ ] Repetir com um modelo de IA real e em um celular real
 
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese

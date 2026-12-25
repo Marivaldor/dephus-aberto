@@ -1,0 +1,480 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../api.dart';
+import '../chat.dart';
+import '../markdown_view.dart';
+import '../state.dart';
+import '../widgets.dart';
+import 'approvals.dart';
+
+const _active = {'queued', 'running'};
+const _maxFiles = 5;
+
+/// Uma conversa: histórico, resposta sendo escrita e a próxima pergunta.
+class ConversationScreen extends StatefulWidget {
+  const ConversationScreen({
+    super.key,
+    required this.state,
+    required this.context,
+    this.conversation,
+    this.title,
+  });
+
+  final AppState state;
+  final String context;
+
+  /// Nulo enquanto a primeira pergunta não foi enviada.
+  final String? conversation;
+  final String? title;
+
+  @override
+  State<ConversationScreen> createState() => _ConversationScreenState();
+}
+
+class _ConversationScreenState extends State<ConversationScreen> with WidgetsBindingObserver {
+  late String? _conversation = widget.conversation;
+  late Draft _draft = state.draft(widget.context, _conversation);
+  late final _text = TextEditingController(text: _draft.text);
+  LiveReply? _live;
+  Timer? _saving;
+  Timer? _later;
+  bool _sending = false;
+
+  /// Arquivos a caminho do servidor.
+  final _uploading = <String>[];
+
+  AppState get state => widget.state;
+  String? get _path => _conversation == null ? null : Paths.conversation(_conversation!);
+  Map? get _data => state.copies[_path]?.data as Map?;
+  List<Map> get _messages => (_data?['messages'] as List?)?.cast<Map>() ?? const [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    state.addListener(_changed);
+    state.viewing = _path;
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    state.removeListener(_changed);
+    if (state.viewing == _path) state.viewing = null;
+    _saving?.cancel();
+    _later?.cancel();
+    unawaited(state.saveDraft(_draft));
+    _live?.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState now) {
+    if (now != AppLifecycleState.resumed) unawaited(state.saveDraft(_draft));
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    if (state.stage != Stage.ready) {
+      // A sessão terminou: a tela de entrada está embaixo desta.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return;
+    }
+    _follow();
+    setState(() {});
+  }
+
+  Future<void> _load() async {
+    final path = _path;
+    if (path == null) return;
+    try {
+      await state.load(path);
+    } on ApiError {
+      return; // a cópia e o aviso já estão na tela
+    }
+  }
+
+  /// Acompanha a resposta em andamento, inclusive a que começou em outro aparelho.
+  void _follow() {
+    final last = _messages.lastOrNull;
+    final id = last != null && _active.contains(last['status']) ? last['id'] as String : null;
+    if (_live?.id == id) return;
+    _live?.dispose();
+    _live = id == null ? null : state.follow(id, onDone: _load);
+    _live?.addListener(() => setState(() {}));
+  }
+
+  void _edited(String text) {
+    _draft.edit(text: text);
+    setState(() {});
+    _saving?.cancel();
+    _saving = Timer(const Duration(milliseconds: 600), () => unawaited(state.saveDraft(_draft)));
+  }
+
+  Future<void> _attach() async {
+    final file = await _tried(state.pickFile);
+    if (file == null || !mounted) return;
+    setState(() => _uploading.add(file.name));
+    final draft = _draft;
+    final stored = await _tried(() => state.attach(widget.context, file));
+    if (stored != null && !draft.files.any((known) => known.id == stored.id)) {
+      draft.edit(files: [...draft.files, stored]);
+      await state.saveDraft(draft);
+    }
+    if (mounted) setState(() => _uploading.remove(file.name));
+  }
+
+  Future<T?> _tried<T>(Future<T> Function() action) async {
+    T? result;
+    await attempt(context, () async => result = await action());
+    return result;
+  }
+
+  Future<void> _send() async {
+    _saving?.cancel();
+    setState(() => _sending = true);
+    final id = await _tried(() => state.ask(_draft));
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      if (id == null) return;
+      _conversation = id;
+      state.viewing = _path;
+      _draft = state.draft(widget.context, id);
+      _text.clear();
+    });
+    if (id != null) await _load();
+  }
+
+  Future<void> _stop() =>
+      attempt(context, () => state.now('POST', '/api/v1/messages/${_live!.id}/stop'));
+
+  /// A ação aprovada roda logo depois da decisão, em outro processo.
+  void _decided() {
+    unawaited(_load());
+    _later?.cancel();
+    _later = Timer(const Duration(seconds: 3), () => unawaited(_load()));
+  }
+
+  Future<void> _delete() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir a conversa?'),
+        content: const Text('As mensagens são apagadas do Dephus. Não pode ser desfeito.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Excluir')),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    if (!await attempt(context, () => state.now('DELETE', _path!)) || !mounted) return;
+    _draft.edit(text: '', files: const []);
+    state.forget(_path!);
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = state.copies[_path], messages = _messages.reversed.toList();
+    final refused = state.refused[_path];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_data?['title'] as String? ?? widget.title ?? 'Nova conversa'),
+        actions: [
+          if (_conversation != null)
+            IconButton(
+              tooltip: 'Excluir conversa',
+              onPressed: state.offline ? null : _delete,
+              icon: const Icon(Icons.delete_outline),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (state.offline)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Notice(_offlineText(copy)),
+              ),
+            Expanded(
+              child: _path != null && copy == null
+                  ? Center(
+                      child: refused != null
+                          ? Text(refused)
+                          : state.offline
+                          ? null
+                          : const CircularProgressIndicator(),
+                    )
+                  : ListView.builder(
+                      reverse: true, // a última mensagem fica à vista
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      itemCount: messages.length,
+                      itemBuilder: (_, index) => Padding(
+                        key: ValueKey(messages[index]['id']),
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: _message(messages[index], copy?.live ?? false),
+                      ),
+                    ),
+            ),
+            _composer(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _offlineText(Copy? copy) {
+    if (_conversation != null && copy == null) {
+      return 'Sem conexão com o Dephus. Esta conversa ainda não tem cópia no aparelho.';
+    }
+    final read = copy == null ? '' : ' Cópia de ${formatMoment(copy.at)}.';
+    final kept = state.reserved(widget.context)
+        ? 'Neste contexto, o rascunho some ao fechar o aplicativo.'
+        : 'O que você escrever fica guardado como rascunho.';
+    return 'Sem conexão com o Dephus.$read $kept';
+  }
+
+  Widget _message(Map message, bool live) => message['role'] == 'user'
+      ? _Question(message)
+      : _Reply(
+          state: state,
+          message: message,
+          live: live,
+          reply: _live?.id == message['id'] ? _live : null,
+          onDecided: _decided,
+        );
+
+  Widget _composer() {
+    final busy = _live != null, colors = Theme.of(context).colorScheme;
+    final ready =
+        !state.offline && !_sending && _uploading.isEmpty && _draft.text.trim().isNotEmpty;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.outline)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_draft.tried && !_sending)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Text('Ainda sem confirmação. Enviar de novo não repete a pergunta.'),
+            ),
+          for (final file in _draft.files)
+            _FileRow(
+              file.name,
+              onRemove: _sending
+                  ? null
+                  : () => setState(() {
+                      _draft.edit(files: [..._draft.files]..remove(file));
+                      unawaited(state.saveDraft(_draft));
+                    }),
+            ),
+          for (final name in _uploading) _FileRow('$name, enviando e lendo'),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              IconButton(
+                tooltip: 'Anexar arquivo',
+                onPressed:
+                    state.offline ||
+                        _sending ||
+                        _draft.files.length + _uploading.length >= _maxFiles
+                    ? null
+                    : _attach,
+                icon: const Icon(Icons.attach_file),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: _text,
+                  onChanged: _edited,
+                  readOnly: _sending,
+                  minLines: 1,
+                  maxLines: 5,
+                  maxLength: 20000,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Mensagem', counterText: ''),
+                ),
+              ),
+              if (busy)
+                IconButton(
+                  tooltip: 'Parar',
+                  onPressed: state.offline ? null : _stop,
+                  icon: const Icon(Icons.stop),
+                )
+              else
+                IconButton(
+                  tooltip: 'Enviar',
+                  onPressed: ready ? _send : null,
+                  icon: const Icon(Icons.send),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FileRow extends StatelessWidget {
+  const _FileRow(this.text, {this.onRemove});
+
+  final String text;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 8),
+    child: Row(
+      children: [
+        Expanded(child: Text(text)),
+        if (onRemove != null)
+          IconButton(tooltip: 'Retirar $text', onPressed: onRemove, icon: const Icon(Icons.close))
+        else
+          const SizedBox(height: 48),
+      ],
+    ),
+  );
+}
+
+class _Question extends StatelessWidget {
+  const _Question(this.message);
+
+  final Map message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.only(left: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            SelectableText(
+              message['content'] as String,
+              style: TextStyle(color: colors.onSecondaryContainer, fontSize: 16),
+            ),
+            for (final file in (message['attachments'] as List).cast<Map>())
+              Muted('Anexo: ${file['name']}'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Reply extends StatelessWidget {
+  const _Reply({
+    required this.state,
+    required this.message,
+    required this.live,
+    required this.reply,
+    required this.onDecided,
+  });
+
+  final AppState state;
+  final Map message;
+  final bool live;
+  final LiveReply? reply;
+  final VoidCallback onDecided;
+
+  @override
+  Widget build(BuildContext context) {
+    final waiting = _active.contains(message['status']);
+    final text = reply?.text ?? message['content'] as String;
+    final tool = reply?.tool ?? '';
+    final tools = (message['tools'] as List).cast<Map>();
+    // Dois pedidos iguais viram uma proposta só.
+    final actions = {
+      for (final call in tools)
+        if (call['action'] case final Map action) action['id']: action,
+    };
+    final files = (message['files'] as List).cast<Map>();
+    final memories = (message['memories'] as List).cast<Map>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        if (text.isNotEmpty) SelectionArea(child: MarkdownView(text)),
+        if (waiting && (tool.isNotEmpty || text.isEmpty))
+          Semantics(
+            liveRegion: true,
+            child: Muted(tool.isEmpty ? 'Preparando a resposta…' : '$tool. Continuando…'),
+          ),
+        if (message['status'] == 'failed') Notice(message['error'] as String, danger: true),
+        if (message['status'] == 'stopped') const Muted('Interrompida'),
+        if (!waiting) ...[
+          for (final action in actions.values)
+            action['status'] == 'pendente'
+                ? RequestCard(state: state, action: action, live: live, onDecided: onDecided)
+                : Text(sentences([action['summary'], action['status_label'], action['result']])),
+          if (tools.isNotEmpty)
+            _Details('Ferramentas usadas: ${tools.length}', [
+              for (final call in tools)
+                '${call['label']}${call['ok'] == true ? '' : ', recusada'}\n${call['result']}',
+            ]),
+          if (files.isNotEmpty)
+            _Details('Trechos de arquivos enviados ao modelo: ${files.length}', [
+              for (final file in files)
+                '[${file['number']}] ${file['name']}, '
+                    '${file['page'] == null ? 'trecho ${file['position']}' : 'página ${file['page']}'}',
+            ]),
+          if (memories.isNotEmpty)
+            _Details('Memórias consultadas: ${memories.length}', [
+              for (final memory in memories) memory['text'] as String,
+            ]),
+        ],
+      ],
+    );
+  }
+}
+
+/// Informação recolhida, aberta com um toque.
+class _Details extends StatefulWidget {
+  const _Details(this.title, this.lines);
+
+  final String title;
+  final List<String> lines;
+
+  @override
+  State<_Details> createState() => _DetailsState();
+}
+
+class _DetailsState extends State<_Details> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        expanded: _open,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+          onPressed: () => setState(() => _open = !_open),
+          icon: Icon(_open ? Icons.expand_less : Icons.expand_more),
+          label: Text(widget.title),
+        ),
+      ),
+      if (_open)
+        for (final line in widget.lines)
+          Padding(padding: const EdgeInsets.only(left: 12, bottom: 8), child: Muted(line)),
+    ],
+  );
+}

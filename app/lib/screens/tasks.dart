@@ -42,8 +42,8 @@ class _TasksPageState extends State<TasksPage> {
     }
   }
 
-  void _choose(String? context) {
-    setState(() => _context = context!);
+  void _choose(String slug) {
+    setState(() => _context = slug);
     unawaited(_load());
   }
 
@@ -62,20 +62,7 @@ class _TasksPageState extends State<TasksPage> {
         child: Column(
           spacing: 12,
           children: [
-            DropdownButtonFormField<String>(
-              key: ValueKey(state.contexts.length),
-              initialValue: _context,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Contexto'),
-              items: [
-                for (final row in state.contexts)
-                  DropdownMenuItem(
-                    value: row['slug'] as String,
-                    child: Text(row['name'] as String),
-                  ),
-              ],
-              onChanged: _choose,
-            ),
+            ContextField(state: state, value: _context, onChanged: _choose),
             Row(
               spacing: 8,
               children: [

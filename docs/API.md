@@ -13,9 +13,9 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `GET /api/v1/contexts/{slug}` | um contexto | segundo fator |
 | `PATCH /api/v1/contexts/{slug}` | altera nome, autonomia, IA externa, autorização, sugestão de memórias e retenção | confirmação nos últimos 5 minutos |
 | `GET /api/v1/audit` | eventos, do mais novo ao mais antigo, com `next` para a próxima página | segundo fator |
-| `GET, POST /api/v1/contexts/{slug}/conversations` | lista ou inicia conversa com `{"content": "..."}` | segundo fator |
+| `GET, POST /api/v1/contexts/{slug}/conversations` | lista ou inicia conversa com `{"content", "client_id", "attachments"}`. Só `content` é obrigatório. `client_id` (UUID) repetido devolve a conversa já criada, com 200. `attachments` recebe até 5 códigos de arquivos prontos do mesmo contexto | segundo fator |
 | `GET, PATCH, DELETE /api/v1/conversations/{id}` | lê com as mensagens, renomeia ou exclui | segundo fator |
-| `POST /api/v1/conversations/{id}/messages` | envia mensagem | segundo fator |
+| `POST /api/v1/conversations/{id}/messages` | envia mensagem, com o mesmo corpo | segundo fator |
 | `GET /api/v1/messages/{id}/events` | resposta em tempo real (SSE): `delta`, `reset`, `done`. Aceita `Last-Event-ID` | segundo fator |
 | `POST /api/v1/messages/{id}/stop` | interrompe a resposta | segundo fator |
 | `GET, POST /api/v1/contexts/{slug}/memories` | lista (com `?status=`) ou cria memória. `replaces` indica a que será substituída | segundo fator |
@@ -23,7 +23,7 @@ Mesma origem das telas. A autenticação usa cookie de sessão. Métodos que alt
 | `POST /api/v1/memories/{id}/confirm` | confirma uma sugestão. `{"replace": true}` substitui a que ela contradiz | segundo fator |
 | `GET /api/v1/contexts/{slug}/memories/export` | arquivo Markdown com as memórias ativas | segundo fator |
 | `POST /api/v1/contexts/{slug}/memories/import` | com `content`, só compara. Com `selected` (lista de `key`), grava os itens escolhidos | segundo fator |
-| `GET, POST /api/v1/contexts/{slug}/documents` | lista, com espaço usado, ou recebe um arquivo (`multipart/form-data`, campo `file`) | segundo fator |
+| `GET, POST /api/v1/contexts/{slug}/documents` | lista, com espaço usado, ou recebe um arquivo (`multipart/form-data`, campo `file`). Com `reuse=true`, um arquivo igual já guardado é devolvido no lugar do erro | segundo fator |
 | `GET /api/v1/contexts/{slug}/documents/search?q=` | busca. `meaning: false` indica que só as palavras foram usadas | segundo fator |
 | `GET, PATCH, POST, DELETE /api/v1/documents/{id}` | lê o texto, muda `use_in_chat`, tenta ler de novo ou exclui. Cópia de integração não é excluída aqui | segundo fator |
 | `GET /api/v1/documents/{id}/file` | baixa o original | segundo fator |

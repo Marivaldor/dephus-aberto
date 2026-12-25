@@ -4,6 +4,18 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.19.0 (25/12/2026)
+
+Entrega 4.2: chat e anexos no aplicativo.
+
+- Aplicativo: conversas por contexto, resposta em tempo real que continua depois de uma queda, parar, excluir e aprovar propostas dentro da conversa.
+- Anexar arquivo à pergunta, no aplicativo e na web. O conteúdo vai ao modelo mesmo que não se pareça com a pergunta e vale para o resto da conversa.
+- Rascunhos cifrados no aparelho. Nada é enviado sozinho quando a rede volta.
+- Pergunta com confirmação perdida pode ser enviada de novo sem se repetir, no aplicativo e na web.
+- No aplicativo, links das respostas mostram o endereço, e imagens não são carregadas.
+- Corrigido: tarefa à espera da rede em um contexto sem autorização formal ficava gravada no aparelho.
+- Teste de navegador: responde ao segundo fator em qualquer ponto do roteiro. Antes falhava quando a confirmação de cinco minutos vencia em um passo sem essa espera.
+
 ## 0.18.1 (24/12/2026)
 
 Google Gemini como provedor de IA.

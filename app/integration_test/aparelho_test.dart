@@ -69,10 +69,28 @@ void main() {
     await again.sync();
     expect(server.tasks.single['title'], 'Comprar papel');
 
-    await again.logout();
+    // Rascunho escrito sem rede sobrevive ao fechamento e só sai quando o dono envia.
+    await tap(find.text('Chat').last);
+    await tap(find.text('Nova conversa'));
+    server.online = false;
+    await fill('Mensagem', 'Qual o prazo?');
+    await again.sync();
+    await appears(tester, find.textContaining('fica guardado como rascunho'));
+    await tap(find.byType(BackButton));
+    await appears(tester, find.text('Continuar o rascunho'));
+    server.online = true;
+    final third = await open();
+    await tap(find.text('Chat').last);
+    await tap(find.text('Continuar o rascunho'));
+    await appears(tester, find.text('Qual o prazo?'));
+    await tap(find.byTooltip('Enviar'));
+    await appears(tester, find.text('Resposta pronta', findRichText: true));
+    expect(server.conversations, hasLength(1));
+
+    await third.logout();
     await appears(tester, find.text('Entrar no Dephus'));
     final store = SecureStore();
-    for (final key in ['token', 'copies', 'queue']) {
+    for (final key in ['token', 'copies', 'queue', 'drafts']) {
       expect(await store.read(key), isNull, reason: key);
     }
     expect(await store.read('server'), 'https://dephus.exemplo.com.br');

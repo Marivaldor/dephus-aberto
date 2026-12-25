@@ -41,6 +41,44 @@ O `proxy_buffering off` foi ensaiado com o Nginx 1.24. O cabeçalho `X-Accel-Buf
 4. Ajustar `.env` e repetir `docker compose up --detach --build --wait`.
 5. Conferir: `docker compose ps`, login, tela de auditoria e um teste de restauração ([BACKUP](BACKUP.md)).
 
+## Servidor na rede local, com domínio e VPN
+
+Instalação separada da VPS. O nome é público, mas aponta para o IP do servidor na VPN, e só quem está nela entra. Os valores abaixo são exemplos.
+
+1. **DNS:** registro A de `assistente.example.com` para o IP do Tailscale do servidor (`100.x.y.z`), sem o proxy do provedor de DNS.
+2. **Certificado:** Certbot com validação por DNS, que não exige porta aberta para a internet. A chave do DNS fica em arquivo que só o root lê, limitada a uma zona. Use `--deploy-hook "systemctl reload nginx"`, para o certificado renovado entrar em uso.
+3. **Nginx do host:**
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name assistente.example.com;
+    ssl_certificate     /etc/letsencrypt/live/assistente.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/assistente.example.com/privkey.pem;
+
+    allow 100.64.0.0/10;   # só a VPN
+    deny all;
+
+    client_max_body_size 11m;
+    proxy_read_timeout 200s;
+    proxy_buffering off;
+    proxy_http_version 1.1;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+```
+
+4. **`.env`:** `DEPHUS_PUBLIC_URL=https://assistente.example.com` e `TRUSTED_PROXY_COUNT=2`, seguidos de `docker compose up --detach --wait`. Guarde antes uma cópia do `.env` e um backup.
+
+Se o Tailscale Serve estiver ligado, desligue-o antes de iniciar o Nginx: os dois usam a porta 443. Para voltar, desative o site no Nginx, religue o Serve e devolva o `.env` guardado. Os dados não mudam.
+
+**Situação em 25/12/2026:** esta montagem funcionou em um Ubuntu 26.04.1, com entrada pelo computador. Faltam testar: aplicativo por domínio próprio, recusa com a VPN desligada e renovação simulada do certificado.
+
 ## Atualizar
 
 ```bash

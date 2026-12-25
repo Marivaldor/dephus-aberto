@@ -140,6 +140,7 @@ Aceite da 4.1, coberto por `test_app.py` e, em `app/`, por `test`, `test_servido
 - [x] Sessão encerrada ou saída apaga os dados do aparelho
 - [x] O armazenamento cifrado guarda e apaga em um emulador com Android 15
 - [x] Entrar em um Android real (25/12/2026)
+- [ ] Com domínio próprio e VPN: entrar pelo aplicativo, recusar sem VPN e simular a renovação do certificado
 - [ ] Em um Android real: tarefa em modo avião e sessão encerrada pela web
 - [ ] Usar em um iPhone real
 

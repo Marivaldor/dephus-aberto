@@ -10,7 +10,7 @@
 - Arquivo com cara de segredo não é aberto, e texto com cara de chave não segue para a IA.
 - O chat passou a dizer o que falta ligar, em vez de negar que a integração existe.
 - Correção: com um proxy à frente, entrar pela porta local dava erro 500. Agora a tela mostra o endereço certo.
-- Documentação: primeiro uso em um Android real, DNS privado do Android e ajustes do Nginx do host.
+- Documentação: primeiro uso em um Android real, DNS privado do Android e ajustes do Nginx do host, e instalação em servidor local com domínio e VPN.
 
 ## 0.21.0 (25/12/2026)
 

@@ -7,7 +7,7 @@ Aplicativo do Dephus para Android e iPhone, em `app/`. Mostra o resumo do dia, a
 | Plataforma | Situação |
 | --- | --- |
 | Android 15, em emulador | entra, guarda, reabre sem rede, sincroniza e apaga ao sair, a cada envio de código, com servidor fictício |
-| Android, em aparelho real | ainda não. O instalador é gerado pela integração contínua, no fluxo Aplicativo |
+| Android, em aparelho real | em 25/12/2026, com a 0.21.0: entrou e o chat respondeu, por Wi-Fi e, pelo ícone nas capturas, por dados móveis, com o Tailscale Serve à frente. Faltam: resposta aparecendo aos poucos, tarefa em modo avião, aviso e encerramento da sessão pela web |
 | iPhone | o projeto existe, mas ainda não foi compilado |
 | Regras e telas | testadas no computador, com o servidor simulado e com uma instalação de verdade, só com dados fictícios |
 
@@ -93,4 +93,5 @@ Um contexto que exige autorização formal e ainda não a tem só aparece com co
 | --- | --- |
 | Confira o endereço. Ele precisa usar https. | use o endereço completo, sem `http://` |
 | Sem conexão com o Dephus. | confira a internet, a VPN e o certificado do endereço |
+| Sem conexão com o Dephus, em endereço `.ts.net` | o DNS privado do Android, com provedor fixo, impede abrir esses nomes, e o navegador mostra `ERR_NAME_NOT_RESOLVED`. Desative o DNS privado nas configurações de rede |
 | Sua sessão terminou. Entre de novo. | a sessão venceu ou foi encerrada pela web |

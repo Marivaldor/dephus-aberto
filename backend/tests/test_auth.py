@@ -1,10 +1,12 @@
+import pytest
 from allauth.mfa.models import Authenticator
 from django.core.cache import cache
 from django.core.management import call_command
+from django.test import Client
 
 from apps.audit.models import AuditEvent
 from apps.core.db import activate_scope
-from tests.conftest import API, Browser
+from tests.conftest import API, PASSWORD, Browser
 
 
 def actions(user):
@@ -107,3 +109,19 @@ def test_terminal_reset_ends_sessions_and_asks_for_new_enrollment(signed_in, own
     call_command("reset_second_factor", owner.email)
     assert not Authenticator.objects.exists()
     assert signed_in.get("/api/v1/me").status_code == 401
+
+
+@pytest.mark.parametrize("path", ["/_allauth/browser/v1/auth/login", "/api/v1/contexts"])
+def test_local_port_behind_a_proxy_points_to_the_right_address(owner, settings, path):
+    settings.ALLAUTH_TRUSTED_PROXY_COUNT = 2
+    settings.PUBLIC_URL = "https://dephus.example"
+    client = Client()
+    body = {"email": owner.email, "password": PASSWORD}
+    order = {"data": body, "content_type": "application/json"}
+    direct = client.post(path, headers={"x-forwarded-for": "172.18.0.1"}, **order)
+    assert direct.status_code == 403 and "https://dephus.example" in direct.json()["detail"]
+    proxied = client.post(path, headers={"x-forwarded-for": "203.0.113.7, 172.18.0.1"}, **order)
+    assert "https://dephus.example" not in proxied.content.decode()
+    assert proxied.status_code < 500
+    healthy = Client().get("/healthz", headers={"x-forwarded-for": "172.18.0.1"})
+    assert healthy.status_code == 200

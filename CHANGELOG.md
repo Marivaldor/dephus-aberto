@@ -9,6 +9,8 @@
 - O chat abre o projeto, o README e os arquivos dos repositórios em que você ligar **Permitir leitura do código**, na tela GitHub. Nasce desligado e exige Contents, em leitura, no token.
 - Arquivo com cara de segredo não é aberto, e texto com cara de chave não segue para a IA.
 - O chat passou a dizer o que falta ligar, em vez de negar que a integração existe.
+- Correção: com um proxy à frente, entrar pela porta local dava erro 500. Agora a tela mostra o endereço certo.
+- Documentação: primeiro uso em um Android real, DNS privado do Android e ajustes do Nginx do host.
 
 ## 0.21.0 (25/12/2026)
 

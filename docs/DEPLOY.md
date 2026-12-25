@@ -21,6 +21,18 @@ O projeto Compose se chama `dephus-assistente`. O nome não deve mudar após a i
 
 No segundo caso, defina `DEPHUS_PUBLIC_URL=https://...` e `TRUSTED_PROXY_COUNT=2`. O proxy precisa sobrescrever `X-Forwarded-Proto` e acrescentar o cliente em `X-Forwarded-For`. A VPN também precisa de HTTPS para que o PWA funcione em outros aparelhos.
 
+Com `TRUSTED_PROXY_COUNT=2`, a porta local (`http://localhost:8080`) recusa a entrada e mostra o endereço certo: por ela, o Dephus não sabe quem é o cliente.
+
+Se o proxy do host for o Nginx, ele também precisa de:
+
+```nginx
+proxy_buffering off;        # sem isto, a resposta do chat chega toda no fim
+proxy_read_timeout 200s;    # a transcrição de um ditado pode demorar
+client_max_body_size 11m;   # arquivos e áudios de até 10 MB
+```
+
+O `proxy_buffering off` foi ensaiado com o Nginx 1.24. O cabeçalho `X-Accel-Buffering`, que o Dephus envia, não basta: o Nginx interno o consome.
+
 ## Instalar
 
 1. Snapshot da VPS.

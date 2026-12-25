@@ -139,7 +139,9 @@ Aceite da 4.1, coberto por `test_app.py` e, em `app/`, por `test`, `test_servido
 - [x] Sem rede, nada é aprovado; ação sem volta pede o código
 - [x] Sessão encerrada ou saída apaga os dados do aparelho
 - [x] O armazenamento cifrado guarda e apaga em um emulador com Android 15
-- [ ] Usar em um Android e em um iPhone reais
+- [x] Entrar em um Android real (25/12/2026)
+- [ ] Em um Android real: tarefa em modo avião e sessão encerrada pela web
+- [ ] Usar em um iPhone real
 
 Aceite da 4.2, coberto por `test_chat_attachments.py`, pelo teste de navegador e, em `app/`, por `test`, `test_servidor` e `integration_test`:
 
@@ -148,7 +150,8 @@ Aceite da 4.2, coberto por `test_chat_attachments.py`, pelo teste de navegador e
 - [x] Resposta em tempo real continua do ponto em que a conexão caiu
 - [x] Anexo de outro contexto, desmarcado ou não lido é recusado
 - [x] Contexto sem autorização não deixa conversa nem rascunho gravados no aparelho
-- [ ] Repetir com um modelo de IA real e em um celular real
+- [x] O chat responde em um Android real (25/12/2026)
+- [ ] Em um celular real: resposta aos poucos, queda, anexos e rascunhos
 
 Aceite da 4.3, coberto por `test_push.py`, pelo teste de navegador e, em `app/`, por `test`:
 

@@ -13,6 +13,7 @@ Entrega 4.4, primeira parte: Modo Voz no painel.
 - Remarcar compromissos pelo chat. Pedido ambíguo mostra opções e espera o toque, também no aplicativo.
 - Tela **Voz**, com retenção de áudio desligada por padrão.
 - O chat agora informa à IA o dia da semana.
+- Correção: o tempo de preparação de uma reunião podia ser sugerido entre 23h45 e 0h15.
 
 ## 0.20.0 (em desenvolvimento)
 
@@ -21,7 +22,7 @@ Entrega 4.3: notificações no celular.
 - Aviso no Android com o aplicativo fechado, pelo projeto do Firebase do dono. Mostra só a quantidade.
 - Tela **Celular** no painel, com situação, aparelhos e aviso de teste.
 - Encerrar a sessão do aplicativo tira o aparelho da lista.
-- Falta compilar o instalador e testar em emulador e com um projeto real.
+- O instalador foi compilado no GitHub e passou no emulador em 25/12/2026. Falta testar em aparelho e projeto do Firebase reais.
 
 ## 0.19.0 (25/12/2026)
 

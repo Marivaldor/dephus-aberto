@@ -17,7 +17,7 @@ from apps.core.db import activate_scope
 from apps.heartbeat import engine
 from apps.heartbeat.models import Signal
 from apps.knowledge.models import Document
-from apps.meetings import prompts, reading, tasks, transcript
+from apps.meetings import preparation, prompts, reading, tasks, transcript
 from apps.meetings.deadlines import resolve
 from apps.meetings.models import Item, Meeting, Transcript
 from apps.memory.models import MemoryItem
@@ -461,7 +461,7 @@ def alfaponto(browser, owner, queue):
     path, _found = approved(browser, queue)
     activate_scope(owner.pk)
     start = timezone.localtime() + timedelta(days=1)
-    while start.weekday() in (0, 6):  # o dia anterior também precisa ser útil
+    while start.weekday() in (0, 5, 6):  # o dia anterior também precisa ser útil
         start += timedelta(days=1)
     start = start.replace(hour=14, minute=0, second=0, microsecond=0)
     context = Context.objects.get(slug="pessoal")
@@ -473,6 +473,18 @@ def alfaponto(browser, owner, queue):
         ends_at=start + timedelta(hours=1),
     )
     return path, context, event
+
+
+def test_free_block_never_crosses_midnight(signed_in, owner, queue):
+    _path, context, event = alfaponto(signed_in, owner, queue)
+    start = event.starts_at
+    while start.weekday() != 5:  # sábado: o último horário útil é o fim da sexta-feira
+        start += timedelta(days=1)
+    event.starts_at, event.ends_at = start, start + timedelta(hours=1)
+    begin, end = preparation.focus_block(context, event)
+    friday = start - timedelta(days=1)
+    assert end == friday.replace(hour=preparation.DAY_END)
+    assert begin == end - preparation.FOCUS
 
 
 def test_preparation_brings_history_and_suggests_the_agenda(signed_in, owner, queue):

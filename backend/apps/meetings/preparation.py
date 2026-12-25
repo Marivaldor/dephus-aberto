@@ -149,7 +149,8 @@ def focus_block(context, event) -> tuple[datetime, datetime] | None:
     end = timezone.localtime(event.starts_at).replace(second=0, microsecond=0)
     while end - FOCUS > now:
         start = end - FOCUS
-        inside = start.hour >= DAY_START and (end.hour, end.minute) <= (DAY_END, 0)
+        same_day = start.date() == end.date()  # sem isso, 23h45 a 0h15 pareceria horário comercial
+        inside = same_day and start.hour >= DAY_START and (end.hour, end.minute) <= (DAY_END, 0)
         if inside and start.weekday() < 5 and not any(a < end and b > start for a, b in taken):
             return start, end
         end -= timedelta(minutes=15)

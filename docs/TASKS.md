@@ -157,7 +157,7 @@ Aceite da 4.3, coberto por `test_push.py`, pelo teste de navegador e, em `app/`,
 - [x] Sessão encerrada deixa de receber
 - [x] Pausa pedida pelo Google é respeitada, e chave recusada suspende os envios
 - [x] Confirmar a escolha do Firebase com o dono
-- [ ] Compilar o instalador e passar no emulador (integração contínua bloqueada pelo GitHub, por pagamento ou limite de gasto)
+- [x] Compilar o instalador e passar no emulador (25/12/2026, na cópia aberta)
 - [ ] Receber um aviso em um Android real, com um projeto real do Firebase
 
 Aceite da F07, coberto por `voice/tests`, `test_voice.py`, `test_reschedule.py` e pelo teste de navegador, que usa o modelo real:

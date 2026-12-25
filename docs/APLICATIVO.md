@@ -17,7 +17,7 @@ O celular precisa alcançar o Dephus por um endereço `https` com certificado re
 
 ## Instalar no Android
 
-1. No GitHub, abra **Actions**, a última execução de **CI** e baixe `dephus-android`.
+1. No GitHub, abra **Actions**, a última execução de **Aplicativo** e baixe `dephus-android`.
 2. Copie o `app-release.apk` para o celular e abra. O Android pede para permitir a instalação por fora da loja.
 3. Informe o endereço, o e-mail, a senha e o código do autenticador.
 

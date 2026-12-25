@@ -50,11 +50,14 @@ Future<String> totp() async {
       .map((c) => alphabet.indexOf(c).toRadixString(2).padLeft(5, '0'))
       .join();
   final key = [
-    for (var i = 0; i + 8 <= bits.length; i += 8) int.parse(bits.substring(i, i + 8), radix: 2),
+    for (var i = 0; i + 8 <= bits.length; i += 8)
+      int.parse(bits.substring(i, i + 8), radix: 2),
   ];
   final counter = Uint8List(8)..buffer.asByteData().setUint64(0, _lastStep);
   final digest = Hmac(sha1, key).convert(counter).bytes;
-  final value = Uint8List.fromList(digest).buffer.asByteData().getUint32(digest.last & 15);
+  final value = Uint8List.fromList(digest).buffer
+      .asByteData()
+      .getUint32(digest.last & 15);
   return '${(value & 0x7fffffff) % 1000000}'.padLeft(6, '0');
 }
 
@@ -64,19 +67,30 @@ void main() {
     final state = AppState(store: store, client: network);
     final path = Paths.tasks('pessoal');
     final mark = 'Aplicativo ${Random().nextInt(1 << 30)}';
-    List<Map> mine() =>
-        state.tasks('pessoal').where((t) => '${t['title']}'.startsWith(mark)).toList();
+    List<Map> mine() => state
+        .tasks('pessoal')
+        .where((t) => '${t['title']}'.startsWith(mark))
+        .toList();
 
     await state.open();
     await expectLater(
       state.login(_env('DEPHUS_URL'), _env('DEPHUS_EMAIL'), 'senha errada'),
       throwsA(isA<ApiError>()),
     );
-    await state.login(_env('DEPHUS_URL'), _env('DEPHUS_EMAIL'), _env('DEPHUS_PASSWORD'));
+    await state.login(
+      _env('DEPHUS_URL'),
+      _env('DEPHUS_EMAIL'),
+      _env('DEPHUS_PASSWORD'),
+    );
     expect(state.stage, Stage.code);
     await state.submitCode(await totp());
     expect(state.stage, Stage.ready);
-    for (final read in [Paths.status, Paths.briefing, Paths.notices, Paths.actions]) {
+    for (final read in [
+      Paths.status,
+      Paths.briefing,
+      Paths.notices,
+      Paths.actions,
+    ]) {
       expect(state.copies[read]?.live, isTrue, reason: read);
     }
     expect(state.contexts, isNotEmpty);
@@ -106,8 +120,14 @@ void main() {
     final seen = mine().single;
     network.online = false;
     await state.setDone('pessoal', seen, done: false);
-    final other = Api(http.Client(), server: state.server!, token: store.values['token']!);
-    await other.send('PATCH', '/api/v1/tasks/${seen['id']}', {'title': '$mark na web'});
+    final other = Api(
+      http.Client(),
+      server: state.server!,
+      token: store.values['token']!,
+    );
+    await other.send('PATCH', '/api/v1/tasks/${seen['id']}', {
+      'title': '$mark na web',
+    });
     network.online = true;
     await state.sync();
     expect(state.queue.single.problem, isNotEmpty);
@@ -122,29 +142,41 @@ void main() {
     );
     final attached = await state.attach('pessoal', file);
     expect((await state.attach('pessoal', file)).id, attached.id);
-    final draft = state.draft('pessoal', null)..edit(text: 'Resuma o $mark', files: [attached]);
+    final draft = state.draft('pessoal', null)
+      ..edit(text: 'Resuma o $mark', files: [attached]);
     network.loseAnswer = true;
     await expectLater(state.ask(draft), throwsA(isA<ApiError>()));
     final conversation = await state.ask(draft);
     await state.load(Paths.conversations('pessoal'));
     final list = state.copies[Paths.conversations('pessoal')]!.data as List;
-    expect(list.where((row) => '${(row as Map)['title']}'.contains(mark)), hasLength(1));
+    expect(
+      list.where((row) => '${(row as Map)['title']}'.contains(mark)),
+      hasLength(1),
+    );
 
     Future<List<Map>> messages() async {
       await state.load(Paths.conversation(conversation));
-      return ((state.copies[Paths.conversation(conversation)]!.data as Map)['messages'] as List)
+      return ((state.copies[Paths.conversation(conversation)]!.data
+                  as Map)['messages']
+              as List)
           .cast<Map>();
     }
 
     final [question, waiting] = await messages();
-    expect(((question['attachments'] as List).single as Map)['name'], file.name);
+    expect(
+      ((question['attachments'] as List).single as Map)['name'],
+      file.name,
+    );
     final done = Completer<void>();
     final reply = state.follow(waiting['id'] as String, onDone: done.complete);
     await done.future.timeout(const Duration(seconds: 60));
     final answered = (await messages()).last;
     expect(answered['status'], 'done', reason: '${answered['error']}');
     expect(reply.text.trim(), (answered['content'] as String).trim());
-    expect((answered['files'] as List).map((f) => (f as Map)['name']), contains(file.name));
+    expect(
+      (answered['files'] as List).map((f) => (f as Map)['name']),
+      contains(file.name),
+    );
     reply.dispose();
     await state.now('DELETE', Paths.conversation(conversation));
     await state.now('DELETE', Paths.document(attached.id));
@@ -164,7 +196,9 @@ void main() {
     expect(store.values.keys, ['server']);
     await expectLater(
       other.get(Paths.status),
-      throwsA(isA<ApiError>().having((e) => e.ended, 'sessão encerrada', isTrue)),
+      throwsA(
+        isA<ApiError>().having((e) => e.ended, 'sessão encerrada', isTrue),
+      ),
     );
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

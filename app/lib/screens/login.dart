@@ -16,7 +16,9 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  late final _server = TextEditingController(text: widget.state.server?.toString() ?? '');
+  late final _server = TextEditingController(
+    text: widget.state.server?.toString() ?? '',
+  );
   final _email = TextEditingController();
   final _password = TextEditingController();
 
@@ -168,9 +170,15 @@ class _EntryFormState extends State<_EntryForm> {
                   if (widget.notice.isNotEmpty) Notice(widget.notice),
                   ...widget.fields(_submit),
                   if (_error.isNotEmpty) Notice(_error, danger: true),
-                  FilledButton(onPressed: _busy ? null : _submit, child: Text(widget.button)),
+                  FilledButton(
+                    onPressed: _busy ? null : _submit,
+                    child: Text(widget.button),
+                  ),
                   if (widget.back != null)
-                    TextButton(onPressed: widget.back, child: const Text('Voltar')),
+                    TextButton(
+                      onPressed: widget.back,
+                      child: const Text('Voltar'),
+                    ),
                 ],
               ),
             ),

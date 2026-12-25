@@ -74,7 +74,9 @@ class _ChatPageState extends State<ChatPage> {
               FilledButton.icon(
                 onPressed: _open,
                 icon: const Icon(Icons.add),
-                label: Text(started == null ? 'Nova conversa' : 'Continuar o rascunho'),
+                label: Text(
+                  started == null ? 'Nova conversa' : 'Continuar o rascunho',
+                ),
               ),
             ],
           ),
@@ -92,10 +94,15 @@ class _ChatPageState extends State<ChatPage> {
               for (final row in data.cast<Map>())
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(row['title'] as String, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  title: Text(
+                    row['title'] as String,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   subtitle: Text(
                     [
-                      if (state.drafts.containsKey(row['id'])) 'Rascunho não enviado',
+                      if (state.drafts.containsKey(row['id']))
+                        'Rascunho não enviado',
                       formatMoment(DateTime.parse(row['updated_at'] as String)),
                     ].join(', '),
                   ),

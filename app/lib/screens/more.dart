@@ -56,11 +56,16 @@ class MorePage extends StatelessWidget {
         const Heading('Este aparelho'),
         Text('Conectado a ${state.server?.host}.'),
         const SizedBox(height: 4),
-        const Muted('Sair apaga deste aparelho as cópias e o que ainda não foi enviado.'),
+        const Muted(
+          'Sair apaga deste aparelho as cópias e o que ainda não foi enviado.',
+        ),
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerLeft,
-          child: OutlinedButton(onPressed: () => _leave(context), child: const Text('Sair')),
+          child: OutlinedButton(
+            onPressed: () => _leave(context),
+            child: const Text('Sair'),
+          ),
         ),
       ];
     },
@@ -79,8 +84,14 @@ class MorePage extends StatelessWidget {
                 : 'Há $waiting alterações que ainda não foram enviadas e serão perdidas.',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Ficar')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sair')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Ficar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Sair'),
+            ),
           ],
         ),
       );
@@ -127,7 +138,9 @@ class _NoticesState extends State<_Notices> {
   Widget build(BuildContext context) {
     final state = widget.state;
     if (!state.push.supported) {
-      return const Text('Ainda não funcionam no iPhone. Os avisos aparecem ao abrir o aplicativo.');
+      return const Text(
+        'Ainda não funcionam no iPhone. Os avisos aparecem ao abrir o aplicativo.',
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,7 +148,9 @@ class _NoticesState extends State<_Notices> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Avisar com o aplicativo fechado'),
-          subtitle: const Text('A tela bloqueada mostra só a quantidade de avisos, sem o assunto.'),
+          subtitle: const Text(
+            'A tela bloqueada mostra só a quantidade de avisos, sem o assunto.',
+          ),
           value: state.pushOn,
           onChanged: _busy ? null : _change,
         ),

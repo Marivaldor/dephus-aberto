@@ -8,8 +8,13 @@ import 'theme.dart';
 String formatMoment(DateTime moment) {
   final local = moment.toLocal(), now = DateTime.now();
   final time = '${_two(local.hour)}:${_two(local.minute)}';
-  final today = local.year == now.year && local.month == now.month && local.day == now.day;
-  return today ? 'hoje às $time' : '${_two(local.day)}/${_two(local.month)} às $time';
+  final today =
+      local.year == now.year &&
+      local.month == now.month &&
+      local.day == now.day;
+  return today
+      ? 'hoje às $time'
+      : '${_two(local.day)}/${_two(local.month)} às $time';
 }
 
 String formatDay(String day) {
@@ -25,7 +30,9 @@ String sentences(Iterable<Object?> parts) {
   ];
   return [
     for (final (index, text) in texts.indexed)
-      index == texts.length - 1 || RegExp(r'[.!?:]$').hasMatch(text) ? text : '$text.',
+      index == texts.length - 1 || RegExp(r'[.!?:]$').hasMatch(text)
+          ? text
+          : '$text.',
   ].join(' ');
 }
 
@@ -63,15 +70,26 @@ class StageBand extends StatelessWidget {
     child: SafeArea(
       bottom: false,
       child: Padding(
-        padding: EdgeInsets.only(left: leading == null ? 20 : 4, right: 20, top: large ? 20 : 8),
+        padding: EdgeInsets.only(
+          left: leading == null ? 20 : 4,
+          right: 20,
+          top: large ? 20 : 8,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             if (leading != null)
-              Align(alignment: Alignment.center, heightFactor: 1, child: leading),
+              Align(
+                alignment: Alignment.center,
+                heightFactor: 1,
+                child: leading,
+              ),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(top: large ? 12 : 4, bottom: large ? 24 : 10),
+                padding: EdgeInsets.only(
+                  top: large ? 12 : 4,
+                  bottom: large ? 24 : 10,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -104,7 +122,11 @@ class StageBand extends StatelessWidget {
               ),
             ),
             if (action != null)
-              Align(alignment: Alignment.center, heightFactor: 1, child: action),
+              Align(
+                alignment: Alignment.center,
+                heightFactor: 1,
+                child: action,
+              ),
             const SizedBox(width: 12),
             Avatar(look: look, mood: mood, width: large ? 132 : 64),
           ],
@@ -136,7 +158,9 @@ class Notice extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: TextStyle(color: danger ? colors.error : colors.onTertiaryContainer),
+          style: TextStyle(
+            color: danger ? colors.error : colors.onTertiaryContainer,
+          ),
         ),
       ),
     );
@@ -155,7 +179,11 @@ class Heading extends StatelessWidget {
       header: true,
       child: Text(
         text,
-        style: const TextStyle(fontFamily: display, fontSize: 20, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          fontFamily: display,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
   );
@@ -169,7 +197,10 @@ class Muted extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 14),
+    style: TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      fontSize: 14,
+    ),
   );
 }
 
@@ -194,7 +225,10 @@ class ContextField extends StatelessWidget {
     decoration: const InputDecoration(labelText: 'Contexto'),
     items: [
       for (final row in state.contexts)
-        DropdownMenuItem(value: row['slug'] as String, child: Text(row['name'] as String)),
+        DropdownMenuItem(
+          value: row['slug'] as String,
+          child: Text(row['name'] as String),
+        ),
     ],
     onChanged: (slug) => onChanged(slug!),
   );
@@ -233,7 +267,10 @@ class CopyPage extends StatelessWidget {
         children: [
           ...header,
           for (final child in _body())
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: child),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: child,
+            ),
         ],
       ),
     );
@@ -263,7 +300,10 @@ class CopyPage extends StatelessWidget {
 }
 
 /// Roda uma ação e mostra o erro, se houver. Devolve se deu certo.
-Future<bool> attempt(BuildContext context, Future<void> Function() action) async {
+Future<bool> attempt(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     await action();
@@ -277,20 +317,24 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action) async
 }
 
 /// Repete a ação depois do código, quando o servidor pede o segundo fator recente.
-Future<bool> sensitive(BuildContext context, AppState state, Future<void> Function() action) =>
-    attempt(context, () async {
-      try {
-        await action();
-      } on ApiError catch (error) {
-        if (!error.needsCode || !context.mounted) rethrow;
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (_) => _CodeDialog(state: state),
-        );
-        if (confirmed != true) throw const ApiError(400, 'cancelled', 'Nada foi alterado.');
-        await action();
-      }
-    });
+Future<bool> sensitive(
+  BuildContext context,
+  AppState state,
+  Future<void> Function() action,
+) => attempt(context, () async {
+  try {
+    await action();
+  } on ApiError catch (error) {
+    if (!error.needsCode || !context.mounted) rethrow;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _CodeDialog(state: state),
+    );
+    if (confirmed != true)
+      throw const ApiError(400, 'cancelled', 'Nada foi alterado.');
+    await action();
+  }
+});
 
 class _CodeDialog extends StatefulWidget {
   const _CodeDialog({required this.state});
@@ -331,8 +375,14 @@ class _CodeDialogState extends State<_CodeDialog> {
     title: const Text('Confirme que é você'),
     content: CodeField(controller: _code, error: _error, onSubmitted: _confirm),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-      FilledButton(onPressed: _busy ? null : _confirm, child: const Text('Confirmar')),
+      TextButton(
+        onPressed: () => Navigator.pop(context, false),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: _busy ? null : _confirm,
+        child: const Text('Confirmar'),
+      ),
     ],
   );
 }

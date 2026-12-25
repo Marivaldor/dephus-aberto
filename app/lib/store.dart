@@ -20,19 +20,23 @@ abstract class Store {
     }
   }
 
-  Future<void> writeJson(String key, Object? value) => write(key, jsonEncode(value));
+  Future<void> writeJson(String key, Object? value) =>
+      write(key, jsonEncode(value));
 }
 
 class SecureStore extends Store {
   static const _storage = FlutterSecureStorage(
     // Não vai para o backup do iCloud nem para outro aparelho.
-    iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.unlocked_this_device,
+    ),
   );
 
   @override
   Future<String?> read(String key) => _storage.read(key: key);
   @override
-  Future<void> write(String key, String value) => _storage.write(key: key, value: value);
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
   @override
   Future<void> delete(String key) => _storage.delete(key: key);
   @override

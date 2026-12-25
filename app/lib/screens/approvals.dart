@@ -28,13 +28,16 @@ class ApprovalsPage extends StatelessWidget {
             padding: EdgeInsets.only(top: 16),
             child: Text('Nada depende da sua aprovação agora.'),
           ),
-        for (final action in pending) RequestCard(state: state, action: action, live: live),
+        for (final action in pending)
+          RequestCard(state: state, action: action, live: live),
         if (history.isNotEmpty) const Heading('Histórico'),
         for (final action in history.take(20))
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(action['summary'] as String),
-            subtitle: Text(sentences([action['status_label'], action['result']])),
+            subtitle: Text(
+              sentences([action['status_label'], action['result']]),
+            ),
           ),
       ];
     },
@@ -86,7 +89,9 @@ class _RequestCardState extends State<RequestCard> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Theme.of(context).colorScheme.outline)),
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).colorScheme.outline),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,7 +99,11 @@ class _RequestCardState extends State<RequestCard> {
         children: [
           Text(
             action['summary'] as String,
-            style: const TextStyle(fontFamily: display, fontSize: 18, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontFamily: display,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           Muted(
             '${action['context']}. ${action['tool_label']}. '
@@ -147,7 +156,10 @@ class _Diff extends StatelessWidget {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.all(10),
-        child: Text(text, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+        child: Text(
+          text,
+          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+        ),
       ),
     ),
   );

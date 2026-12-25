@@ -81,7 +81,8 @@ class _TodayPageState extends State<TodayPage> {
 
   /// Quase todo detalhe já diz o contexto. Quando não diz, ele entra na frente.
   static String _origin(Map item) {
-    final context = item['context'] as String, detail = item['detail'] as String;
+    final context = item['context'] as String,
+        detail = item['detail'] as String;
     return detail.contains(context) ? detail : sentences([context, detail]);
   }
 
@@ -106,14 +107,20 @@ class _TodayPageState extends State<TodayPage> {
     final sections = (today['sections'] as List).cast<Map>();
     final missing = [
       for (final source in (today['sources'] as List).cast<Map>())
-        if (source['state'] == 'indisponivel' || source['state'] == 'desatualizada')
+        if (source['state'] == 'indisponivel' ||
+            source['state'] == 'desatualizada')
           '${source['label']}: ${source['detail']}',
     ];
     return [
       const Heading('Resumo do dia'),
-      Muted('Preparado ${formatMoment(DateTime.parse(today['generated_at'] as String))}.'),
+      Muted(
+        'Preparado ${formatMoment(DateTime.parse(today['generated_at'] as String))}.',
+      ),
       if (sections.isEmpty)
-        const Padding(padding: EdgeInsets.only(top: 12), child: Text('Nada pendente para hoje.')),
+        const Padding(
+          padding: EdgeInsets.only(top: 12),
+          child: Text('Nada pendente para hoje.'),
+        ),
       for (final section in sections) ...[
         Heading(section['label'] as String),
         for (final item in (section['items'] as List).cast<Map>())

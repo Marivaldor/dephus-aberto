@@ -48,7 +48,8 @@ class Draft {
   /// Já saiu uma vez, sem confirmação. Pode ter chegado.
   bool tried;
 
-  static String keyOf(String context, String? conversation) => conversation ?? 'nova $context';
+  static String keyOf(String context, String? conversation) =>
+      conversation ?? 'nova $context';
 
   String get key => keyOf(context, conversation);
   bool get isEmpty => text.trim().isEmpty && files.isEmpty;

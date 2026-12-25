@@ -14,11 +14,19 @@ enum Mood { ready, attentive, thinking, asking, asleep }
 
 /// A aparência escolhida pelo dono, a mesma na web.
 class Look {
-  const Look({this.color = 'buriti', this.eyes = 'redondos', this.accessory = 'nenhum'});
+  const Look({
+    this.color = 'buriti',
+    this.eyes = 'redondos',
+    this.accessory = 'nenhum',
+  });
 
   /// Resposta de `/api/v1/avatar`. Sem ela, vale a cara padrão.
   factory Look.from(dynamic data) => data is Map
-      ? Look(color: '${data['color']}', eyes: '${data['eyes']}', accessory: '${data['accessory']}')
+      ? Look(
+          color: '${data['color']}',
+          eyes: '${data['eyes']}',
+          accessory: '${data['accessory']}',
+        )
       : const Look();
 
   final String color;
@@ -33,14 +41,22 @@ class Look {
 
   @override
   bool operator ==(Object other) =>
-      other is Look && other.color == color && other.eyes == eyes && other.accessory == accessory;
+      other is Look &&
+      other.color == color &&
+      other.eyes == eyes &&
+      other.accessory == accessory;
 
   @override
   int get hashCode => Object.hash(color, eyes, accessory);
 }
 
 class Avatar extends StatefulWidget {
-  const Avatar({super.key, required this.look, required this.width, this.mood = Mood.ready});
+  const Avatar({
+    super.key,
+    required this.look,
+    required this.width,
+    this.mood = Mood.ready,
+  });
 
   /// Altura para cada unidade de largura. A base é reta e fica rente à borda de baixo.
   static const ratio = 128 / 144;
@@ -54,8 +70,14 @@ class Avatar extends StatefulWidget {
 }
 
 class _AvatarState extends State<Avatar> with TickerProviderStateMixin {
-  late final _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 240));
-  late final _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  late final _blink = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+  );
+  late final _loop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
   Timer? _next;
   bool _still = false;
 
@@ -232,7 +254,10 @@ class _Painter extends CustomPainter {
       ..save()
       ..translate(105.5, 86)
       ..rotate(0.16 + 0.15 * (1 - cos(turn * 2)))
-      ..drawRRect(RRect.fromLTRBR(-8.5, -52, 8.5, 6, const Radius.circular(8.5)), body)
+      ..drawRRect(
+        RRect.fromLTRBR(-8.5, -52, 8.5, 6, const Radius.circular(8.5)),
+        body,
+      )
       ..restore();
   }
 
@@ -336,7 +361,10 @@ class _Painter extends CustomPainter {
           ..drawPath(
             Path()
               ..moveTo(13, 60)
-              ..arcToPoint(const Offset(107, 60), radius: const Radius.circular(47)),
+              ..arcToPoint(
+                const Offset(107, 60),
+                radius: const Radius.circular(47),
+              ),
             _line(_dark, 6)..strokeCap = StrokeCap.butt,
           )
           ..drawRRect(RRect.fromLTRBR(3, 50, 20, 80, round), pad)
@@ -360,11 +388,17 @@ class _Painter extends CustomPainter {
               ..close(),
             Paint()..color = band,
           )
-          ..drawOval(const Rect.fromLTRB(8, 18, 112, 34), Paint()..color = const Color(0xffedc06b));
+          ..drawOval(
+            const Rect.fromLTRB(8, 18, 112, 34),
+            Paint()..color = const Color(0xffedc06b),
+          );
     }
   }
 
   @override
   bool shouldRepaint(_Painter old) =>
-      old.look != look || old.mood != mood || old.coat != coat || old.ink != ink;
+      old.look != look ||
+      old.mood != mood ||
+      old.coat != coat ||
+      old.ink != ink;
 }

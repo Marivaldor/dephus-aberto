@@ -38,7 +38,10 @@ class FirebasePush implements Push {
   bool get supported => Platform.isAndroid;
 
   @override
-  Future<String> enable(Map<String, dynamic> options, {required bool ask}) async {
+  Future<String> enable(
+    Map<String, dynamic> options, {
+    required bool ask,
+  }) async {
     // O Android precisa destes dados para mostrar um aviso sem abrir o aplicativo.
     await _native.invokeMethod<void>('guardar', options);
     try {
@@ -64,7 +67,9 @@ class FirebasePush implements Push {
       await messaging.register().timeout(_limit);
       return await code;
     } on TimeoutException {
-      throw const PushError('O Google não respondeu. Confira a internet e tente de novo.');
+      throw const PushError(
+        'O Google não respondeu. Confira a internet e tente de novo.',
+      );
     } on FirebaseException catch (error) {
       throw PushError(
         error.code == 'duplicate-app'

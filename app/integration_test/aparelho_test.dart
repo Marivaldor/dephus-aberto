@@ -25,7 +25,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('entra, fecha sem rede, reabre, sincroniza e sai', (tester) async {
+  testWidgets('entra, fecha sem rede, reabre, sincroniza e sai', (
+    tester,
+  ) async {
     final server = FakeServer();
     Future<AppState> open() async {
       final state = AppState(store: SecureStore(), client: server.client);
@@ -97,7 +99,9 @@ void main() {
     expect(await store.read('server'), 'https://dephus.exemplo.com.br');
   });
 
-  testWidgets('sem permissão, o Android guarda o projeto e recusa o registro', (tester) async {
+  testWidgets('sem permissão, o Android guarda o projeto e recusa o registro', (
+    tester,
+  ) async {
     const options = {
       'projectId': 'projeto-ficticio',
       'messagingSenderId': '123456789012',
@@ -107,7 +111,13 @@ void main() {
     final push = FirebasePush();
     await expectLater(
       push.enable(options, ask: false),
-      throwsA(isA<PushError>().having((e) => e.message, 'texto', contains('não permitiu'))),
+      throwsA(
+        isA<PushError>().having(
+          (e) => e.message,
+          'texto',
+          contains('não permitiu'),
+        ),
+      ),
     );
     await push.disable();
   });

@@ -18,7 +18,11 @@ const _choices = [
       'jabuticaba': 'Jabuticaba',
     },
   ),
-  ('eyes', 'Olhos', {'redondos': 'Redondos', 'pontinhos': 'Pontinhos', 'risonhos': 'Risonhos'}),
+  (
+    'eyes',
+    'Olhos',
+    {'redondos': 'Redondos', 'pontinhos': 'Pontinhos', 'risonhos': 'Risonhos'},
+  ),
   (
     'accessory',
     'Acessório',
@@ -44,12 +48,18 @@ class LookScreen extends StatelessWidget {
     builder: (context, _) => Scaffold(
       body: Column(
         children: [
-          StageBand(look: state.look, title: 'Aparência', large: true, leading: const BackButton()),
+          StageBand(
+            look: state.look,
+            title: 'Aparência',
+            large: true,
+            leading: const BackButton(),
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
-                if (state.offline) const Notice('Para mudar o visual, espere a conexão voltar.'),
+                if (state.offline)
+                  const Notice('Para mudar o visual, espere a conexão voltar.'),
                 for (final (part, title, options) in _choices) ...[
                   Heading(title),
                   Wrap(
@@ -63,7 +73,10 @@ class LookScreen extends StatelessWidget {
                           chosen: state.look.copyWith(part, key) == state.look,
                           onTap: state.offline
                               ? null
-                              : () => attempt(context, () => state.changeLook(part, key)),
+                              : () => attempt(
+                                  context,
+                                  () => state.changeLook(part, key),
+                                ),
                         ),
                     ],
                   ),
@@ -122,7 +135,10 @@ class _Choice extends StatelessWidget {
                   child: Avatar(look: look, width: 72),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 4,
+                  ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(

@@ -15,7 +15,11 @@ const _active = {'queued', 'running'};
 const _maxFiles = 5;
 
 /// Começos de conversa. Só preenchem o campo: quem envia é o dono.
-const _starters = ['O que vence esta semana?', 'Crie uma tarefa para ', 'Me ajude a planejar '];
+const _starters = [
+  'O que vence esta semana?',
+  'Crie uma tarefa para ',
+  'Me ajude a planejar ',
+];
 
 /// Uma conversa: histórico, resposta sendo escrita e a próxima pergunta.
 class ConversationScreen extends StatefulWidget {
@@ -38,7 +42,8 @@ class ConversationScreen extends StatefulWidget {
   State<ConversationScreen> createState() => _ConversationScreenState();
 }
 
-class _ConversationScreenState extends State<ConversationScreen> with WidgetsBindingObserver {
+class _ConversationScreenState extends State<ConversationScreen>
+    with WidgetsBindingObserver {
   late String? _conversation = widget.conversation;
   late Draft _draft = state.draft(widget.context, _conversation);
   late final _text = TextEditingController(text: _draft.text);
@@ -51,9 +56,11 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
   final _uploading = <String>[];
 
   AppState get state => widget.state;
-  String? get _path => _conversation == null ? null : Paths.conversation(_conversation!);
+  String? get _path =>
+      _conversation == null ? null : Paths.conversation(_conversation!);
   Map? get _data => state.copies[_path]?.data as Map?;
-  List<Map> get _messages => (_data?['messages'] as List?)?.cast<Map>() ?? const [];
+  List<Map> get _messages =>
+      (_data?['messages'] as List?)?.cast<Map>() ?? const [];
 
   @override
   void initState() {
@@ -106,7 +113,9 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
   /// Acompanha a resposta em andamento, inclusive a que começou em outro aparelho.
   void _follow() {
     final last = _messages.lastOrNull;
-    final id = last != null && _active.contains(last['status']) ? last['id'] as String : null;
+    final id = last != null && _active.contains(last['status'])
+        ? last['id'] as String
+        : null;
     if (_live?.id == id) return;
     _live?.dispose();
     _live = id == null ? null : state.follow(id, onDone: _load);
@@ -117,7 +126,10 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     _draft.edit(text: text);
     setState(() {});
     _saving?.cancel();
-    _saving = Timer(const Duration(milliseconds: 600), () => unawaited(state.saveDraft(_draft)));
+    _saving = Timer(
+      const Duration(milliseconds: 600),
+      () => unawaited(state.saveDraft(_draft)),
+    );
   }
 
   Future<void> _attach() async {
@@ -155,8 +167,10 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     if (id != null) await _load();
   }
 
-  Future<void> _stop() =>
-      attempt(context, () => state.now('POST', '/api/v1/messages/${_live!.id}/stop'));
+  Future<void> _stop() => attempt(
+    context,
+    () => state.now('POST', '/api/v1/messages/${_live!.id}/stop'),
+  );
 
   /// A ação aprovada roda logo depois da decisão, em outro processo.
   void _decided() {
@@ -170,15 +184,24 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Excluir a conversa?'),
-        content: const Text('As mensagens são apagadas do Dephus. Não pode ser desfeito.'),
+        content: const Text(
+          'As mensagens são apagadas do Dephus. Não pode ser desfeito.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Excluir')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Excluir'),
+          ),
         ],
       ),
     );
     if (sure != true || !mounted) return;
-    if (!await attempt(context, () => state.now('DELETE', _path!)) || !mounted) return;
+    if (!await attempt(context, () => state.now('DELETE', _path!)) || !mounted)
+      return;
     _draft.edit(text: '', files: const []);
     state.forget(_path!);
     Navigator.pop(context);
@@ -196,7 +219,8 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
             StageBand(
               look: state.look,
               mood: _mood,
-              title: _data?['title'] as String? ?? widget.title ?? 'Nova conversa',
+              title:
+                  _data?['title'] as String? ?? widget.title ?? 'Nova conversa',
               note: _doing,
               leading: const BackButton(),
               action: _conversation == null
@@ -226,7 +250,10 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
                   ? _start()
                   : ListView.builder(
                       reverse: true, // a última mensagem fica à vista
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       itemCount: messages.length,
                       itemBuilder: (_, index) => Padding(
                         key: ValueKey(messages[index]['id']),
@@ -260,7 +287,8 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
       : Mood.ready;
 
   String get _doing => switch (_mood) {
-    Mood.thinking => _live?.tool.isNotEmpty ?? false ? _live!.tool : 'Pensando na resposta',
+    Mood.thinking =>
+      _live?.tool.isNotEmpty ?? false ? _live!.tool : 'Pensando na resposta',
     Mood.asleep => 'Sem conexão',
     Mood.attentive => 'Acompanhando o que você escreve',
     Mood.asking => 'Espera a sua aprovação',
@@ -276,7 +304,11 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
           const Text(
             'O que vamos resolver?',
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: display, fontSize: 28, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontFamily: display,
+              fontSize: 28,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           Wrap(
             spacing: 8,
@@ -289,7 +321,9 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
                       ? null
                       : () {
                           _text.text = text;
-                          _text.selection = TextSelection.collapsed(offset: text.length);
+                          _text.selection = TextSelection.collapsed(
+                            offset: text.length,
+                          );
                           _edited(text);
                         },
                   child: Text(text.endsWith(' ') ? '${text.trim()}…' : text),
@@ -325,7 +359,10 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
   Widget _composer() {
     final busy = _live != null, colors = Theme.of(context).colorScheme;
     final ready =
-        !state.offline && !_sending && _uploading.isEmpty && _draft.text.trim().isNotEmpty;
+        !state.offline &&
+        !_sending &&
+        _uploading.isEmpty &&
+        _draft.text.trim().isNotEmpty;
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       padding: const EdgeInsets.all(4),
@@ -340,7 +377,9 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
           if (_draft.tried && !_sending)
             const Padding(
               padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Text('Ainda sem confirmação. Enviar de novo não repete a pergunta.'),
+              child: Text(
+                'Ainda sem confirmação. Enviar de novo não repete a pergunta.',
+              ),
             ),
           for (final file in _draft.files)
             _FileRow(
@@ -418,7 +457,11 @@ class _FileRow extends StatelessWidget {
       children: [
         Expanded(child: Text(text)),
         if (onRemove != null)
-          IconButton(tooltip: 'Retirar $text', onPressed: onRemove, icon: const Icon(Icons.close))
+          IconButton(
+            tooltip: 'Retirar $text',
+            onPressed: onRemove,
+            icon: const Icon(Icons.close),
+          )
         else
           const SizedBox(height: 48),
       ],
@@ -441,7 +484,8 @@ class _Question extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: colors.primary,
-          borderRadius: BorderRadius.circular(22).copyWith(bottomRight: const Radius.circular(6)),
+          borderRadius: BorderRadius.circular(22)
+              .copyWith(bottomRight: const Radius.circular(6)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,28 +544,45 @@ class _Reply extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(22).copyWith(topLeft: const Radius.circular(6)),
+              borderRadius: BorderRadius.circular(22)
+                  .copyWith(topLeft: const Radius.circular(6)),
             ),
             child: SelectionArea(child: MarkdownView(text)),
           ),
         if (waiting && (tool.isNotEmpty || text.isEmpty))
           Semantics(
             liveRegion: true,
-            child: Muted(tool.isEmpty ? 'Preparando a resposta…' : '$tool. Continuando…'),
+            child: Muted(
+              tool.isEmpty ? 'Preparando a resposta…' : '$tool. Continuando…',
+            ),
           ),
-        if (message['status'] == 'failed') Notice(message['error'] as String, danger: true),
+        if (message['status'] == 'failed')
+          Notice(message['error'] as String, danger: true),
         if (message['status'] == 'stopped') const Muted('Interrompida'),
         if (!waiting) ...[
           for (final action in actions.values)
             action['status'] == 'pendente'
-                ? RequestCard(state: state, action: action, live: live, onDecided: onDecided)
-                : Text(sentences([action['summary'], action['status_label'], action['result']])),
+                ? RequestCard(
+                    state: state,
+                    action: action,
+                    live: live,
+                    onDecided: onDecided,
+                  )
+                : Text(
+                    sentences([
+                      action['summary'],
+                      action['status_label'],
+                      action['result'],
+                    ]),
+                  ),
           for (final call in tools)
             if (call['options'] case final List options when options.isNotEmpty)
               _Options(
                 state: state,
                 call: call['id'] as String,
-                options: [for (final option in options) (option as List).cast<String>()],
+                options: [
+                  for (final option in options) (option as List).cast<String>(),
+                ],
                 live: live,
                 onDecided: onDecided,
               ),
@@ -573,7 +634,9 @@ class _OptionsState extends State<_Options> {
     setState(() => _busy = true);
     await attempt(
       context,
-      () => widget.state.now('POST', Paths.choose(widget.call), {'option': option}),
+      () => widget.state.now('POST', Paths.choose(widget.call), {
+        'option': option,
+      }),
     );
     if (mounted) setState(() => _busy = false);
     widget.onDecided();
@@ -585,7 +648,10 @@ class _OptionsState extends State<_Options> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 8,
     children: [
-      const Text('Qual destas opções?', style: TextStyle(fontWeight: FontWeight.w600)),
+      const Text(
+        'Qual destas opções?',
+        style: TextStyle(fontWeight: FontWeight.w600),
+      ),
       const Muted('Nada muda até você tocar em uma. Tocar confirma.'),
       for (final (index, lines) in widget.options.indexed)
         OutlinedButton(
@@ -629,7 +695,10 @@ class _DetailsState extends State<_Details> {
       ),
       if (_open)
         for (final line in widget.lines)
-          Padding(padding: const EdgeInsets.only(left: 12, bottom: 8), child: Muted(line)),
+          Padding(
+            padding: const EdgeInsets.only(left: 12, bottom: 8),
+            child: Muted(line),
+          ),
     ],
   );
 }

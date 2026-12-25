@@ -12,7 +12,10 @@ class MarkdownView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final document = md.Document(extensionSet: md.ExtensionSet.gitHubFlavored, encodeHtml: false);
+    final document = md.Document(
+      extensionSet: md.ExtensionSet.gitHubFlavored,
+      encodeHtml: false,
+    );
     return _Blocks(document.parse(text));
   }
 }
@@ -56,18 +59,26 @@ class _Blocks extends StatelessWidget {
       }
     }
     flush();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: children);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 10,
+      children: children,
+    );
   }
 
   Widget _block(BuildContext context, md.Element node) {
-    final colors = Theme.of(context).colorScheme, children = node.children ?? const [];
+    final colors = Theme.of(context).colorScheme,
+        children = node.children ?? const [];
     switch (node.tag) {
       case 'h1' || 'h2' || 'h3' || 'h4' || 'h5' || 'h6':
         return Semantics(
           header: true,
           child: _Line(
             children,
-            style: TextStyle(fontSize: node.tag == 'h1' ? 18 : 16, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: node.tag == 'h1' ? 18 : 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         );
       case 'ul' || 'ol':
@@ -82,7 +93,9 @@ class _Blocks extends StatelessWidget {
                 spacing: 8,
                 children: [
                   Text(node.tag == 'ol' ? '${first + index}.' : '•'),
-                  Expanded(child: _Blocks((item as md.Element).children ?? const [])),
+                  Expanded(
+                    child: _Blocks((item as md.Element).children ?? const []),
+                  ),
                 ],
               ),
           ],
@@ -130,7 +143,8 @@ class _Table extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = [
       for (final part in node.children!.cast<md.Element>())
-        for (final row in part.children!.cast<md.Element>()) (part.tag == 'thead', row.children!),
+        for (final row in part.children!.cast<md.Element>())
+          (part.tag == 'thead', row.children!),
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -145,10 +159,15 @@ class _Table extends StatelessWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 260),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       child: _Line(
                         (cell as md.Element).children ?? const [],
-                        style: heading ? const TextStyle(fontWeight: FontWeight.w600) : null,
+                        style: heading
+                            ? const TextStyle(fontWeight: FontWeight.w600)
+                            : null,
                       ),
                     ),
                   ),
@@ -167,13 +186,17 @@ class _Line extends StatelessWidget {
   final TextStyle? style;
 
   @override
-  Widget build(BuildContext context) =>
-      Text.rich(TextSpan(style: style, children: [for (final node in nodes) _span(node)]));
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(style: style, children: [for (final node in nodes) _span(node)]),
+  );
 
   static InlineSpan _span(md.Node node) {
     if (node is! md.Element) return TextSpan(text: node.textContent);
-    final children = [for (final child in node.children ?? const <md.Node>[]) _span(child)];
-    TextSpan styled(TextStyle style) => TextSpan(style: style, children: children);
+    final children = [
+      for (final child in node.children ?? const <md.Node>[]) _span(child),
+    ];
+    TextSpan styled(TextStyle style) =>
+        TextSpan(style: style, children: children);
     switch (node.tag) {
       case 'strong':
         return styled(const TextStyle(fontWeight: FontWeight.w600));
@@ -191,7 +214,9 @@ class _Line extends StatelessWidget {
       case 'img':
         return TextSpan(text: node.attributes['alt'] ?? '');
       case 'input':
-        return TextSpan(text: node.attributes.containsKey('checked') ? '☑ ' : '☐ ');
+        return TextSpan(
+          text: node.attributes.containsKey('checked') ? '☑ ' : '☐ ',
+        );
       case 'a':
         final address = node.attributes['href'] ?? '';
         final shown = node.textContent == address || address.isEmpty;

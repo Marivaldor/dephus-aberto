@@ -75,7 +75,7 @@ Limites:
 | OpenAI API e Claude API | sim | |
 | OpenCode Zen | não | a documentação não confirma o funcionamento para os modelos do catálogo. O chat responde sem ferramentas |
 
-Testado só com o modelo simulado e, no caso da DeepSeek e do Gemini, com um servidor local que imita o protocolo. Com conta real, só o Gemini 3.5 Flash-Lite foi usado, pelo dono, em 25/12/2026: respondeu e usou as ferramentas do GitHub. Falta conferir os demais.
+Testado só com o modelo simulado e, no caso da DeepSeek e do Gemini, com um servidor local que imita o protocolo. Com conta real, só o Gemini 3.5 Flash-Lite foi usado, pelo dono, em 25/12/2026: respondeu e usou as ferramentas do GitHub. No mesmo dia, o Gemini Helium também, que virou o principal. Pelo painel, 6 chamadas do Helium custaram US$ 0,0329, e 37 do Flash-Lite, US$ 0,0175. As perguntas não eram iguais, então os números não servem de comparação exata. Falta conferir os demais.
 
 ## O que o Dephus aceita
 
@@ -128,4 +128,4 @@ Uma troca com 3.000 tokens de entrada e 800 de saída, pelos preços de tabela:
 
 ## Ainda não verificado
 
-Fora o uso do Gemini 3.5 Flash-Lite pelo dono, nenhuma chamada real foi feita à IA ou à busca, nem login real no ChatGPT. O fluxo do ChatGPT foi testado com um servidor local que segue a documentação. O protocolo do Gemini, do DeepSeek e do OpenCode Zen foi testado com um servidor local. OpenAI API e Claude API usam os clientes oficiais, sem teste de ponta a ponta.
+Fora o uso do Gemini 3.5 Flash-Lite e do Helium pelo dono, nenhuma chamada real foi feita à IA ou à busca, nem login real no ChatGPT. O fluxo do ChatGPT foi testado com um servidor local que segue a documentação. O protocolo do Gemini, do DeepSeek e do OpenCode Zen foi testado com um servidor local. OpenAI API e Claude API usam os clientes oficiais, sem teste de ponta a ponta.

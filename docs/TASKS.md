@@ -182,7 +182,7 @@ Análise de projetos no chat, a pedido do dono, coberta por `test_github.py` e p
 - [x] Com algo desligado, o chat diz o que ligar
 - [x] Repetir com a conta do GitHub e o modelo de IA do dono (25/12/2026, Gemini 3.5 Flash-Lite, um projeto em Django: a resposta citou os arquivos de cada risco)
 - [ ] Conferir as conclusões com o código. O terceiro risco apontado parece consequência do primeiro, sinal de análise rasa
-- [ ] Comparar a mesma pergunta com o Gemini Helium
+- [x] Comparar com o Gemini Helium (25/12/2026): citou o trecho do código e propôs a correção, e o dono o deixou como principal
 
 ## Melhorias
 - [ ] Fazer uma pesquisa real, com orçamento baixo, e avaliar a qualidade das fontes e da síntese

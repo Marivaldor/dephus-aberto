@@ -99,7 +99,7 @@
 | 25/12/2026 | Notificação pelo Firebase, com o projeto do próprio dono, informado pelo servidor ao aplicativo | gratuito e sem outro aplicativo no celular. O instalador continua igual para todos. O custo: o Google sabe que um aviso chegou e quando. Proposta, à espera da escolha do dono |
 | 25/12/2026 | A notificação leva só a quantidade | não expõe o assunto na tela bloqueada nem ao Google |
 | 25/12/2026 | Destino pelo código de instalação (`fid`), e não pelo `token` | o Firebase descontinuou o `token` |
-| 25/12/2026 | Instalador e emulador em um fluxo separado, que só roda quando `app/` muda ou a pedido | são a parte mais demorada, e a cota mensal do GitHub em repositório privado acabou |
+| 25/12/2026 | Instalador e emulador em um fluxo separado, que só roda quando `app/` muda ou a pedido | são a parte mais demorada, e em repositório privado gastam a cota do GitHub, que bloqueou as execuções por pagamento ou limite de gasto |
 
 ## Diferenças em relação ao plano original
 

@@ -53,6 +53,7 @@ def generate_reply(owner_id: str, message_id: str) -> None:
             on_reset=on_reset,
             keep_going=lambda: stream.beat(message_id),
             reference=message_id,
+            conversation=reply.conversation_id,
             toolbox=toolbox,
         )
         changes = {

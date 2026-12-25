@@ -147,7 +147,7 @@ function Models({ data, save }: { data: AIOverview; save: Save }) {
   return (
     <Section
       title="Modelos"
-      note="Preços por milhão de tokens, conferidos em 23/12/2026. Se o principal falhar, ficar sem saldo ou passar do teto, o reserva assume e a troca fica na auditoria."
+      note="Preços por milhão de tokens, conferidos entre 23 e 25/12/2026. Se o principal falhar, ficar sem saldo ou passar do teto, o reserva assume e a troca fica na auditoria."
     >
       <form
         onSubmit={(event) => {
@@ -195,7 +195,7 @@ function Providers({ data, save }: { data: AIOverview; save: Save }) {
   return (
     <Section
       title="Provedores"
-      note="A chave é cifrada ao ser gravada e nunca volta a ser exibida. Assinaturas de chat não servem como chave: cada provedor cobra a API à parte."
+      note="A chave é cifrada ao ser gravada e nunca volta a ser exibida. Assinaturas de chat não servem como chave: cada provedor cobra a API à parte. A exceção é o OpenCode Go, que usa a franquia da assinatura."
     >
       <ul className="max-w-2xl divide-y divide-line border-y border-line">
         {data.providers

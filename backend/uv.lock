@@ -337,7 +337,7 @@ wheels = [
 
 [[package]]
 name = "dephus-backend"
-version = "0.22.0"
+version = "0.22.1"
 source = { virtual = "." }
 dependencies = [
     { name = "argon2-cffi" },

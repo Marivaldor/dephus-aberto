@@ -4,6 +4,7 @@ Ordem fixa: permissão do contexto, credencial, reserva de custo e só então a 
 """
 
 import asyncio
+import hashlib
 import json
 import logging
 import secrets
@@ -124,6 +125,7 @@ def stream_reply(
     on_reset: Callable[[], None],
     keep_going: Callable[[], bool],
     reference=None,
+    conversation=None,
     max_output: int = MAX_OUTPUT_TOKENS,
     toolbox: Toolbox | None = None,
     job_limit: Decimal | None = None,
@@ -138,6 +140,7 @@ def stream_reply(
     reply = Reply()
     last_error: AIError | None = None
     exchange = _Exchange(toolbox, keep_going)
+    session = _session(conversation or reference)
     for model in route(owner_id):
         tools = toolbox if catalog.providers()[model.provider].tools else None
         prompt, size = exchange.restart(messages)
@@ -166,7 +169,7 @@ def stream_reply(
             try:
                 asyncio.run(
                     _run(
-                        clients.build(model, api_key, plan_model),
+                        clients.build(model, api_key, plan_model, session),
                         prompt,
                         call,
                         on_text,
@@ -189,7 +192,7 @@ def stream_reply(
             _settle(owner_id, usage_id, model, call, size, reason)
             text += call.text
             if reason:
-                last_error = AIError("provider_failed", _explain(reason))
+                last_error = AIError("provider_failed", _explain(reason, model.provider))
                 break
             if call.stopped or not requested:
                 break
@@ -262,6 +265,12 @@ class _Exchange:
         return results
 
 
+def _session(source) -> str:
+    """O mesmo código para a mesma conversa, sem revelar o identificador dela ao provedor."""
+    seed = f"dephus:{source}" if source else secrets.token_hex(16)
+    return f"ses_{hashlib.sha256(seed.encode()).hexdigest()[:26]}"
+
+
 def _arguments(part: ToolCallPart) -> str:
     args = part.args
     return args if isinstance(args, str) else json.dumps(args or {}, ensure_ascii=False)
@@ -271,7 +280,7 @@ def _settings(model: catalog.Model, max_output, tools) -> ModelSettings:
     settings = ModelSettings(timeout=IDLE_TIMEOUT)
     if max_output:  # a rota do plano recusa esse limite
         settings["max_tokens"] = max_output
-    if tools and model.provider == "deepseek":
+    if tools and model.name.startswith("deepseek-"):
         # Com ferramentas e raciocínio, a DeepSeek exige devolver o raciocínio de toda a
         # conversa, que não é guardado: https://api-docs.deepseek.com/guides/thinking_mode/
         settings["extra_body"] = {"thinking": {"type": "disabled"}}
@@ -373,7 +382,19 @@ def _reason(exc) -> str:
     return f"http_{status}" if status else type(exc).__name__
 
 
-def _explain(reason: str) -> str:
+def _explain(reason: str, provider: str = "") -> str:
+    if provider == catalog.OPENCODE:
+        match reason:
+            case "http_403":
+                return (
+                    "O OpenCode recusou o pedido. Confira se a assinatura Go está ativa e se a "
+                    "chave é da conta que assina."
+                )
+            case "http_429":
+                return (
+                    "O OpenCode limitou as chamadas. A franquia do Go tem limites de 5 horas, "
+                    "semana e mês. Tente mais tarde ou use outro modelo."
+                )
     match reason:
         case "http_401" | "http_403":
             return "O provedor recusou a chave de acesso. Confira na tela de IA e custos."

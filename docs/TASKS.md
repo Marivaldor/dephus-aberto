@@ -184,6 +184,8 @@ Análise de projetos no chat, a pedido do dono, coberta por `test_github.py` e p
 - [ ] Conferir as conclusões com o código. O terceiro risco apontado parece consequência do primeiro, sinal de análise rasa
 - [x] Comparar com o Gemini Helium (25/12/2026): citou o trecho do código e propôs a correção, e o dono o deixou como principal
 - [x] 0.21.2: valor de senha ou chave escrita no código não vai mais à IA, no chat e na tela Código
+- [x] 0.22.1: OpenCode Go no lugar do OpenCode Zen
+- [ ] Testar o OpenCode Go com a assinatura real, no chat e com ferramentas
 - [ ] Enviar uma correção real pela tela Código, com o token em Contents e Pull requests de leitura e escrita
 
 

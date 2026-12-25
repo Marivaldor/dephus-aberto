@@ -20,6 +20,7 @@ from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.models.openai import (
     OpenAIChatModel,
+    OpenAIChatModelSettings,
     OpenAIResponsesModel,
     OpenAIResponsesModelSettings,
 )
@@ -32,11 +33,12 @@ from pydantic_ai.providers.openai import OpenAIProvider
 from apps.ai import chatgpt
 from apps.ai.catalog import Model
 
-OPENCODE_URL = "https://opencode.ai/inference/openai/v1"
+OPENCODE_URL = "https://opencode.ai/inference/go/openai/v1"
 GEMINI_URL = "https://generativelanguage.googleapis.com"
 
 
-def build(model: Model, api_key: str, plan_model: str = "") -> ClientModel:
+def build(model: Model, api_key: str, plan_model: str = "", session: str = "") -> ClientModel:
+    """`session` identifica a conversa para o provedor que o exige, sem dizer qual é."""
     match model.provider:
         case chatgpt.SLUG:
             # A rota do plano recusa mensagens "system" e pede uma tentativa por vez.
@@ -52,8 +54,14 @@ def build(model: Model, api_key: str, plan_model: str = "") -> ClientModel:
         case "deepseek":
             return OpenAIChatModel(model.name, provider=DeepSeekProvider(api_key=api_key))
         case "opencode":
-            provider = OpenAIProvider(base_url=OPENCODE_URL, api_key=api_key)
-            return OpenAIChatModel(model.name, provider=provider)
+            # O Go recusa pedido sem a sessão e pede que cada programa se identifique pelo próprio
+            # nome: https://opencode.ai/docs/go/
+            headers = {"User-Agent": "dephus/1.0", "x-opencode-session": session}
+            return OpenAIChatModel(
+                model.name,
+                provider=OpenAIProvider(base_url=OPENCODE_URL, api_key=api_key),
+                settings=OpenAIChatModelSettings(extra_headers=headers),
+            )
         case "openai":
             return OpenAIResponsesModel(
                 model.name,

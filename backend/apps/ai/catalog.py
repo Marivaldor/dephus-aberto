@@ -1,6 +1,6 @@
 """Provedores e modelos aceitos. Um modelo fora desta lista não pode ser usado.
 
-Preços em dólares por milhão de tokens, conferidos nas páginas oficiais em 23 e 24/12/2026.
+Preços em dólares por milhão de tokens, conferidos nas páginas oficiais entre 23 e 25/12/2026.
 Quando há preço de pico (DeepSeek), vale o mais alto, para que o teto nunca seja subestimado.
 """
 
@@ -53,6 +53,7 @@ def _model(provider, name, label, input_price, cached_price, output_price) -> Mo
 
 
 GEMINI = "gemini"
+OPENCODE = "opencode"
 _PROVIDERS = [
     # https://aistudio.google.com/docs/pricing
     Provider(
@@ -64,8 +65,16 @@ _PROVIDERS = [
     ),
     # https://api-docs.deepseek.com/quick_start/pricing
     Provider("deepseek", "DeepSeek", "https://platform.deepseek.com/api_keys"),
-    # https://opencode.ai/docs/zen (pagamento por uso; não é a assinatura Go)
-    Provider("opencode", "OpenCode Zen", "https://opencode.ai/docs/zen", tools=False),
+    # https://opencode.ai/docs/go. A assinatura cobre as chamadas, e o teto conta o preço de tabela,
+    # que é como o plano mede a franquia.
+    Provider(
+        OPENCODE,
+        "OpenCode Go",
+        "https://opencode.ai/docs/go/",
+        note="Precisa da assinatura Go ativa e da chave de quem assina. O plano foi feito para "
+        "agentes de código e o tráfego é monitorado: o OpenCode pode limitar outros usos. Deixe "
+        "a opção Use balance desligada lá, para não gastar saldo além da franquia.",
+    ),
     Provider("openai", "OpenAI API", "https://platform.openai.com/api-keys"),
     Provider("anthropic", "Claude API", "https://platform.claude.com/"),
 ]
@@ -79,8 +88,10 @@ _MODELS = [
     _model(GEMINI, "gemini-4-neon", "Gemini 4 Neon", "3.00", "0.15", "15.00"),
     _model("deepseek", "deepseek-flash", "DeepSeek Flash", "0.30", "0.006", "1.20"),
     _model("deepseek", "deepseek-v4-pro", "DeepSeek V4 Pro", "1.32", "0.044", "3.96"),
-    _model("opencode", "deepseek-v4.1-flash", "DeepSeek Flash (Zen)", "0.30", "0.006", "1.20"),
-    _model("opencode", "glm-5.3-flash", "GLM 5.3 Flash (Zen)", "0.15", "0.03", "0.50"),
+    _model(OPENCODE, "deepseek-v4.1-flash", "DeepSeek Flash (Go)", "0.30", "0.006", "1.20"),
+    _model(OPENCODE, "glm-5.3-flash", "GLM 5.3 Flash (Go)", "0.15", "0.03", "0.50"),
+    _model(OPENCODE, "glm-5.3", "GLM 5.3 (Go)", "1.40", "0.26", "4.40"),
+    _model(OPENCODE, "kimi-k3.1-pro", "Kimi K3.1 Pro (Go)", "2.00", "0.20", "10.00"),
     _model("openai", "gpt-6-luna", "GPT-6 Luna", "0.10", "0.01", "0.50"),
     _model("anthropic", "claude-haiku-5-5", "Claude Haiku 5.5", "0.10", "0.01", "0.50"),
     _model("anthropic", "claude-opus-5-6", "Claude Opus 5.6", "4.00", "0.20", "20.00"),

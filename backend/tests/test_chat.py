@@ -216,7 +216,7 @@ def test_settings_change_and_unknown_model(signed_in):
 
 
 class FakeProvider(BaseHTTPRequestHandler):
-    """Fala o protocolo de streaming compatível com OpenAI, como DeepSeek e OpenCode Zen."""
+    """Fala o protocolo de streaming compatível com OpenAI, como DeepSeek e OpenCode Go."""
 
     seen: dict = {}
 
@@ -225,6 +225,8 @@ class FakeProvider(BaseHTTPRequestHandler):
         FakeProvider.seen = {
             "path": self.path,
             "auth": self.headers["Authorization"],
+            "agent": self.headers["User-Agent"],
+            "session": self.headers["x-opencode-session"],
             "body": json.loads(self.rfile.read(size)),
         }
         self.send_response(200)
@@ -263,7 +265,17 @@ def test_real_protocol_with_authorization_and_reported_cost(signed_in, owner, qu
         Context.objects.filter(slug="empresa").update(external_ai_allowed=True)
     conversation = start(signed_in, "bom dia", context="empresa")
     run(queue)
+    first = FakeProvider.seen["session"]
+    url = f"/api/v1/conversations/{conversation}/messages"
+    assert signed_in.send("post", url, {"content": "e agora?"}).status_code == 201
+    run(queue)
+    same = FakeProvider.seen["session"]
+    other = start(signed_in, "outro assunto", context="empresa")
+    run(queue)
     server.shutdown()
+    # A sessão é a mesma na conversa inteira, muda em outra e não revela o identificador.
+    assert first == same != FakeProvider.seen["session"]
+    assert first.startswith("ses_") and str(conversation) not in first and other != conversation
     reply = last_reply(signed_in, conversation)
     assert (reply["status"], reply["content"]) == (Status.DONE, "Oi, tudo bem?")
     seen = FakeProvider.seen
@@ -273,4 +285,4 @@ def test_real_protocol_with_authorization_and_reported_cost(signed_in, owner, qu
     assert [m["role"] for m in seen["body"]["messages"]] == ["system", "user"]
     activate_scope(owner.pk)
     # 600 novos a 0,30 + 400 em cache a 0,006 + 100 de saída a 1,20, por milhão
-    assert UsageRecord.objects.get().cost_usd == Decimal("0.000302")
+    assert UsageRecord.objects.first().cost_usd == Decimal("0.000302")

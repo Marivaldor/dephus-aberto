@@ -41,7 +41,7 @@
 | 24/12/2026 | Proposta feita pelo modelo sempre espera aprovação, mesmo com autorização permanente | os argumentos podem vir de um texto malicioso. A autorização permanente vale para regras fixas |
 | 24/12/2026 | Ferramentas no chat desligadas por padrão, por contexto | tarefas e agenda passam a ir ao provedor de IA. É uma escolha do dono |
 | 24/12/2026 | Com ferramentas, a DeepSeek responde sem o modo de raciocínio | a API exige devolver o raciocínio de toda a conversa, que o Dephus não guarda. Rever se a qualidade cair |
-| 24/12/2026 | OpenCode Zen responde sem ferramentas | a documentação não confirma o funcionamento nesta rota para os modelos do catálogo |
+| 25/12/2026 | OpenCode Go no lugar do OpenCode Zen, com ferramentas | pedido do dono. O plano é voltado a agentes de código: o Dephus se identifica pelo próprio nome e depende de um reserva se for limitado |
 | 24/12/2026 | Tavily como serviço de busca | busca e devolve o texto das páginas, com cota grátis. O servidor não precisa abrir endereços externos, o que elimina uma classe de ataque |
 | 24/12/2026 | O dono aprova o texto de cada busca, e o modelo não cria outras depois | é a única barreira que não depende do modelo para impedir a saída de dados privados. O custo: uma pesquisa não se aprofunda sozinha |
 | 24/12/2026 | Pesquisa em passos curtos, um por tarefa da fila | uma queda perde no máximo uma chamada, e pausa e cancelamento têm resposta rápida |

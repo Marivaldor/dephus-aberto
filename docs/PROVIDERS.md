@@ -8,9 +8,30 @@ Conferido nas páginas oficiais em 23/12/2026, e o Gemini em 24/12/2026. Preços
 | --- | --- | --- |
 | Claude Pro | Não | A Anthropic destina o login da assinatura ao Claude Code e aos aplicativos dela. Quem desenvolve um produto deve usar chave de API. [Fonte](https://code.claude.com/docs/en/legal-and-compliance) |
 | ChatGPT / Codex | Sim, como modelo do chat, com condições | O login oficial da OpenAI atende aplicativos de código aberto, inclusive em servidor próprio. Veja "Plano do ChatGPT". [Fonte](https://developers.openai.com/siwc/token-sharing-open-source) |
-| OpenCode Go | Não por enquanto | O plano foi feito para agentes de código. O Hermes está na lista de clientes validados, um chat pessoal próprio não. Pode seguir no Hermes. [Fonte](https://opencode.ai/docs/go/) |
+| OpenCode Go | Sim, a pedido do dono, com uma ressalva | O plano foi feito para agentes de código. A documentação não proíbe um programa próprio e diz como ele deve se identificar, mas o tráfego é monitorado. Veja "OpenCode Go". [Fonte](https://opencode.ai/docs/go/) |
 
-Exceção no OpenCode Go: a página diz que qualquer cliente, inclusive um provedor de memória, pode usar a chave do Go nos modelos de embeddings (busca por significado) e de decisão. Saem a preço de tabela, sem o desconto do plano: Qwen3 Embedding 8B a US$ 0,01 e text-embedding-3-small a US$ 0,02 por milhão de tokens. A tabela de privacidade não informa a retenção desses modelos. Não foi preciso: desde a 2.1, o modelo de busca roda no próprio servidor.
+
+## OpenCode Go
+
+Substituiu o OpenCode Zen em 25/12/2026, a pedido do dono. Usa a franquia da assinatura, e não saldo por uso.
+
+**O que a documentação diz**
+
+- O Go é "designed for OpenCode and other coding agents that produce similar types of requests", e o tráfego é monitorado contra abuso. O Dephus não está entre os clientes validados. Não há proibição expressa a um programa próprio, mas o OpenCode pode limitar o uso. Por isso, tenha um modelo reserva de outro provedor. ([fonte](https://opencode.ai/docs/go/))
+- Todo pedido leva `x-opencode-session`, igual na conversa inteira. Sem ele, o pedido é recusado. O Dephus manda um código embaralhado, que não revela a conversa.
+- O programa deve se identificar pelo próprio nome. O Dephus manda `dephus/1.0` e não se passa por outro cliente.
+- Endereço: `https://opencode.ai/inference/go/openai/v1/chat/completions` ([fonte](https://opencode.ai/docs/console/harnesses)).
+
+**Franquia**
+
+- A assinatura custa US$ 10 por mês. A franquia varia por modelo e é dividida entre todos eles: 20% a cada 5 horas e 50% por semana. O que outro programa gastar com a mesma assinatura sai da mesma franquia.
+- O Dephus conta as chamadas pelo preço de tabela, dentro do teto mensal. É uma medida de consumo: a assinatura já está paga, então a fatura não sobe por isso.
+- Com **Use balance** ligado no OpenCode, o que passar da franquia é cobrado do saldo. Deixe desligado para não haver cobrança extra.
+- Acabou a franquia, o modelo reserva responde na mesma hora.
+
+**Privacidade:** a tabela oficial indica retenção de zero dias para os quatro modelos da lista. No DeepSeek, o acordo citado vale até 31/12/2026: confira depois dessa data. Os modelos do Go que treinam com os pedidos ficaram de fora.
+
+**Chave:** é a mesma do console do OpenCode, de quem assina o Go. Quem tinha gravado uma chave do Zen não precisa gravar de novo, se for da mesma conta.
 
 ## Google Gemini
 
@@ -73,27 +94,29 @@ Limites:
 | Google Gemini | sim | a assinatura do raciocínio volta em cada etapa, como a API exige |
 | Plano do ChatGPT | sim | funções próprias são aceitas nesta rota ([fonte](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)) |
 | OpenAI API e Claude API | sim | |
-| OpenCode Zen | não | a documentação não confirma o funcionamento para os modelos do catálogo. O chat responde sem ferramentas |
+| OpenCode Go | sim | DeepSeek com o raciocínio desligado, pelo motivo acima. No GLM e no Kimi, o raciocínio volta em cada etapa. A documentação não descreve as ferramentas por modelo: falta conferir com conta real |
 
-Testado só com o modelo simulado e, no caso da DeepSeek e do Gemini, com um servidor local que imita o protocolo. Com conta real, só o Gemini 3.5 Flash-Lite foi usado, pelo dono, em 25/12/2026: respondeu e usou as ferramentas do GitHub. No mesmo dia, o Gemini Helium também, que virou o principal. Pelo painel, 6 chamadas do Helium custaram US$ 0,0329, e 37 do Flash-Lite, US$ 0,0175. As perguntas não eram iguais, então os números não servem de comparação exata. Falta conferir os demais.
+Testado só com o modelo simulado e, no caso da DeepSeek, do Gemini e do OpenCode Go, com um servidor local que imita o protocolo. Com conta real, só o Gemini 3.5 Flash-Lite foi usado, pelo dono, em 25/12/2026: respondeu e usou as ferramentas do GitHub. No mesmo dia, o Gemini Helium também, que virou o principal. Pelo painel, 6 chamadas do Helium custaram US$ 0,0329, e 37 do Flash-Lite, US$ 0,0175. As perguntas não eram iguais, então os números não servem de comparação exata. Falta conferir os demais.
 
 ## O que o Dephus aceita
 
-Além do plano do ChatGPT, todos cobram por uso, com saldo separado das assinaturas. Dólares por milhão de tokens.
+Além do plano do ChatGPT e do OpenCode Go, todos cobram por uso, com saldo separado das assinaturas. Dólares por milhão de tokens.
 
 | Provedor | Modelo | Entrada | Saída |
 | --- | --- | --- | --- |
 | Google Gemini | veja a seção acima | 0,30 a 3,00 | 2,50 a 15,00 |
 | [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) | DeepSeek Flash | 0,30 | 1,20 |
 | DeepSeek | DeepSeek V4 Pro | 1,32 | 3,96 |
-| [OpenCode Zen](https://opencode.ai/docs/zen) | DeepSeek Flash | 0,30 | 1,20 |
-| OpenCode Zen | GLM 5.3 Flash | 0,15 | 0,50 |
+| [OpenCode Go](https://opencode.ai/docs/console/models/) | DeepSeek Flash | 0,30 | 1,20 |
+| OpenCode Go | GLM 5.3 Flash | 0,15 | 0,50 |
+| OpenCode Go | GLM 5.3 | 1,40 | 4,40 |
+| OpenCode Go | Kimi K3.1 Pro | 2,00 | 10,00 |
 | [OpenAI API](https://openrouter.ai/openai/gpt-6-luna) | GPT-6 Luna | 0,10 | 0,50 |
 | Claude API | Claude Haiku 5.5 | 0,10 | 0,50 |
 | Claude API | Claude Opus 5.6 | 4,00 | 20,00 |
 
 - DeepSeek: preço de pico. Fora do pico custa a metade.
-- OpenCode Zen: preço de tabela. Havia desconto na data da consulta. Cada recarga tem taxa de 4,6% mais US$ 0,31.
+- OpenCode Go: preço de tabela do console, que mede a franquia. Para o DeepSeek Flash, outras páginas mostram a metade no Go. Ficou o valor mais alto, para o teto não ser subestimado.
 - GPT-6 Luna: preço conferido no OpenRouter, que lista a OpenAI como fornecedora, e não na página da OpenAI.
 - Claude: preços da referência da Anthropic de 10/12/2026.
 
@@ -128,4 +151,4 @@ Uma troca com 3.000 tokens de entrada e 800 de saída, pelos preços de tabela:
 
 ## Ainda não verificado
 
-Fora o uso do Gemini 3.5 Flash-Lite e do Helium pelo dono, nenhuma chamada real foi feita à IA ou à busca, nem login real no ChatGPT. O fluxo do ChatGPT foi testado com um servidor local que segue a documentação. O protocolo do Gemini, do DeepSeek e do OpenCode Zen foi testado com um servidor local. OpenAI API e Claude API usam os clientes oficiais, sem teste de ponta a ponta.
+Fora o uso do Gemini 3.5 Flash-Lite e do Helium pelo dono, nenhuma chamada real foi feita à IA ou à busca, nem login real no ChatGPT. O fluxo do ChatGPT foi testado com um servidor local que segue a documentação. O protocolo do Gemini, do DeepSeek e do OpenCode Go foi testado com um servidor local. OpenAI API e Claude API usam os clientes oficiais, sem teste de ponta a ponta.

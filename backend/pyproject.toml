@@ -1,6 +1,6 @@
 [project]
 name = "dephus-backend"
-version = "0.22.0"
+version = "0.22.1"
 license = "AGPL-3.0-only"
 description = "Backend do Dephus"
 requires-python = ">=3.13,<3.14"

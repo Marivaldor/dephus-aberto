@@ -4,6 +4,12 @@
 
 - Passo a passo para rodar no Windows (`docs/WINDOWS.md`).
 
+## 0.22.1 (25/12/2026)
+
+- OpenCode Go no lugar do OpenCode Zen, com quatro modelos: DeepSeek Flash, GLM 5.3 Flash, GLM 5.3 e Kimi K3.1 Pro. Usa a franquia da assinatura e já aceita as ferramentas do chat.
+- O gasto mostrado para o Go é o consumo da franquia pelo preço de tabela, e conta no teto.
+- Assinatura inativa e franquia esgotada têm mensagem própria, e o modelo reserva assume.
+
 ## 0.22.0 (25/12/2026)
 
 Visual novo na web e no aplicativo, com o avatar do Dephus.
